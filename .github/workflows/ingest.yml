@@ -19,9 +19,15 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
       - run: pip install -r pipeline/requirements.txt
       - uses: actions/cache@v4
-        with: { path: assets/cache, key: playback-cache-${{ hashFiles('library/registry.json') }}, restore-keys: playback-cache- }
+        with:
+          path: assets/cache
+          key: playback-cache-${{ hashFiles('library/registry.json') }}
+          restore-keys: playback-cache-
       - name: Download (resumable, retried, size-limited)
-        env: { URL: '${{ inputs.url }}', SHA: '${{ inputs.sha256 }}', AUTH: '${{ secrets.MEDIA_AUTH_HEADER }}' }
+        env:
+          URL: ${{ inputs.url }}
+          SHA: ${{ inputs.sha256 }}
+          AUTH: ${{ secrets.MEDIA_AUTH_HEADER }}
         run: |
           mkdir -p incoming
           H=(); [ -n "$AUTH" ] && H=(-H "$AUTH")

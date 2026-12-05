@@ -1,0 +1,17 @@
+{
+ "file": "6eb9be0f82524a4a5ad2224fd067dd46aab8b0ec2ac760f691f6d50a0ac9660a.mp4",
+ "bytes": 170562847,
+ "sha256": "6eb9be0f82524a4a5ad2224fd067dd46aab8b0ec2ac760f691f6d50a0ac9660a",
+ "parts": [
+  {
+   "name": "6eb9be0f82524a4a5ad2224fd067dd46aab8b0ec2ac760f691f6d50a0ac9660a.mp4.part000",
+   "bytes": 94371840,
+   "sha256": "501637b5835accaaf783ead420b8196da22d4b19b3367eb6f8e6c4f004ec4de2"
+  },
+  {
+   "name": "6eb9be0f82524a4a5ad2224fd067dd46aab8b0ec2ac760f691f6d50a0ac9660a.mp4.part001",
+   "bytes": 76191007,
+   "sha256": "1bd3188be3ec40f536d4c7873394d7813700f59fb4eeff229a31005b316b12f7"
+  }
+ ]
+}

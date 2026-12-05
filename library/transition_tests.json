@@ -1,68 +1,55 @@
 {
  "runs": [
   {
-   "date": "2026-12-05T02:05:59Z",
+   "date": "2026-12-05T06:14:34Z",
    "browser": "158.0.8127.88",
-   "library_version": 1,
+   "library_version": 3,
    "latency_ms": [
-    37,
+    92,
     33,
     33,
-    33,
-    49,
-    33,
-    16,
-    99,
+    44,
     33,
     16,
+    161,
+    16,
+    33,
+    16,
     33,
     33,
-    32,
-    33,
-    50
+    16,
+    33
    ],
    "unsupported": [
     {
-     "action": "CAM_LOOK_RIGHT",
+     "action": "BUTTON_0",
      "beat": "window",
-     "cam": "center",
-     "why": "no footage for this action in this state",
-     "at": 21876
-    },
-    {
-     "action": "CAM_LOOK_DOWN",
-     "beat": "window",
-     "cam": "center",
-     "why": "no footage for this action in this state",
-     "at": 25291
+     "cam": "center_wide",
+     "why": "button has no gameplay action in this scene",
+     "at": 3735
     }
    ],
    "decoder_errors": [],
    "buffering": [
     {
-     "ms": 1,
+     "ms": 34,
+     "asset": "pb_503a965b_0610000_0618000",
+     "at": 46256
+    },
+    {
+     "ms": 55,
      "asset": "pb_503a965b_0621500_0664500",
-     "at": 58751
+     "at": 57669
     },
     {
-     "ms": 37,
+     "ms": 12,
      "asset": "pb_503a965b_0664500_0672833",
-     "at": 69398
+     "at": 68331
     },
     {
-     "ms": 76,
+     "ms": 88,
      "asset": "pb_503a965b_0664500_0672833",
-     "at": 69759
-    },
-    {
-     "ms": 93,
-     "asset": "pb_503a965b_0664500_0672833",
-     "at": 70956
-    },
-    {
-     "ms": 123,
-     "asset": "pb_503a965b_0664500_0672833",
-     "at": 71242
+     "at": 69897
     }
    ],
    "page_errors": []
@@ -76,17 +63,17 @@
    "seam_mad": 48.6,
    "predicted_class": null,
    "predicted_score": null,
-   "switch_ms": 43,
+   "switch_ms": 56,
    "result": "pass"
   },
   "window_look_right": {
    "runs": 1,
    "from": "pb_68cd6df6aa",
    "to": "pb_68f78a8f62",
-   "seam_mad": 4.8,
+   "seam_mad": 4.9,
    "predicted_class": "strong",
    "predicted_score": 0.9748,
-   "switch_ms": 31,
+   "switch_ms": 16,
    "result": "pass"
   },
   "window_right_to_center": {
@@ -96,37 +83,37 @@
    "seam_mad": 2,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9522,
-   "switch_ms": 28,
-   "result": "pass"
-  },
-  "window_center_to_left": {
-   "runs": 1,
-   "from": "pb_cfa7eb9983",
-   "to": "pb_465019f25b",
-   "seam_mad": 4.9,
-   "predicted_class": "exact_continuation",
-   "predicted_score": 0.9646,
    "switch_ms": 27,
    "result": "pass"
   },
   "window_center_to_up": {
    "runs": 1,
-   "from": "pb_465019f25b",
+   "from": "pb_cfa7eb9983",
    "to": "pb_daa794d5fc",
-   "seam_mad": 2.5,
-   "predicted_class": "exact_continuation",
-   "predicted_score": 0.9503,
-   "switch_ms": 27,
+   "seam_mad": 25.4,
+   "predicted_class": "acceptable",
+   "predicted_score": 0.7369,
+   "switch_ms": 25,
+   "result": "pass"
+  },
+  "fl_ea42f7e8_0017866_0018666": {
+   "runs": 1,
+   "from": "pb_daa794d5fc",
+   "to": "pb_ea42f7e8_0017866_0018666",
+   "seam_mad": 8.3,
+   "predicted_class": "strong",
+   "predicted_score": 0.9968,
+   "switch_ms": 17,
    "result": "pass"
   },
   "window_up_to_center": {
    "runs": 1,
-   "from": "pb_daa794d5fc",
+   "from": "pb_ea42f7e8_0017866_0018666",
    "to": "pb_14507d0ecc",
-   "seam_mad": 0.6,
+   "seam_mad": 4.4,
    "predicted_class": "strong",
-   "predicted_score": 0.9939,
-   "switch_ms": 43,
+   "predicted_score": 0.9889,
+   "switch_ms": 37,
    "result": "pass"
   },
   "window_center_to_up_right": {
@@ -146,17 +133,27 @@
    "seam_mad": 9,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 11,
+   "switch_ms": 10,
+   "result": "pass"
+  },
+  "fl_ea42f7e8_0001866_0003066": {
+   "runs": 1,
+   "from": "pb_884b3d6ea5",
+   "to": "pb_ea42f7e8_0001866_0003066",
+   "seam_mad": 35.5,
+   "predicted_class": "conditional",
+   "predicted_score": 0.6873,
+   "switch_ms": 12,
    "result": "pass"
   },
   "window_turn_mission_trigger": {
    "runs": 1,
-   "from": "pb_884b3d6ea5",
+   "from": "pb_ea42f7e8_0001866_0003066",
    "to": "pb_f474d2cd2f",
-   "seam_mad": 0.8,
-   "predicted_class": "exact_continuation",
-   "predicted_score": 0.9153,
-   "switch_ms": 27,
+   "seam_mad": 34.5,
+   "predicted_class": null,
+   "predicted_score": null,
+   "switch_ms": 44,
    "result": "pass"
   },
   "turned_walk_forward": {
@@ -166,7 +163,7 @@
    "seam_mad": 2.4,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9209,
-   "switch_ms": 27,
+   "switch_ms": 11,
    "result": "pass"
   },
   "walk_gap_stop": {
@@ -176,7 +173,7 @@
    "seam_mad": 11.4,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 20,
+   "switch_ms": 39,
    "result": "pass"
   },
   "curtain_stop_cam_left": {
@@ -186,7 +183,7 @@
    "seam_mad": 19.8,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 10,
+   "switch_ms": 26,
    "result": "pass"
   },
   "lockers_walk_forward_stop": {
@@ -196,7 +193,7 @@
    "seam_mad": 16.7,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 28,
+   "switch_ms": 10,
    "result": "pass"
   },
   "table_walk_turn_left": {
@@ -216,7 +213,7 @@
    "seam_mad": 7.7,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 19,
+   "switch_ms": 33,
    "result": "pass"
   },
   "zoey_press_x": {
@@ -226,7 +223,7 @@
    "seam_mad": 5.5,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9542,
-   "switch_ms": 26,
+   "switch_ms": 27,
    "result": "pass"
   },
   "zoey_conversation": {
@@ -236,7 +233,7 @@
    "seam_mad": 1.6,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9884,
-   "switch_ms": 20,
+   "switch_ms": 39,
    "result": "pass"
   },
   "after_zoey_walk_to_yolanda": {
@@ -246,17 +243,17 @@
    "seam_mad": 2.1,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 27,
+   "switch_ms": 10,
    "result": "pass"
   },
   "yolanda_press_x": {
    "runs": 1,
    "from": "pb_503a965b_0618000_0621500",
    "to": "pb_503a965b_0621500_0664500",
-   "seam_mad": 17.4,
+   "seam_mad": 14.2,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 45,
+   "switch_ms": 28,
    "result": "pass"
   },
   "leave_table": {
@@ -266,7 +263,7 @@
    "seam_mad": 1.9,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 12,
+   "switch_ms": 11,
    "result": "pass"
   },
   "opening_part_1": {

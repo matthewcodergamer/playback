@@ -3,15 +3,15 @@
   "definition": "verified = human-approved footage AND passed the in-browser seam test",
   "totals": {
    "total": 39,
-   "footage": 22,
-   "analysed": 22,
+   "footage": 26,
+   "analysed": 26,
    "approved": 0,
    "engine_tested": 21,
    "verified": 0
   },
   "percent": {
-   "footage": 56.4,
-   "analysed": 56.4,
+   "footage": 66.7,
+   "analysed": 66.7,
    "approved": 0.0,
    "engine_tested": 53.8,
    "verified": 0.0
@@ -34,44 +34,44 @@
    },
    "idle": {
     "total": 6,
-    "footage": 1,
-    "analysed": 1,
-    "approved": 0,
-    "engine_tested": 1,
-    "verified": 0,
-    "percent": {
-     "footage": 16.7,
-     "analysed": 16.7,
-     "approved": 0.0,
-     "engine_tested": 16.7,
-     "verified": 0.0
-    }
-   },
-   "camera_directions": {
-    "total": 7,
-    "footage": 5,
-    "analysed": 5,
-    "approved": 0,
-    "engine_tested": 5,
-    "verified": 0,
-    "percent": {
-     "footage": 71.4,
-     "analysed": 71.4,
-     "approved": 0.0,
-     "engine_tested": 71.4,
-     "verified": 0.0
-    }
-   },
-   "camera_diagonals": {
-    "total": 5,
     "footage": 2,
     "analysed": 2,
     "approved": 0,
     "engine_tested": 2,
     "verified": 0,
     "percent": {
-     "footage": 40.0,
-     "analysed": 40.0,
+     "footage": 33.3,
+     "analysed": 33.3,
+     "approved": 0.0,
+     "engine_tested": 33.3,
+     "verified": 0.0
+    }
+   },
+   "camera_directions": {
+    "total": 7,
+    "footage": 6,
+    "analysed": 6,
+    "approved": 0,
+    "engine_tested": 4,
+    "verified": 0,
+    "percent": {
+     "footage": 85.7,
+     "analysed": 85.7,
+     "approved": 0.0,
+     "engine_tested": 57.1,
+     "verified": 0.0
+    }
+   },
+   "camera_diagonals": {
+    "total": 5,
+    "footage": 4,
+    "analysed": 4,
+    "approved": 0,
+    "engine_tested": 2,
+    "verified": 0,
+    "percent": {
+     "footage": 80.0,
+     "analysed": 80.0,
      "approved": 0.0,
      "engine_tested": 40.0,
      "verified": 0.0
@@ -142,12 +142,8 @@
    "idle_window_control",
    "idle_window_left",
    "idle_window_right",
-   "idle_window_up",
    "idle_cell",
-   "cam_window_down",
    "cam_return_from_left",
-   "cam_diag_up_left",
-   "cam_diag_down_right",
    "cam_diag_down_left",
    "move_backward_cell",
    "move_right_cell",
@@ -215,13 +211,53 @@
    "label": "Idle at window (opening framing)",
    "edges": [
     "window_idle_static",
-    "window_idle_extension"
+    "window_idle_extension",
+    "fl_75524336_0006983_0007983",
+    "fl_75524336_0007983_0008983",
+    "fl_75524336_0008983_0009983",
+    "fl_75524336_0009983_0010983",
+    "fl_75524336_0010983_0011983",
+    "fl_75524336_0011983_0012983",
+    "fl_3b5f166c_0000000_0001133",
+    "fl_3b5f166c_0001133_0002266",
+    "fl_3b5f166c_0002266_0003400",
+    "fl_3b5f166c_0003400_0004533",
+    "fl_3b5f166c_0004533_0005666",
+    "fl_3b5f166c_0005666_0006800",
+    "fl_d4895557_0004416_0005483",
+    "fl_d4895557_0005483_0006550",
+    "fl_d4895557_0006550_0007616",
+    "fl_ea42f7e8_0000666_0001866",
+    "fl_ea42f7e8_0001866_0003066",
+    "fl_ea42f7e8_0003066_0004266",
+    "fl_ea42f7e8_0004266_0005466",
+    "fl_ea42f7e8_0005466_0006666"
    ],
    "assets": [
+    "pb_3b5f166c_0000000_0001133",
+    "pb_3b5f166c_0001133_0002266",
+    "pb_3b5f166c_0002266_0003400",
+    "pb_3b5f166c_0003400_0004533",
+    "pb_3b5f166c_0004533_0005666",
+    "pb_3b5f166c_0005666_0006800",
     "pb_4dc7e3a981",
     "pb_68cd6df6aa",
     "pb_6db324ea15",
-    "pb_c8ab169df2"
+    "pb_75524336_0006983_0007983",
+    "pb_75524336_0007983_0008983",
+    "pb_75524336_0008983_0009983",
+    "pb_75524336_0009983_0010983",
+    "pb_75524336_0010983_0011983",
+    "pb_75524336_0011983_0012983",
+    "pb_c8ab169df2",
+    "pb_d4895557_0004416_0005483",
+    "pb_d4895557_0005483_0006550",
+    "pb_d4895557_0006550_0007616",
+    "pb_ea42f7e8_0000666_0001866",
+    "pb_ea42f7e8_0001866_0003066",
+    "pb_ea42f7e8_0003066_0004266",
+    "pb_ea42f7e8_0004266_0005466",
+    "pb_ea42f7e8_0005466_0006666"
    ],
    "footage": true,
    "analysed": true,
@@ -269,12 +305,18 @@
    "id": "idle_window_up",
    "category": "idle",
    "label": "Idle with camera held up",
-   "edges": [],
-   "assets": [],
-   "footage": false,
-   "analysed": false,
+   "edges": [
+    "fl_ea42f7e8_0017866_0018666",
+    "fl_ea42f7e8_0018666_0019466"
+   ],
+   "assets": [
+    "pb_ea42f7e8_0017866_0018666",
+    "pb_ea42f7e8_0018666_0019466"
+   ],
+   "footage": true,
+   "analysed": true,
    "approved": false,
-   "engine_tested": false,
+   "engine_tested": true,
    "verified": false
   },
   {
@@ -294,13 +336,37 @@
    "category": "camera_directions",
    "label": "Look right at window",
    "edges": [
-    "window_look_right"
+    "window_look_right",
+    "fl_75524336_0012983_0014183",
+    "fl_75524336_0014183_0015383",
+    "fl_3b5f166c_0006800_0007200",
+    "fl_d4895557_0007616_0008716",
+    "fl_d4895557_0008716_0009816",
+    "fl_d4895557_0009816_0010916",
+    "fl_d4895557_0010916_0012016",
+    "fl_d4895557_0012016_0012400",
+    "fl_ea42f7e8_0006666_0007466",
+    "fl_ea42f7e8_0007466_0008266",
+    "fl_ea42f7e8_0008266_0009266",
+    "fl_ea42f7e8_0009266_0010266"
    ],
    "assets": [
     "pb_1067194170",
+    "pb_3b5f166c_0006800_0007200",
     "pb_68f78a8f62",
+    "pb_75524336_0012983_0014183",
+    "pb_75524336_0014183_0015383",
     "pb_803b93c607",
-    "pb_e173d039cc"
+    "pb_d4895557_0007616_0008716",
+    "pb_d4895557_0008716_0009816",
+    "pb_d4895557_0009816_0010916",
+    "pb_d4895557_0010916_0012016",
+    "pb_d4895557_0012016_0012400",
+    "pb_e173d039cc",
+    "pb_ea42f7e8_0006666_0007466",
+    "pb_ea42f7e8_0007466_0008266",
+    "pb_ea42f7e8_0008266_0009266",
+    "pb_ea42f7e8_0009266_0010266"
    ],
    "footage": true,
    "analysed": true,
@@ -322,7 +388,7 @@
    "footage": true,
    "analysed": true,
    "approved": false,
-   "engine_tested": true,
+   "engine_tested": false,
    "verified": false
   },
   {
@@ -330,11 +396,19 @@
    "category": "camera_directions",
    "label": "Look up at window",
    "edges": [
-    "window_center_to_up"
+    "window_center_to_up",
+    "fl_75524336_0016183_0017383",
+    "fl_d4895557_0004016_0004416",
+    "fl_ea42f7e8_0017066_0017866",
+    "fl_ea42f7e8_0023866_0024266"
    ],
    "assets": [
+    "pb_75524336_0016183_0017383",
     "pb_c76c06f8fd",
-    "pb_daa794d5fc"
+    "pb_d4895557_0004016_0004416",
+    "pb_daa794d5fc",
+    "pb_ea42f7e8_0017066_0017866",
+    "pb_ea42f7e8_0023866_0024266"
    ],
    "footage": true,
    "analysed": true,
@@ -346,10 +420,14 @@
    "id": "cam_window_down",
    "category": "camera_directions",
    "label": "Look down at window (from centre)",
-   "edges": [],
-   "assets": [],
-   "footage": false,
-   "analysed": false,
+   "edges": [
+    "fl_ea42f7e8_0022766_0023866"
+   ],
+   "assets": [
+    "pb_ea42f7e8_0022766_0023866"
+   ],
+   "footage": true,
+   "analysed": true,
    "approved": false,
    "engine_tested": false,
    "verified": false
@@ -359,11 +437,13 @@
    "category": "camera_directions",
    "label": "Camera right \u2192 centre",
    "edges": [
-    "window_right_to_center"
+    "window_right_to_center",
+    "fl_ea42f7e8_0011466_0012266"
    ],
    "assets": [
     "pb_bec63932c5",
-    "pb_cfa7eb9983"
+    "pb_cfa7eb9983",
+    "pb_ea42f7e8_0011466_0012266"
    ],
    "footage": true,
    "analysed": true,
@@ -388,11 +468,13 @@
    "category": "camera_directions",
    "label": "Camera up \u2192 centre",
    "edges": [
-    "window_up_to_center"
+    "window_up_to_center",
+    "fl_ea42f7e8_0019466_0020566"
    ],
    "assets": [
     "pb_14507d0ecc",
-    "pb_b50a98f424"
+    "pb_b50a98f424",
+    "pb_ea42f7e8_0019466_0020566"
    ],
    "footage": true,
    "analysed": true,
@@ -421,10 +503,22 @@
    "id": "cam_diag_up_left",
    "category": "camera_diagonals",
    "label": "Look up-left at window",
-   "edges": [],
-   "assets": [],
-   "footage": false,
-   "analysed": false,
+   "edges": [
+    "fl_d4895557_0004016_0004416",
+    "fl_ea42f7e8_0012266_0013466",
+    "fl_ea42f7e8_0013466_0014666",
+    "fl_ea42f7e8_0014666_0015866",
+    "fl_ea42f7e8_0015866_0017066"
+   ],
+   "assets": [
+    "pb_d4895557_0004016_0004416",
+    "pb_ea42f7e8_0012266_0013466",
+    "pb_ea42f7e8_0013466_0014666",
+    "pb_ea42f7e8_0014666_0015866",
+    "pb_ea42f7e8_0015866_0017066"
+   ],
+   "footage": true,
+   "analysed": true,
    "approved": false,
    "engine_tested": false,
    "verified": false
@@ -433,10 +527,28 @@
    "id": "cam_diag_down_right",
    "category": "camera_diagonals",
    "label": "Look down-right at window",
-   "edges": [],
-   "assets": [],
-   "footage": false,
-   "analysed": false,
+   "edges": [
+    "fl_75524336_0012983_0014183",
+    "fl_75524336_0014183_0015383",
+    "fl_d4895557_0007616_0008716",
+    "fl_d4895557_0008716_0009816",
+    "fl_d4895557_0009816_0010916",
+    "fl_d4895557_0010916_0012016",
+    "fl_ea42f7e8_0008266_0009266",
+    "fl_ea42f7e8_0009266_0010266"
+   ],
+   "assets": [
+    "pb_75524336_0012983_0014183",
+    "pb_75524336_0014183_0015383",
+    "pb_d4895557_0007616_0008716",
+    "pb_d4895557_0008716_0009816",
+    "pb_d4895557_0009816_0010916",
+    "pb_d4895557_0010916_0012016",
+    "pb_ea42f7e8_0008266_0009266",
+    "pb_ea42f7e8_0009266_0010266"
+   ],
+   "footage": true,
+   "analysed": true,
    "approved": false,
    "engine_tested": false,
    "verified": false

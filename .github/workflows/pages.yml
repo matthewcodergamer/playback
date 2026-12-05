@@ -1,15 +1,15 @@
 name: Deploy Playback to GitHub Pages
 on:
-  push: { branches: [main, claude/playback-engine] }
+  # The github-pages environment accepts deployments only from the default branch (claude/playback-engine;
+  # main always carries the identical commit). Triggering on main as well only produced rejected or skipped
+  # runs, so deploys run from the default branch alone. If the default branch is switched to main, change
+  # this branch name and the environment's deployment-branch rule together.
+  push: { branches: [claude/playback-engine] }
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: false }
 jobs:
   deploy:
-    # The repo's github-pages environment only accepts deployments from the default branch
-    # (currently claude/playback-engine; main carries the identical commit). Deploying from any
-    # other branch is rejected by GitHub before a step runs, which showed up as a red 4s failure on main.
-    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:
@@ -17,6 +17,15 @@ jobs:
         with: { lfs: false }
       - name: Publish results (evidence, screenshots, playtest) next to the game
         run: python3 scripts/build_results.py
+      - name: Build stamp (shown in the main menu and on results.html)
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime
+          m = json.load(open('web/data/manifest.json'))
+          json.dump({"commit": os.environ["GITHUB_SHA"], "short": os.environ["GITHUB_SHA"][:7], "ref": os.environ["GITHUB_REF_NAME"],
+                     "deployed": datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC"), "library_version": m["library_version"],
+                     "assets": len(m["assets"])}, open('web/data/build.json', 'w'))
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: web }

@@ -131,7 +131,11 @@ async function boot() {
   const cov = manifest.coverage_summary;
   main.setInfo(`<div class="mi-k">Library v${manifest.library_version}</div><div>${Object.values(manifest.assets).filter(a => a.kind === 'clip').length} clips · ${Object.values(manifest.assets).filter(a => a.kind === 'recording').length} full recording</div>` +
     (cov ? `<div>Coverage: footage ${cov.percent.footage}% · verified ${cov.percent.verified}%</div>` : '') +
-    `<div>${Object.values(manifest.assets).filter(a => a.actual?.audio && a.kind !== 'recording').length} clips with recorded audio</div>`);
+    `<div>${Object.values(manifest.assets).filter(a => a.actual?.audio && a.kind !== 'recording').length} clips with recorded audio</div>` +
+    `<div class="mi-build" id="buildStamp"></div>`);
+  fetch('data/build.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(b => {   // written by the Pages deploy
+    const el = $('#buildStamp'); if (el && b) el.textContent = `Live build ${b.short} · ${b.deployed}`;
+  }).catch(() => {});
   main.root.querySelector('[data-id="continue"]').hidden = !hasSave();
 
   const pause = new PauseMenu(ui, {

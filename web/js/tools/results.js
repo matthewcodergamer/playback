@@ -9,8 +9,8 @@ const mb = b => (b / 1048576).toFixed(1) + ' MB';
 const get = async (u, fallback = null) => { try { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw 0; return await r.json(); } catch { return fallback; } };
 const date = s => new Date(s * 1000).toISOString().slice(0, 10);
 
-const [m, comps, cov, files, play] = await Promise.all([get('data/manifest.json'), get('data/composites.json', {}), get('data/coverage.json'),
-  get('results/index.json', { compositing: [], screenshots: [], playtest: [] }), get('results/playtest/playtest.json')]);
+const [m, comps, cov, files, play, build] = await Promise.all([get('data/manifest.json'), get('data/composites.json', {}), get('data/coverage.json'),
+  get('results/index.json', { compositing: [], screenshots: [], playtest: [] }), get('results/playtest/playtest.json'), get('data/build.json')]);
 
 const assets = Object.values(m.assets);
 const kinds = assets.reduce((a, x) => (a[x.kind] = (a[x.kind] || 0) + 1, a), {});
@@ -22,7 +22,7 @@ const cs = m.coverage_summary;
 const img = (dir, name, cap) => `<figure><a href="results/${dir}/${name}" target="_blank"><img loading="lazy" src="results/${dir}/${name}" alt="${esc(cap || name)}"></a><figcaption>${esc(cap || name.replace(/[_-]/g, ' ').replace(/\.\w+$/, ''))}</figcaption></figure>`;
 const hasFile = (dir, n) => (files[dir] || []).includes(n);
 
-let html = `<div class="hero"><h1>Library v${m.library_version}</h1><span class="chip ok">live</span><span style="color:var(--dim)">manifest generated ${date(m.generated)} · every number on this page is read from the published data</span></div>
+let html = `<div class="hero"><h1>Library v${m.library_version}</h1><span class="chip ok">live</span><span style="color:var(--dim)">manifest generated ${date(m.generated)}${build ? ` · live build <a href="https://github.com/matthewcodergamer/playback/commit/${esc(build.commit)}" style="color:var(--acc)">${esc(build.short)}</a> deployed ${esc(build.deployed)}` : ''} · every number on this page is read from the published data</span></div>
 <section class="block" id="library"><h2>What is uploaded</h2>
 <p class="lead">All footage you uploaded, ingested incrementally across ${m.versions.length} library versions. Originals are preserved untouched in the repository; the game plays browser copies.</p>
 <div class="kpis">

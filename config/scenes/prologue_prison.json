@@ -1,0 +1,617 @@
+{
+ "id": "prologue_prison",
+ "title": "Prologue \u2014 Prison",
+ "start": "opening_1",
+ "hub": "window",
+ "notes": "Authored from the uploaded footage after frame review (see docs/SCENE_TIMELINE.md). Two framings exist at the window: 'center_wide' (after the opening cinematic) and 'center' (after control is handed over; the 'Move around / Move the camera' help prompt is visible). Zoey and Yolanda paths come from two different recorded takes and are kept as separate chronological branches. The opening cinematic (title card, opening scenes, credits, flashback) is recovered from the full playthrough (172.2-560.0 s) and joins the uploaded PROLOGUE clip frame-exactly.",
+ "hub_cam": "center_wide",
+ "camera_positions": [
+  "center_wide",
+  "right",
+  "center",
+  "left",
+  "up",
+  "up_right"
+ ],
+ "beats": [
+  {
+   "id": "opening_1",
+   "type": "cutscene",
+   "label": "Opening cinematic part 1/7"
+  },
+  {
+   "id": "opening_2",
+   "type": "cutscene",
+   "label": "Opening cinematic part 2/7"
+  },
+  {
+   "id": "opening_3",
+   "type": "cutscene",
+   "label": "Opening cinematic part 3/7"
+  },
+  {
+   "id": "opening_4",
+   "type": "cutscene",
+   "label": "Opening cinematic part 4/7"
+  },
+  {
+   "id": "opening_5",
+   "type": "cutscene",
+   "label": "Opening cinematic part 5/7"
+  },
+  {
+   "id": "opening_6",
+   "type": "cutscene",
+   "label": "Opening cinematic part 6/7"
+  },
+  {
+   "id": "opening_7",
+   "type": "cutscene",
+   "label": "Opening cinematic part 7/7"
+  },
+  {
+   "id": "intro",
+   "type": "cutscene",
+   "label": "Opening cinematic"
+  },
+  {
+   "id": "window",
+   "type": "interactive",
+   "label": "Lucia at the window"
+  },
+  {
+   "id": "turned",
+   "type": "interactive",
+   "label": "Mission triggered (turned from window)"
+  },
+  {
+   "id": "walk_gap",
+   "type": "cutscene",
+   "label": "Walk forward \u2192 stop (1 s recovered from the full playthrough)"
+  },
+  {
+   "id": "curtain",
+   "type": "interactive",
+   "label": "Stopped by the curtain inmate"
+  },
+  {
+   "id": "lockers",
+   "type": "interactive",
+   "label": "By the lockers (camera left)"
+  },
+  {
+   "id": "table_area",
+   "type": "interactive",
+   "label": "Near the table"
+  },
+  {
+   "id": "bunks",
+   "type": "interactive",
+   "label": "Turning toward the bunks"
+  },
+  {
+   "id": "zoey",
+   "type": "interactive",
+   "label": "Stopped at Zoey"
+  },
+  {
+   "id": "zoey_talk",
+   "type": "cutscene",
+   "label": "Talking to Zoey"
+  },
+  {
+   "id": "after_zoey",
+   "type": "interactive",
+   "label": "After Zoey"
+  },
+  {
+   "id": "yolanda",
+   "type": "interactive",
+   "label": "At Yolanda's table"
+  },
+  {
+   "id": "leave_table",
+   "type": "cutscene",
+   "label": "Leaving the table"
+  },
+  {
+   "id": "end_of_footage",
+   "type": "end",
+   "label": "End of supplied footage"
+  }
+ ],
+ "edges": [
+  {
+   "id": "opening_part_1",
+   "from": "opening_1",
+   "to": "opening_2",
+   "action": "AUTO",
+   "kind": "cutscene",
+   "assets": [
+    "pb_503a965b_0172166_0230666"
+   ],
+   "lock_input": true,
+   "skippable": true,
+   "skip_to": "window",
+   "skip_cam": "center_wide",
+   "interruptible": false,
+   "note": "Recovered from the full playthrough; consecutive parts join frame-exactly."
+  },
+  {
+   "id": "opening_part_2",
+   "from": "opening_2",
+   "to": "opening_3",
+   "action": "AUTO",
+   "kind": "cutscene",
+   "assets": [
+    "pb_503a965b_0230666_0286500"
+   ],
+   "lock_input": true,
+   "skippable": true,
+   "skip_to": "window",
+   "skip_cam": "center_wide",
+   "interruptible": false,
+   "note": "Recovered from the full playthrough; consecutive parts join frame-exactly."
+  },
+  {
+   "id": "opening_part_3",
+   "from": "opening_3",
+   "to": "opening_4",
+   "action": "AUTO",
+   "kind": "cutscene",
+   "assets": [
+    "pb_503a965b_0286500_0341500"
+   ],
+   "lock_input": true,
+   "skippable": true,
+   "skip_to": "window",
+   "skip_cam": "center_wide",
+   "interruptible": false,
+   "note": "Recovered from the full playthrough; consecutive parts join frame-exactly."
+  },
+  {
+   "id": "opening_part_4",
+   "from": "opening_4",
+   "to": "opening_5",
+   "action": "AUTO",
+   "kind": "cutscene",
+   "assets": [
+    "pb_503a965b_0341500_0394000"
+   ],
+   "lock_input": true,
+   "skippable": true,
+   "skip_to": "window",
+   "skip_cam": "center_wide",
+   "interruptible": false,
+   "note": "Recovered from the full playthrough; consecutive parts join frame-exactly."
+  },
+  {
+   "id": "opening_part_5",
+   "from": "opening_5",
+   "to": "opening_6",
+   "action": "AUTO",
+   "kind": "cutscene",
+   "assets": [
+    "pb_503a965b_0394000_0448833"
+   ],
+   "lock_input": true,
+   "skippable": true,
+   "skip_to": "window",
+   "skip_cam": "center_wide",
+   "interruptible": false,
+   "note": "Recovered from the full playthrough; consecutive parts join frame-exactly."
+  },
+  {
+   "id": "opening_part_6",
+   "from": "opening_6",
+   "to": "opening_7",
+   "action": "AUTO",
+   "kind": "cutscene",
+   "assets": [
+    "pb_503a965b_0448833_0505000"
+   ],
+   "lock_input": true,
+   "skippable": true,
+   "skip_to": "window",
+   "skip_cam": "center_wide",
+   "interruptible": false,
+   "note": "Recovered from the full playthrough; consecutive parts join frame-exactly."
+  },
+  {
+   "id": "opening_part_7",
+   "from": "opening_7",
+   "to": "intro",
+   "action": "AUTO",
+   "kind": "cutscene",
+   "assets": [
+    "pb_503a965b_0505000_0559966"
+   ],
+   "lock_input": true,
+   "skippable": true,
+   "skip_to": "window",
+   "skip_cam": "center_wide",
+   "interruptible": false,
+   "note": "Recovered from the full playthrough; consecutive parts join frame-exactly."
+  },
+  {
+   "id": "intro_cinematic",
+   "from": "intro",
+   "to": "window",
+   "action": "AUTO",
+   "kind": "cutscene",
+   "cam_to": "center_wide",
+   "char_to": "idle",
+   "assets": [
+    "pb_426d3bbbeb",
+    "pb_fbfa0a6f29"
+   ],
+   "lock_input": true,
+   "skippable": true,
+   "interruptible": false,
+   "skip_to": "window",
+   "skip_cam": "center_wide"
+  },
+  {
+   "id": "window_idle_static",
+   "from": "window",
+   "action": "IDLE",
+   "kind": "idle",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "char_to": "idle",
+   "assets": [
+    "pb_4dc7e3a981",
+    "pb_68cd6df6aa"
+   ],
+   "idle_class": "CONTINUOUS_IDLE"
+  },
+  {
+   "id": "window_idle_extension",
+   "from": "window",
+   "action": "IDLE",
+   "kind": "idle",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "char_to": "idle",
+   "assets": [
+    "pb_c8ab169df2",
+    "pb_6db324ea15"
+   ],
+   "idle_class": "IDLE_EXTENSION"
+  },
+  {
+   "id": "window_look_right",
+   "from": "window",
+   "action": "CAM_LOOK_RIGHT",
+   "kind": "camera",
+   "cam_from": "center_wide",
+   "cam_to": "right",
+   "assets": [
+    "pb_803b93c607",
+    "pb_68f78a8f62",
+    "pb_e173d039cc",
+    "pb_1067194170"
+   ]
+  },
+  {
+   "id": "window_right_to_center",
+   "from": "window",
+   "action": "CAM_LOOK_LEFT",
+   "accepts": [
+    "CAM_RETURN_TO_CENTER"
+   ],
+   "kind": "camera",
+   "cam_from": "right",
+   "cam_to": "center",
+   "assets": [
+    "pb_bec63932c5",
+    "pb_cfa7eb9983"
+   ]
+  },
+  {
+   "id": "window_center_to_left",
+   "from": "window",
+   "action": "CAM_LOOK_LEFT",
+   "kind": "camera",
+   "cam_from": "center",
+   "cam_to": "left",
+   "assets": [
+    "pb_1411485064",
+    "pb_465019f25b"
+   ]
+  },
+  {
+   "id": "window_center_to_up",
+   "from": "window",
+   "action": "CAM_LOOK_UP",
+   "kind": "camera",
+   "cam_from": [
+    "center",
+    "left"
+   ],
+   "cam_to": "up",
+   "assets": [
+    "pb_c76c06f8fd",
+    "pb_daa794d5fc"
+   ]
+  },
+  {
+   "id": "window_up_to_center",
+   "from": "window",
+   "action": "CAM_LOOK_DOWN",
+   "accepts": [
+    "CAM_RETURN_TO_CENTER"
+   ],
+   "kind": "camera",
+   "cam_from": "up",
+   "cam_to": "center",
+   "assets": [
+    "pb_b50a98f424",
+    "pb_14507d0ecc"
+   ]
+  },
+  {
+   "id": "window_center_to_up_right",
+   "from": "window",
+   "action": "CAM_LOOK_UP_RIGHT",
+   "kind": "camera",
+   "cam_from": [
+    "center"
+   ],
+   "cam_to": "up_right",
+   "assets": [
+    "pb_f055ae8c70",
+    "pb_4331ad1768"
+   ]
+  },
+  {
+   "id": "window_up_right_to_center",
+   "from": "window",
+   "action": "CAM_LOOK_DOWN_LEFT",
+   "accepts": [
+    "CAM_RETURN_TO_CENTER",
+    "CAM_LOOK_DOWN",
+    "CAM_LOOK_LEFT"
+   ],
+   "kind": "camera",
+   "cam_from": "up_right",
+   "cam_to": "center",
+   "assets": [
+    "pb_884b3d6ea5"
+   ]
+  },
+  {
+   "id": "window_turn_mission_trigger",
+   "from": "window",
+   "to": "turned",
+   "action": "MOVE_BACKWARD",
+   "accepts": [
+    "MOVE_BACKWARD_LEFT",
+    "MOVE_BACKWARD_RIGHT",
+    "MOVE_LEFT",
+    "MOVE_RIGHT"
+   ],
+   "kind": "move",
+   "cam_from": [
+    "center",
+    "center_wide",
+    "left"
+   ],
+   "cam_to": "center",
+   "char_to": "idle",
+   "char_state": "turning",
+   "assets": [
+    "pb_818913e893",
+    "pb_f474d2cd2f"
+   ],
+   "interruptible": false,
+   "mission": "trigger"
+  },
+  {
+   "id": "turned_walk_forward",
+   "from": "turned",
+   "to": "walk_gap",
+   "action": "MOVE_FORWARD",
+   "accepts": [
+    "MOVE_FORWARD_LEFT",
+    "MOVE_FORWARD_RIGHT"
+   ],
+   "kind": "move",
+   "cam_to": "center",
+   "char_to": "idle",
+   "char_state": "walking",
+   "assets": [
+    "pb_72c42a61f9",
+    "pb_5ea62b63d1"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "curtain_stop_cam_left",
+   "from": "curtain",
+   "to": "lockers",
+   "action": "CAM_LOOK_LEFT",
+   "kind": "camera",
+   "cam_from": "center",
+   "cam_to": "left",
+   "char_to": "idle",
+   "assets": [
+    "pb_a04cd136e3",
+    "pb_0a60817cfd"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "lockers_walk_forward_stop",
+   "from": "lockers",
+   "to": "table_area",
+   "action": "MOVE_FORWARD",
+   "accepts": [
+    "MOVE_FORWARD_LEFT",
+    "MOVE_FORWARD_RIGHT"
+   ],
+   "kind": "move",
+   "cam_from": "left",
+   "cam_to": "left",
+   "char_to": "idle",
+   "char_state": "walking",
+   "assets": [
+    "pb_93cf52b554",
+    "pb_7928687d9d"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "table_walk_turn_left",
+   "from": "table_area",
+   "to": "bunks",
+   "action": "MOVE_FORWARD_LEFT",
+   "accepts": [
+    "MOVE_LEFT",
+    "MOVE_FORWARD"
+   ],
+   "kind": "move",
+   "cam_to": "left",
+   "char_to": "walking",
+   "char_state": "walking_turning",
+   "assets": [
+    "pb_c7782d93c5"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "bunks_stop_at_zoey",
+   "from": "bunks",
+   "to": "zoey",
+   "action": "MOVE_FORWARD",
+   "accepts": [
+    "MOVE_FORWARD_LEFT",
+    "MOVE_LEFT"
+   ],
+   "kind": "move",
+   "cam_to": "left",
+   "char_to": "idle",
+   "char_state": "walking",
+   "assets": [
+    "pb_5235399553",
+    "pb_e39cf4d01a"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "walk_gap_stop",
+   "from": "walk_gap",
+   "to": "curtain",
+   "action": "AUTO",
+   "kind": "move",
+   "char_to": "idle",
+   "char_state": "stopping",
+   "cam_to": "center",
+   "assets": [
+    "pb_503a965b_0598000_0599000"
+   ],
+   "interruptible": false,
+   "note": "Recovered from the full playthrough (598-599 s); joins pb_72c42a61f9 to pb_a04cd136e3 frame-exactly."
+  },
+  {
+   "id": "zoey_press_x",
+   "from": "zoey",
+   "to": "zoey_talk",
+   "action": "INTERACT",
+   "prompt": "Talk to Zoey",
+   "kind": "interact",
+   "char_to": "talking",
+   "char_state": "talking",
+   "assets": [
+    "pb_791f494859"
+   ],
+   "lock_input": true,
+   "interruptible": false
+  },
+  {
+   "id": "zoey_conversation",
+   "from": "zoey_talk",
+   "to": "after_zoey",
+   "action": "AUTO",
+   "kind": "cutscene",
+   "char_to": "idle",
+   "char_state": "talking",
+   "assets": [
+    "pb_503a965b_0610000_0618000"
+   ],
+   "lock_input": true,
+   "interruptible": false,
+   "note": "Continuation recovered from the full playthrough (610-618 s)."
+  },
+  {
+   "id": "after_zoey_walk_to_yolanda",
+   "from": "after_zoey",
+   "to": "yolanda",
+   "action": "MOVE_FORWARD",
+   "accepts": [
+    "MOVE_FORWARD_RIGHT",
+    "MOVE_RIGHT",
+    "MOVE_FORWARD_LEFT"
+   ],
+   "kind": "move",
+   "char_to": "idle",
+   "char_state": "walking",
+   "assets": [
+    "pb_503a965b_0618000_0621500"
+   ],
+   "interruptible": false,
+   "note": "Main take 618-621.5 s; ends with the in-game TALK prompt visible."
+  },
+  {
+   "id": "yolanda_press_x",
+   "from": "yolanda",
+   "to": "leave_table",
+   "action": "INTERACT",
+   "prompt": "Talk to Yolanda",
+   "kind": "interact",
+   "char_to": "talking",
+   "char_state": "talking",
+   "assets": [
+    "pb_503a965b_0621500_0664500"
+   ],
+   "lock_input": true,
+   "interruptible": false,
+   "skippable": false,
+   "note": "Uninterrupted conversation; gameplay input suspended until it finishes."
+  },
+  {
+   "id": "leave_table",
+   "from": "leave_table",
+   "to": "end_of_footage",
+   "action": "AUTO",
+   "kind": "cutscene",
+   "char_to": "idle",
+   "char_state": "walking",
+   "assets": [
+    "pb_503a965b_0664500_0672833"
+   ],
+   "lock_input": true,
+   "interruptible": false
+  }
+ ],
+ "excluded_assets": {
+  "pb_c5b86aaf29": "third-party video overlay (annotation box, on-screen timestamps)",
+  "pb_3eece56692": "third-party video overlay (annotation text, timestamps)",
+  "pb_d80b132070": "third-party video overlay (PS5 logo, 'hair quality' caption)",
+  "pb_a42fcb3bd1": "third-party video overlay (PS5 logo, 'hair quality' caption)",
+  "pb_503a965bcd": "full playthrough recording: source for discovery, not played directly"
+ },
+ "unlinked_takes": {
+  "yolanda_take2": {
+   "assets": [
+    "pb_bd9278ad32",
+    "pb_d51ef9f783",
+    "pb_7c894b22a2",
+    "pb_0c0215ae0c",
+    "pb_e3e8deb371",
+    "pb_6cf28e8073"
+   ],
+   "reason": "Recorded in a different playthrough (not found in pb_503a965bcd). Best measured join from the main take into this take scores 'incompatible' (pb_818913e893 -> pb_bd9278ad32: 0.30), which would teleport Lucia, so it is not linked. Kept in the library; becomes playable when a compatible bridge clip is supplied."
+  }
+ }
+}

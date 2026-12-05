@@ -1,0 +1,6 @@
+# Original recordings are stored with Git LFS (immutable, content-addressed). Browser variants are normal
+# files so GitHub Pages can serve them.
+assets/originals/** filter=lfs diff=lfs merge=lfs -text
+*.mp4 -diff
+*.jpg -diff
+*.onnx filter=lfs diff=lfs merge=lfs -text

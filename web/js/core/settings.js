@@ -10,6 +10,7 @@ export const DEFAULTS = {
   frameInterpolation: 'off',    // off | experimental (see PERFORMANCE.md)
   brightness: 15,               // 0..30, 15 = neutral
   transitionStyle: 'measured',
+  compositeIdle: true,          // living-world idle (pre-rendered composite, see docs/COMPOSITING.md); off = recorded idle clips only
   allowSynthetic: true,         // reversed camera moves (labelled synthetic, see FREELOOK.md)  // measured (use analysed method) | cuts (never blend)
   masterVolume: 0.8, footageVolume: 1, uiVolume: 0.7, dialogueVolume: 1, ambienceVolume: 0.8, musicVolume: 0.7, effectsVolume: 0.9,
   muteAll: false,

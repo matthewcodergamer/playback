@@ -13,8 +13,8 @@ const MOVE_ALIAS = { MOVE_FORWARD_LEFT: ['MOVE_FORWARD_LEFT', 'MOVE_FORWARD'], M
 const MISSING_KEY = 'playback.unsupported';
 
 export class Engine {
-  constructor({ manifest, scene, stage, loader, quality, hud }) {
-    Object.assign(this, { m: manifest, scene, stage, loader, quality, hud });
+  constructor({ manifest, scene, stage, loader, quality, hud, compositor = null, composites = {} }) {
+    Object.assign(this, { m: manifest, scene, stage, loader, quality, hud, compositor, composites });
     this.sel = new Selector(manifest, quality);
     this.beats = Object.fromEntries(scene.beats.map(b => [b.id, b]));
     this.state = {
@@ -43,23 +43,27 @@ export class Engine {
     const choice = this.sel.pick(edge, this.state.playback.asset);
     if (!choice) { this.unsupported(action || edge.action, `edge ${edge.id} has no usable footage`); return this.idle(); }
     this.busy = true;
+    const fromComposite = !!this.compositor?.active;
     const prevKey = this.stage.currentKey();
-    const before = prevKey ? this.stage.frameCanvas() : null;
+    const before = prevKey && !fromComposite ? this.stage.frameCanvas() : null;
     try {
       const url = await this.loader.get(choice.variant, { priority: true });
       await this.stage.prepare(choice.id, url);
+      if (fromComposite) await this.compositor.bestExit(edge.id);   // leave where Lucia best matches the next clip
       const method = settings.get('transitionStyle') === 'cuts' ? 'cut' : (edge.method || choice.transition?.method || 'cut');
       const shown = await this.stage.show(choice.id, { method: method === 'short_crossfade' ? 'short_crossfade' : 'cut', loop: false, audio: !!choice.asset.actual?.audio });
+      if (fromComposite) this.compositor.stop();
       if (action) metrics.inputVisible(choice.id, shown);
       if (before) this.recordSeam(edge, prevKey, choice, before);
     } catch (e) {
       metrics.push('decoderErrors', { kind: 'engine', edge: edge.id, msg: String(e) });
+      if (fromComposite) { this.busy = false; return; }               // the composite keeps running: never a black frame
       this.hud?.toast('Clip failed to load — holding current frame', 'warn');
       this.busy = false; this.stage.hold(); this.state.playback.holding = true; this.emitState(); return;
     }
     this.sel.played(choice.id);
     const S = this.state;
-    S.playback = { ...S.playback, asset: choice.id, edge: edge.id, holding: false, variant: choice.variant.url };
+    S.playback = { ...S.playback, asset: choice.id, edge: edge.id, holding: false, variant: choice.variant.url, composite: null };
     S.scene.history.push({ edge: edge.id, asset: choice.id, reason, t: Math.round(performance.now()) }); if (S.scene.history.length > 200) S.scene.history.shift();
     if (edge.char_state) S.character.state = edge.char_state;
     S.camera.moving = edge.kind === 'camera';
@@ -78,7 +82,7 @@ export class Engine {
       predicted: choice.transition?.score ?? null, klass: choice.transition?.class ?? null });
   }
   onEnded() {
-    const e = this.currentEdge; if (!e) return;
+    const e = this.currentEdge; if (!e || this.compositor?.active) return;
     // commit the end state of the clip that just finished
     if (e.to) this.state.scene.beat = e.to;
     if (e.cam_to) this.state.camera.pos = e.cam_to;
@@ -113,11 +117,46 @@ export class Engine {
     this.updatePrompt();
     if (idles.length) {
       const pool = idles.filter(x => !this.sel.recent.includes(x.assets[0])); const e = this.bestEdge(pool.length ? pool : idles);
+      const comp = this.compositeFor(idles);
+      if (comp) return this.playComposite(comp.edge, comp.def);
       return this.play(e, { reason: 'idle' });
     }
     // No idle footage for this state: freeze on the last presented frame instead of going black.
     this.stage.hold(); this.state.playback.holding = true; this.state.character.state = 'idle';
     const hint = this.availableHint(); if (hint) this.hud?.hint?.(hint);
+    this.emitState(); this.preload();
+  }
+  // Living-world idle (see media/compositor.js): used when a pre-rendered composite exists for one of this
+  // idle's recorded takes, passed its offline quality gate, the setting is on and WebGL2 works.
+  compositeFor(idles) {
+    if (!this.compositor?.supported || settings.get('compositeIdle') === false || this.compositeBroken) return null;
+    for (const def of Object.values(this.composites || {})) {
+      if (def.method !== 'zone' || !def.quality?.auto_ok || def.pose !== this.state.camera.pos) continue;
+      const edge = idles.find(e => e.assets.includes(def.source));
+      if (edge && this.sel.usable(def.source)) return { edge, def };
+    }
+    return null;
+  }
+  async playComposite(edge, def) {
+    if (this.compositor.active?.id === def.id) return;
+    this.busy = true;
+    try {
+      const v = x => ({ url: x.url, sha256: x.sha256, bytes: x.bytes });
+      const [env, char] = await Promise.all([this.loader.get(v(def.env), { priority: true }), this.loader.get(v(def.char), { priority: true })]);
+      await this.compositor.prepare(def, { env, char }); this.stage.hold(); await this.compositor.start(def);
+    }
+    catch (err) {
+      metrics.push('decoderErrors', { kind: 'composite', id: def.id, msg: String(err) });
+      this.compositeBroken = true; this.compositor.stop(0); this.busy = false;
+      return this.play(edge, { reason: 'idle' });                     // ordinary full-video fallback
+    }
+    const S = this.state;
+    S.playback = { ...S.playback, asset: def.source, edge: edge.id, holding: false, composite: def.id };
+    S.scene.history.push({ edge: edge.id, asset: def.source, composite: def.id, reason: 'idle', t: Math.round(performance.now()) });
+    if (edge.char_state) S.character.state = edge.char_state;
+    S.camera.moving = false; input.enabled.gameplay = true;
+    this.currentEdge = edge; this.busy = false;
+    bus.emit('edge', { edge, asset: def.source, reason: 'idle', composite: def.id });
     this.emitState(); this.preload();
   }
   updatePrompt() {
@@ -140,11 +179,15 @@ export class Engine {
   // exact or strong — never to hide a bad join.
   measuredJoins(edges, actions) {
     const cur = this.state.playback.asset; if (!cur) return [];
+    // during the living-world idle the picture stands in for the whole idle edge (any of its recorded takes,
+    // all the same pose), so joins measured from any of those takes apply
+    const curs = this.compositor?.active && this.currentEdge?.assets ? this.currentEdge.assets : [cur];
     const ok = new Set(['exact_continuation', 'strong']);   // 'acceptable' joins measured up to MAD 33 in Chrome: too visible for a fallback
     const out = [];
     for (const e of edges) {
       if (!actions.some(a => e.action === a || e.accepts?.includes(a)) || e.kind === 'idle' || e.action === 'AUTO') continue;
-      for (const id of e.assets) { const t = this.sel.score(cur, this.sel.resolve(id)); if (t && typeof t === 'object' && ok.has(t.class)) { out.push(e); break; } }
+      const hit = e.assets.some(id => curs.some(c => { const t = this.sel.score(c, this.sel.resolve(id)); return t && typeof t === 'object' && ok.has(t.class); }));
+      if (hit) out.push(e);
     }
     return out;
   }
@@ -208,8 +251,8 @@ export class Engine {
     S.playback.next = picks.map(p => p.id);
     picks.forEach((p, i) => this.loader.get(p.variant, { priority: i < 2 }).then(url => { if (i < this.stage.slots.length - 1) return this.stage.prepare(p.id, url); }).catch(() => {}));
   }
-  pause() { this.paused = true; this.stage.pause(); input.enabled.gameplay = false; }
-  resume() { this.paused = false; this.stage.resume(); input.enabled.gameplay = !this.currentEdge?.lock_input; }
+  pause() { this.paused = true; this.stage.pause(); this.compositor?.pause(); input.enabled.gameplay = false; }
+  resume() { this.paused = false; this.stage.resume(); this.compositor?.resume(); input.enabled.gameplay = !this.currentEdge?.lock_input; }
   skipCutscene() {
     const e = this.currentEdge; if (!e || !e.skippable) return false;
     metrics.push('transitions', { kind: 'skip', from: e.id, ms: 0 });

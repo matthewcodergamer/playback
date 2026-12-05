@@ -74,7 +74,7 @@ def boot(page, url, menu="window"):
     page.evaluate("() => { __playback.settings.set('calibrated', true); __playback.settings.set('devUnsupportedToasts', true); }")
     page.keyboard.press("Enter"); page.wait_for_selector(".screen.main.in")
     page.click(f".screen.main [data-id='{menu}']"); page.wait_for_selector(".ld-start:not([hidden])", timeout=120000); page.click(".ld-start")
-    page.wait_for_function("() => __playback.stage.cur && __playback.input.enabled.gameplay", timeout=30000); time.sleep(1.2)
+    page.wait_for_function("() => (__playback.stage.cur || __playback.engine.state.playback.composite) && __playback.input.enabled.gameplay", timeout=30000); time.sleep(1.2)
 
 
 def main():

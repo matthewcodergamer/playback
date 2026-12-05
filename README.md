@@ -41,12 +41,16 @@ by the project owner; not affiliated with Rockstar Games.
   are never stuck at a one-way camera angle, twitches no longer counted as "looks", turning away from the window from
   any angle, one notice at a time.
 
-### In progress: hybrid compositing (experimental, not used in play yet)
-Separating Lucia from the background so the world keeps moving while she idles. The offline stage
-(`pipeline/playback_pipeline/composite.py`) and the WebGL2 compositor (`web/js/media/compositor.js`) exist, and a
-first pre-render was made. **It is not convincing yet**: the camera drifts 65–245 px during every "still" stretch in
-the uploads, so Lucia from one moment slides against the background from another, and parts of her mask are
-semi-transparent. Evidence: [docs/compositing/](docs/compositing/). Full-video playback remains the engine.
+### New: living-world idle (hybrid compositing)
+At the window, the room and yard now keep running on their own recorded loop while Lucia idles on hers. Pixels
+inside a conservative "Lucia zone" come from her recorded frame, re-projected through the tracked camera, and
+everything else comes from the world frame. No per-pixel cut-out and no invented background, so there are no
+mask edges or smeared plates.
+- Measured: 0 Lucia pixels outside the zone, a hold-out error of 0.54/255, and the Chrome GPU output matches the
+  offline math (MAD 2.7).
+- Settings → Video Quality → **Living-World Idle** turns it off. Any failure falls back to the plain recorded idle.
+- Earlier cut-out attempts failed and are documented. Details, numbers and limits are in
+  [docs/COMPOSITING.md](docs/COMPOSITING.md).
 
 ## Play controls
 Left stick / WASD / D-pad: move · Right stick / arrow keys: look · X (Xbox) / Cross (PS5) / E: interact ·

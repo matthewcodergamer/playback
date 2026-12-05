@@ -1,21 +1,20 @@
 {
  "runs": [
   {
-   "date": "2026-12-05T07:22:39Z",
+   "date": "2026-12-05T12:24:04Z",
    "browser": "158.0.8127.88",
    "library_version": 5,
    "latency_ms": [
-    116,
-    113,
-    16,
-    199,
-    746,
-    130,
-    16,
+    7495,
+    162,
+    33,
+    265,
+    1409,
     33,
     33,
     33,
-    16,
+    33,
+    49,
     33,
     33
    ],
@@ -25,55 +24,65 @@
      "beat": "window",
      "cam": "center_wide",
      "why": "button has no gameplay action in this scene",
-     "at": 3724
+     "at": 3731
     },
     {
      "action": "CAM_LOOK_UP",
      "beat": "window",
      "cam": "fl13",
      "why": "no footage for this action in this state",
-     "at": 11864
+     "at": 20698
     },
     {
      "action": "CAM_LOOK_DOWN",
      "beat": "window",
      "cam": "fl13",
      "why": "no footage for this action in this state",
-     "at": 12131
+     "at": 20965
     }
    ],
    "decoder_errors": [],
    "buffering": [
     {
-     "ms": 21,
+     "ms": 15,
+     "asset": "pb_503a965b_0172166_0230666",
+     "at": 1742
+    },
+    {
+     "ms": 1,
      "asset": "pb_503a965b_0621500_0664500",
-     "at": 48321
+     "at": 58346
+    },
+    {
+     "ms": 24,
+     "asset": "pb_503a965b_0621500_0664500",
+     "at": 58424
+    },
+    {
+     "ms": 54,
+     "asset": "pb_503a965b_0664500_0672833",
+     "at": 69090
+    },
+    {
+     "ms": 66,
+     "asset": "pb_503a965b_0664500_0672833",
+     "at": 69498
+    },
+    {
+     "ms": 44,
+     "asset": "pb_503a965b_0664500_0672833",
+     "at": 70339
+    },
+    {
+     "ms": 151,
+     "asset": "pb_503a965b_0664500_0672833",
+     "at": 70671
     }
    ],
    "page_errors": []
   }
  ],
  "edges": {
-  "window_idle_static": {
-   "runs": 1,
-   "from": "pb_503a965b_0172166_0230666",
-   "to": "pb_68cd6df6aa",
-   "seam_mad": 48.8,
-   "predicted_class": null,
-   "predicted_score": null,
-   "switch_ms": 41,
-   "result": "pass"
-  },
-  "window_look_right": {
-   "runs": 1,
-   "from": "pb_68cd6df6aa",
-   "to": "pb_68f78a8f62",
-   "seam_mad": 4.8,
-   "predicted_class": "strong",
-   "predicted_score": 0.9748,
-   "switch_ms": 32,
-   "result": "pass"
-  },
   "fl_ea42f7e8_0010266_0011466": {
    "runs": 2,
    "from": "pb_ea42f7e8_0011466_0012266_r",
@@ -81,17 +90,17 @@
    "seam_mad": 11.9,
    "predicted_class": "strong",
    "predicted_score": 0.8167,
-   "switch_ms": 31,
+   "switch_ms": 37,
    "result": "pass"
   },
   "fl_ea42f7e8_0011466_0012266": {
    "runs": 2,
    "from": "pb_ea42f7e8_0010266_0011466",
    "to": "pb_ea42f7e8_0011466_0012266",
-   "seam_mad": 10.4,
+   "seam_mad": 10,
    "predicted_class": "strong",
    "predicted_score": 0.9307,
-   "switch_ms": 30,
+   "switch_ms": 70,
    "result": "pass"
   },
   "flr_ea42f7e8_0011466_0012266": {
@@ -101,37 +110,7 @@
    "seam_mad": 2.4,
    "predicted_class": "acceptable",
    "predicted_score": 0.7897,
-   "switch_ms": 9,
-   "result": "pass"
-  },
-  "fl_ea42f7e8_0012266_0013466": {
-   "runs": 1,
-   "from": "pb_ea42f7e8_0011466_0012266",
-   "to": "pb_ea42f7e8_0012266_0013466",
-   "seam_mad": 4.6,
-   "predicted_class": "strong",
-   "predicted_score": 0.9342,
-   "switch_ms": 25,
-   "result": "pass"
-  },
-  "fl_ea42f7e8_0001866_0003066": {
-   "runs": 1,
-   "from": "pb_ea42f7e8_0012266_0013466",
-   "to": "pb_ea42f7e8_0001866_0003066",
-   "seam_mad": 46.9,
-   "predicted_class": "conditional",
-   "predicted_score": 0.5481,
-   "switch_ms": 93,
-   "result": "pass"
-  },
-  "window_turn_mission_trigger": {
-   "runs": 1,
-   "from": "pb_ea42f7e8_0001866_0003066",
-   "to": "pb_f474d2cd2f",
-   "seam_mad": 34.5,
-   "predicted_class": null,
-   "predicted_score": null,
-   "switch_ms": 32,
+   "switch_ms": 28,
    "result": "pass"
   },
   "turned_walk_forward": {
@@ -141,7 +120,7 @@
    "seam_mad": 2.4,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9209,
-   "switch_ms": 12,
+   "switch_ms": 28,
    "result": "pass"
   },
   "walk_gap_stop": {
@@ -151,7 +130,7 @@
    "seam_mad": 11.4,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 38,
+   "switch_ms": 21,
    "result": "pass"
   },
   "curtain_stop_cam_left": {
@@ -161,7 +140,7 @@
    "seam_mad": 19.8,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 28,
+   "switch_ms": 27,
    "result": "pass"
   },
   "lockers_walk_forward_stop": {
@@ -171,7 +150,7 @@
    "seam_mad": 16.7,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 28,
+   "switch_ms": 27,
    "result": "pass"
   },
   "table_walk_turn_left": {
@@ -191,7 +170,7 @@
    "seam_mad": 7.7,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 12,
+   "switch_ms": 20,
    "result": "pass"
   },
   "zoey_press_x": {
@@ -201,7 +180,7 @@
    "seam_mad": 5.5,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9542,
-   "switch_ms": 11,
+   "switch_ms": 42,
    "result": "pass"
   },
   "zoey_conversation": {
@@ -211,7 +190,7 @@
    "seam_mad": 1.6,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9884,
-   "switch_ms": 21,
+   "switch_ms": 34,
    "result": "pass"
   },
   "after_zoey_walk_to_yolanda": {
@@ -221,7 +200,7 @@
    "seam_mad": 2.1,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 27,
+   "switch_ms": 28,
    "result": "pass"
   },
   "yolanda_press_x": {
@@ -231,7 +210,7 @@
    "seam_mad": 14.2,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 27,
+   "switch_ms": 28,
    "result": "pass"
   },
   "leave_table": {
@@ -241,12 +220,33 @@
    "seam_mad": 2.1,
    "predicted_class": "exact_continuation",
    "predicted_score": 0.9,
-   "switch_ms": 41,
+   "switch_ms": 20,
    "result": "pass"
   },
   "opening_part_1": {
    "from": null,
    "to": "pb_503a965b_0172166_0230666",
+   "result": "pass",
+   "runs": 1,
+   "note": "first clip after a load/skip"
+  },
+  "window_idle_extension": {
+   "from": null,
+   "to": "pb_c8ab169df2",
+   "result": "pass",
+   "runs": 1,
+   "note": "first clip after a load/skip"
+  },
+  "window_look_right": {
+   "from": null,
+   "to": "pb_1067194170",
+   "result": "pass",
+   "runs": 1,
+   "note": "first clip after a load/skip"
+  },
+  "window_turn_mission_trigger": {
+   "from": null,
+   "to": "pb_f474d2cd2f",
    "result": "pass",
    "runs": 1,
    "note": "first clip after a load/skip"

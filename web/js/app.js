@@ -9,6 +9,7 @@ import { VideoStage } from './media/player.js';
 import { AssetLoader } from './media/loader.js';
 import { Quality } from './media/quality.js';
 import { Engine } from './engine/engine.js';
+import { Compositor } from './media/compositor.js';
 import { mixer } from './audio/mixer.js';
 import { sfx } from './audio/ui-audio.js';
 import { Hud } from './ui/hud.js';
@@ -68,8 +69,11 @@ async function boot() {
   const hud = new Hud($('#hud'));
   const touch = new TouchController($('#touch'));
   const scene = manifest.scenes[0];
-  const engine = new Engine({ manifest, scene, stage, loader, quality, hud });
-  Object.assign(app, { manifest, quality, loader, stage, hud, touch, engine, scene, metrics, input, settings, bus });
+  let composites = {};
+  try { composites = await (await fetch('data/composites.json', { cache: 'no-cache' })).json(); } catch { /* no composites: plain idles */ }
+  const compositor = Object.keys(composites).length ? new Compositor($('#stage')) : null;
+  const engine = new Engine({ manifest, scene, stage, loader, quality, hud, compositor, composites });
+  Object.assign(app, { manifest, quality, loader, stage, hud, touch, engine, scene, metrics, input, settings, bus, compositor });
   bootEl.remove();
 
   const still = id => manifest.assets[id]?.stills?.first;
@@ -196,7 +200,7 @@ async function boot() {
   setInterval(() => { hud.renderDiag(engine, stage, loader, quality); const q = stage.quality(); if (q && q.total > 120) quality.report(q.dropped / q.total); }, 250);
 
   const gate = new StartGate(ui, { background: bgStill, onStart: () => {
-    const ctx = mixer.unlock(); stage.attachAudio(ctx, mixer.gains.footage); sfx('open'); gate.hide();
+    const ctx = mixer.unlock(); stage.attachAudio(ctx, mixer.gains.footage); compositor?.attachAudio(ctx, mixer.gains.footage); sfx('open'); gate.hide();
     if (matchMedia('(pointer: coarse)').matches) fullscreen();
     if (!settings.get('calibrated')) calib.show(); else main.show();
   } });

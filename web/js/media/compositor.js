@@ -1,17 +1,36 @@
-// Hybrid compositing at runtime (proof of concept): two independently timed videos — the rebuilt environment
-// plate and a packed character layer (top half colour, bottom half alpha) — composited on the GPU (WebGL2)
-// every frame. No AI runs in the browser; masks and plates were prepared offline. If WebGL2 or decoding is
-// unavailable, the engine keeps using ordinary full-video playback.
+// Hybrid compositing at runtime: a living-world idle built from two independently looping recordings.
+// Offline (pipeline/playback_pipeline/composite.py, method "zone") the game camera was tracked and a
+// conservative "Lucia zone" fixed in one reference camera. Here, every pixel is either
+//   inside the zone  -> Lucia's own recorded frame k (her and the real room behind her), on her loop, or
+//   outside the zone -> the recorded world frame t, on the world's loop,
+// joined by a feather that only crosses background. The Lucia layer is re-projected into the world frame's
+// camera with that frame's homography, so it rides with the camera drift. Subtitles and letterbox rows always
+// come from the world frame. No AI runs in the browser; if WebGL2 or decoding fails, the engine keeps using
+// ordinary full-video playback.
 import { metrics } from '../core/metrics.js';
 
 const VS = `#version 300 es
-in vec2 p; out vec2 uv; uniform vec4 rect; uniform vec4 view;
-void main(){ vec2 q = rect.xy + p * rect.zw; uv = vec2(p.x, 1.0 - p.y);
-  vec2 s = view.xy + q * view.zw; gl_Position = vec4(s * 2.0 - 1.0, 0.0, 1.0); gl_Position.y = -gl_Position.y; }`;
+in vec2 p; out vec2 uv; uniform vec4 view;
+void main(){ uv = vec2(p.x, 1.0 - p.y); vec2 s = view.xy + p * view.zw; gl_Position = vec4(s * 2.0 - 1.0, 0.0, 1.0); }`;
 const FS = `#version 300 es
-precision mediump float; in vec2 uv; out vec4 o; uniform sampler2D tex; uniform int packed;
-void main(){ if (packed == 1) { vec3 c = texture(tex, vec2(uv.x, uv.y * 0.5)).rgb; float a = texture(tex, vec2(uv.x, 0.5 + uv.y * 0.5)).r;
-    a = clamp((a - 0.02) / 0.96, 0.0, 1.0); o = vec4(c, a); } else { o = vec4(texture(tex, uv).rgb, 1.0); } }`;
+precision highp float; in vec2 uv; out vec4 o;
+uniform sampler2D envT, charT, zoneT; uniform mat3 toRef; uniform vec4 crect; uniform vec2 size, bars, band; uniform int subs;
+float white(vec2 u){ vec3 b = texture(envT, u).rgb; float mn = min(b.r, min(b.g, b.b)), mx = max(b.r, max(b.g, b.b));
+  return clamp((mn - 0.72) / 0.12, 0.0, 1.0) * step(mx - mn, 0.2); }
+void main(){
+  vec3 e = texture(envT, uv).rgb; vec2 p = uv * size;
+  vec3 q = toRef * vec3(p, 1.0); vec2 cu = (q.xy / q.z - crect.xy) / crect.zw;
+  vec3 c = e; float z = 0.0;
+  if (cu.x >= 0.0 && cu.y >= 0.0 && cu.x <= 1.0 && cu.y <= 1.0) { z = texture(zoneT, cu).r; c = texture(charT, cu).rgb; }
+  vec3 outc = mix(e, c, z);
+  if (subs == 1 && p.y >= band.x && p.y < band.y) {          // world-clock subtitle strokes on top (3x3 max)
+    float m = 0.0; vec2 px = 1.0 / size;
+    for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) m = max(m, white(uv + vec2(float(dx), float(dy)) * px));
+    outc = mix(outc, e, m);
+  }
+  if (p.y < bars.x || p.y >= bars.y) outc = e;
+  o = vec4(outc, 1.0);
+}`;
 
 export class Compositor {
   constructor(root) {
@@ -20,52 +39,77 @@ export class Compositor {
     const gl = this.gl = this.canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
     this.supported = !!gl;
     this.env = this.mkVideo(); this.char = this.mkVideo();
-    this.active = null;
+    // keep the decoders in the document (tiny, invisible): detached videos may not present new frames while
+    // paused or seeking, and iOS Safari throttles detached media
+    for (const v of [this.env, this.char]) { v.className = 'composite-src'; root.appendChild(v); }
+    this.active = null; this.envFrame = 0;
     if (!gl) return;
     const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
     const pr = this.prog = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { this.supported = false; return; }
+    gl.useProgram(pr);
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    this.tex = [gl.createTexture(), gl.createTexture()];
-    for (const t of this.tex) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
-    this.u = { rect: gl.getUniformLocation(pr, 'rect'), view: gl.getUniformLocation(pr, 'view'), packed: gl.getUniformLocation(pr, 'packed') };
+    this.tex = [0, 1, 2].map(() => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
+    const U = n => gl.getUniformLocation(pr, n);
+    this.u = { view: U('view'), toRef: U('toRef'), crect: U('crect'), size: U('size'), bars: U('bars'), band: U('band'), subs: U('subs') };
+    gl.uniform1i(U('envT'), 0); gl.uniform1i(U('charT'), 1); gl.uniform1i(U('zoneT'), 2);
   }
-  mkVideo() { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = true; v.preload = 'auto'; v.setAttribute('playsinline', ''); return v; }
-  async prepare(def, envUrl, charUrl) {
+  mkVideo() { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = true; v.preload = 'auto'; v.setAttribute('playsinline', ''); v.crossOrigin = 'anonymous'; return v; }
+  async prepare(def, urls = {}) {     // urls: blob URLs from the asset loader (seekable, cached offline); falls back to the file paths
     if (this.preparedId === def.id) return;
     const ld = v => new Promise((res, rej) => { v.addEventListener('loadeddata', res, { once: true }); v.addEventListener('error', () => rej(new Error('composite decode failed')), { once: true }); v.load(); });
-    this.env.src = envUrl; this.char.src = charUrl;
-    await Promise.all([ld(this.env), ld(this.char)]);
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    const zone = new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('composite zone failed')); });
+    this.env.src = urls.env || def.env.url; this.char.src = urls.char || def.char.url; img.src = def.char.zone;
+    await Promise.all([ld(this.env), ld(this.char), zone]);
+    const gl = this.gl;
+    if (gl) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.tex[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); }
     this.preparedId = def.id; this.def = def;
   }
-  attachAudio(ctx, dest) {   // the environment layer carries the world's recorded sound, continuous across Lucia's loop
+  attachAudio(ctx, dest) {   // the world layer carries the recorded sound, continuous across Lucia's loop
     if (this.audioNode || !ctx) return;
     try { const s = ctx.createMediaElementSource(this.env); this.gain = ctx.createGain(); this.gain.gain.value = 0; s.connect(this.gain); this.gain.connect(dest); this.env.muted = false; this.audioNode = s; } catch { /* stays muted */ }
   }
+  trackEnv() {               // which world frame is on screen, for its camera homography
+    const fps = this.def.fps, n = this.def.env.frames;
+    if ('requestVideoFrameCallback' in this.env) {
+      const cb = (_, md) => { if (!this.active) return; this.envFrame = Math.round(md.mediaTime * fps) % n; this.env.requestVideoFrameCallback(cb); };
+      this.env.requestVideoFrameCallback(cb);
+    } else this.envClock = true;
+  }
   async start(def) {
     this.active = def; this.frames = 0; this.t0 = performance.now();
+    this.env.currentTime = 0; this.char.currentTime = 0;
     await Promise.all([this.env.play(), this.char.play()]);
+    this.trackEnv();
     if (this.gain) this.gain.gain.setTargetAtTime(1, this.gain.context.currentTime, 0.004);
     const shown = new Promise(res => { this.onFirst = res; });
     const loop = () => { if (!this.active) return; this.draw(); this.raf = requestAnimationFrame(loop); };
     loop();
     await shown; this.canvas.style.opacity = 1; this.canvas.style.zIndex = 3;
+    metrics.push('transitions', { kind: 'composite_start', id: def.id, ms: Math.round(performance.now() - this.t0) });
   }
   draw() {
     const gl = this.gl, c = this.canvas, d = this.def; if (!gl || !d) return;
     const W = c.clientWidth * devicePixelRatio | 0, H = c.clientHeight * devicePixelRatio | 0;
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     if (this.env.readyState < 2 || this.char.readyState < 2) return;
-    // object-fit: contain for a 16:9 frame
-    const s = Math.min(W / 1920, H / 1080), vw = 1920 * s / W, vh = 1080 * s / H;
+    const [fw, fh] = d.size, s = Math.min(W / fw, H / fh), vw = fw * s / W, vh = fh * s / H;   // object-fit: contain
     gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(this.prog);
     gl.uniform4f(this.u.view, (1 - vw) / 2, (1 - vh) / 2, vw, vh);
-    const up = (i, v) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); };
-    up(0, this.env); gl.disable(gl.BLEND); gl.uniform1i(this.u.packed, 0); gl.uniform4f(this.u.rect, 0, 0, 1, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    up(1, this.char); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(this.u.packed, 1);
-    const r = d.char.rect; gl.uniform4f(this.u.rect, r[0], r[1], r[2], r[3]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const up = (i, v) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); };
+    up(0, this.env); up(1, this.char); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.tex[2]);
+    if (this.envClock) this.envFrame = Math.floor(this.env.currentTime * d.fps) % d.env.frames;
+    const h = d.env.to_ref[Math.min(this.envFrame, d.env.to_ref.length - 1)];
+    gl.uniformMatrix3fv(this.u.toRef, false, [h[0], h[3], h[6], h[1], h[4], h[7], h[2], h[5], h[8]]);   // row-major -> column-major
+    const px = d.char.px; gl.uniform4f(this.u.crect, px[0], px[1], px[2], px[3]);
+    gl.uniform2f(this.u.size, fw, fh);
+    const lb = d.env.letterbox || [0, fh]; gl.uniform2f(this.u.bars, lb[0], lb[1]);
+    const sb = d.env.subtitle_band; gl.uniform1i(this.u.subs, sb ? 1 : 0); gl.uniform2f(this.u.band, sb ? sb[0] : 0, sb ? sb[1] : 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     this.frames++; if (this.onFirst) { this.onFirst(performance.now()); this.onFirst = null; }
   }
   charFrame() { return Math.floor(this.char.currentTime * (this.def?.fps || 30)); }
@@ -87,5 +131,5 @@ export class Compositor {
   }
   pause() { if (this.active) { this.env.pause(); this.char.pause(); } }
   resume() { if (this.active) { this.env.play().catch(() => {}); this.char.play().catch(() => {}); } }
-  times() { return { env: this.env.currentTime, char: this.char.currentTime }; }
+  times() { return { env: this.env.currentTime, char: this.char.currentTime, envFrame: this.envFrame, frames: this.frames }; }
 }

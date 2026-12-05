@@ -39,7 +39,7 @@ def mobile(server, browser):
     ctx = browser.new_context(viewport={"width": 915, "height": 412}, is_mobile=True, has_touch=True, device_scale_factor=2)
     page = ctx.new_page(); errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
     boot_to_menu(page, server); start_from(page, "window")
-    page.wait_for_function("() => __playback.engine.state.scene.beat === 'window' && __playback.stage.cur && __playback.input.enabled.gameplay")
+    page.wait_for_function("() => __playback.engine.state.scene.beat === 'window' && (__playback.stage.cur || __playback.engine.state.playback.composite) && __playback.input.enabled.gameplay")
     time.sleep(1.0)   # let fullscreen/orientation and layout settle before measuring control positions
     page.evaluate("() => { window.__presses = []; __playback.bus.on('button', b => b.kind === 'press' && __presses.push(b.button)); __playback.settings.set('devUnsupportedToasts', true); }")
     yield page, Touch(page), errs

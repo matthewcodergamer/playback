@@ -1,6 +1,4 @@
-# Original recordings are stored with Git LFS (immutable, content-addressed). Browser variants are normal
-# files so GitHub Pages can serve them.
-assets/originals/** filter=lfs diff=lfs merge=lfs -text
-*.mp4 -diff
-*.jpg -diff
-*.onnx filter=lfs diff=lfs merge=lfs -text
+# Originals are committed as normal (immutable, content-addressed) files: Git LFS uploads go to a storage
+# host this build environment cannot reach. Migrate later with `git lfs migrate import --include="assets/originals/**"`.
+*.mp4 -diff binary
+*.jpg -diff binary

@@ -16,7 +16,7 @@ python -m playback_pipeline db dump|restore|status · rollback <version> · revi
 ## Storage layout
 | path | content | in git |
 |---|---|---|
-| `assets/originals/<sha[:2]>/<sha>.<ext>` | immutable originals (read-only, content-addressed) | Git LFS |
+| `assets/originals/<sha[:2]>/<sha>.<ext>` | immutable originals (read-only, content-addressed) | yes (plain git; LFS upload host was unreachable from the build environment) |
 | `web/media/v1080/<id>.mp4` | H.264 1080p browser variant (2160p sources honestly downscaled) | yes |
 | `web/media/v2160/<id>.mp4` | H.264 2160p, only when the source really is 2160p | yes |
 | `web/media/p540/<id>.mp4` | 540p proxy of long recordings for the asset browser | yes |

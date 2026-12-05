@@ -1,50 +1,70 @@
 # Playback
 
-Playback is a footage-driven interactive engine that runs in the browser. It turns recorded gameplay clips into a
-controllable experience: input becomes a semantic action, the engine finds footage that exists for the current
-scene, character and camera state, picks the clip with the best measured transition, preloads it and switches
-without a black frame. It is honest about its limits: it can only show situations that were recorded.
+Playback is a browser game engine driven by recorded gameplay footage. Player input becomes a semantic action
+(look left, walk forward, interact…). The engine finds footage that exists for the current scene, camera angle
+and character state, picks the clip with the best measured join, preloads it, and switches without a black frame.
+It only shows situations that were actually recorded, and it tells you when something has no footage.
 
-First playable section: **GTA VI prologue, Lucia's prison cell** (footage supplied by the project owner;
-unofficial fan project, not affiliated with Rockstar Games).
+First playable section: **GTA VI prologue — Lucia in the prison cell.** Unofficial fan project using footage supplied
+by the project owner; not affiliated with Rockstar Games.
 
 | | |
 |---|---|
-| Play | `web/index.html` (GitHub Pages: enable *Settings → Pages → Source: GitHub Actions*) |
-| Asset browser, coverage dashboard, reviews | `web/browser.html` |
-| Offline pipeline | `pipeline/` — `python -m playback_pipeline run <zip|mp4|dir>` |
-| Status of every subsystem | [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) |
+| Play | `web/index.html` — GitHub Pages once enabled (*Settings → Pages → Source: GitHub Actions*) |
+| Asset browser, segments, coverage, reviews | `web/browser.html` |
+| Offline pipeline | `pipeline/` — `python -m playback_pipeline run <zip/mp4/mkv/dir>` |
+| What works and what doesn't | [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) |
 
-## What is in the current library (v1)
-* 6 uploaded ZIPs → 51 files → **44 unique sources** (7 byte-identical duplicates detected), all AV1 from a YouTube
-  source, **no audio tracks**. Several filenames claim 4K/60 fps but are 1080p and/or 30 fps; the registry records
-  the measured values and the disagreement.
-* The full 857 s playthrough was analysed: **every Zoey-path clip was located in it frame-exactly**
-  (559.97 s – 610 s), which proves the clips are a contiguous chain and lets the engine join them as exact
-  continuations. Footage nobody cut by hand was recovered from it: the opening cinematic (172–560 s, 7 parts), a 1 s
-  gap at 598 s, the Zoey conversation, the walk to Yolanda and the Yolanda conversation.
-* The second Yolanda take (6 clips) comes from a different recording and has no compatible join into the main take,
-  so it is kept in the library but not linked (linking it would teleport Lucia).
+## Library v5 (current)
 
-## Library v3 (uploads 2 and 3)
-* Playthrough 02 arrived as an MP4 (60 fps, silent) and an MKV (30 fps, real audio) of **the same take**, offset by 143 s;
-  they are joined into one timeline. A YouCut export is a third take with a silent track.
-* The four `gamecontrols`/`gamedirections` takes were segmented automatically into **50 free-look pieces with sound**
-  and linked into the window as extra camera moves and idles (see [FREELOOK](docs/FREELOOK.md)).
-* Mobile controls: root causes found and fixed, with real multi-touch tests.
+| | |
+|---|---|
+| Assets | 171: 50 uploaded clips, 7 long recordings, 114 cut segments |
+| Unique uploads | 49 originals (byte-identical duplicates stored once; files over 95 MB kept as verified 90 MB parts) |
+| Browser video | ~750 MB of H.264 (1080p, true-4K only where the source was 4K) |
+| Recorded game audio | 72 segments (from the playthrough-02 MKV and the window camera-control takes) |
+| Window free look | 98 camera/idle pieces from six takes, 23 camera angles; 30 of them are **synthetic** reversed pans (labelled, no sound, can be turned off) |
+| Coverage | footage exists for 71.8 % of defined actions, 56.4 % passed the in-browser seam test, **0 % verified** until a person approves footage in the asset browser |
+
+### What changed across v1 → v5
+* **v1** – 6 ZIPs of window/cell clips plus a full playthrough. Every clip on the Zoey path was located frame-exactly in
+  the playthrough, missing pieces were recovered from it (opening cinematic, a 1 s gap, both conversations), and the
+  prologue plays from the title card to the end of the Yolanda conversation.
+* **v2** – playthrough 02 arrived as a 60 fps silent MP4 and a 30 fps MKV with real sound: detected as the same take and
+  joined into one timeline (video from one file, sync-verified audio from the other). A YouCut export is a third take.
+  Discovery marks walking, looking and idle sections inside every long recording for review.
+* **v3–v4** – four camera-control takes at the window, segmented automatically into free-look moves and idles and
+  merged into the existing window graph. Mobile controls rebuilt from root causes (D-pad class clash, lost quick taps,
+  phantom gamepad axes, accidental cinematic skips, multi-finger tracking).
+* **v5** – a take with long pauses (more idle variety). It was captured washed-out, so one recorded colour correction
+  is applied to its playback copies (the original is untouched). Hands-on playtesting led to: reversed pans so you
+  are never stuck at a one-way camera angle, twitches no longer counted as "looks", turning away from the window from
+  any angle, one notice at a time.
+
+### In progress: hybrid compositing (experimental, not used in play yet)
+Separating Lucia from the background so the world keeps moving while she idles. The offline stage
+(`pipeline/playback_pipeline/composite.py`) and the WebGL2 compositor (`web/js/media/compositor.js`) exist, and a
+first pre-render was made. **It is not convincing yet**: the camera drifts 65–245 px during every "still" stretch in
+the uploads, so Lucia from one moment slides against the background from another, and parts of her mask are
+semi-transparent. Evidence: [docs/compositing/](docs/compositing/). Full-video playback remains the engine.
+
+## Play controls
+Left stick / WASD / D-pad: move · Right stick / arrow keys: look · X (Xbox) / Cross (PS5) / E: interact ·
+Menu / Esc: pause · View / F3: diagnostics. Xbox and PS5 on-screen controllers on touch devices. See
+[docs/CONTROLS.md](docs/CONTROLS.md).
 
 ## Quick start
 ```bash
-# play locally
-cd web && python3 -m http.server 8000   # open http://localhost:8000
-# add footage (incremental; only new bytes are processed)
-cd pipeline && python3 -m playback_pipeline run /path/to/new_upload.zip --note "what it is"
-# tests
-python3 -m pytest tests/unit && node --test web/tests/engine.test.mjs && python3 -m pytest -s tests/e2e
+cd web && python3 -m http.server 8000                         # play at http://localhost:8000
+python3 scripts/originals.py restore                           # rebuild >95 MB originals from their parts
+cd pipeline && python3 -m playback_pipeline run new_take.mkv --note "what it is"   # add footage (incremental)
+python3 -m pytest tests/unit && node --test web/tests/engine.test.mjs && python3 -m pytest tests/e2e
+python3 tests/playtest/playtest.py                             # hands-on playtest, captioned frames in docs/playtest/
 python3 scripts/validate.py --sha
 ```
 
-Documentation: [ARCHITECTURE](docs/ARCHITECTURE.md) · [ASSET_PIPELINE](docs/ASSET_PIPELINE.md) ·
-[MOTION_TRACKING](docs/MOTION_TRACKING.md) · [TRANSITIONS](docs/TRANSITIONS.md) · [CONTROLS](docs/CONTROLS.md) ·
-[PERFORMANCE](docs/PERFORMANCE.md) · [GITHUB_ACTIONS](docs/GITHUB_ACTIONS.md) · [ASSET_NAMING](docs/ASSET_NAMING.md) ·
-[SCENE_TIMELINE](docs/SCENE_TIMELINE.md) · [FREELOOK](docs/FREELOOK.md) · [COVERAGE_REPORT](docs/COVERAGE_REPORT.md) · [KNOWN_LIMITATIONS](docs/KNOWN_LIMITATIONS.md)
+## Documentation
+[ARCHITECTURE](docs/ARCHITECTURE.md) · [ASSET_PIPELINE](docs/ASSET_PIPELINE.md) · [FREELOOK](docs/FREELOOK.md) ·
+[SCENE_TIMELINE](docs/SCENE_TIMELINE.md) · [TRANSITIONS](docs/TRANSITIONS.md) · [MOTION_TRACKING](docs/MOTION_TRACKING.md) ·
+[CONTROLS](docs/CONTROLS.md) · [PERFORMANCE](docs/PERFORMANCE.md) · [GITHUB_ACTIONS](docs/GITHUB_ACTIONS.md) ·
+[ASSET_NAMING](docs/ASSET_NAMING.md) · [COVERAGE_REPORT](docs/COVERAGE_REPORT.md) · [KNOWN_LIMITATIONS](docs/KNOWN_LIMITATIONS.md)

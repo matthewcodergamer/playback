@@ -57,7 +57,14 @@ def press(page, keys, hold=0.25):
     for k in keys: page.keyboard.up(k)
 
 
-def boot_to_menu(page, url):
+def library_stamp():
+    m = json.loads((ROOT / "web" / "data" / "manifest.json").read_text())
+    return f"v{m['library_version']}:{m['generated']}"
+
+
+def boot_to_menu(page, url, installed=True):
+    # gameplay tests start with the library already installed; test_install.py covers the fresh install itself
+    if installed: page.add_init_script(f"try {{ localStorage.setItem('playback.library.installed', '{library_stamp()}') }} catch (e) {{}}")
     page.goto(url + "/index.html")
     page.wait_for_function("() => window.__playback && __playback.ready", timeout=30000)
     page.evaluate("() => { __playback.settings.set('calibrated', true); __playback.settings.set('devUnsupportedToasts', true); }")

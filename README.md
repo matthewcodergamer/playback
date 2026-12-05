@@ -52,6 +52,13 @@ mask edges or smeared plates.
 - Earlier cut-out attempts failed and are documented. Details, numbers and limits are in
   [docs/COMPOSITING.md](docs/COMPOSITING.md).
 
+### Updates install fresh
+When a new library version is published, the game wipes every cached video and the old app shell once, then
+installs the whole library at your device's quality. Each file is checked against its SHA-256 and pinned, so
+every move works and nothing from an older version is left behind. You can start playing at once ("Play now");
+the install carries on with a badge at the top. Video files are fetched by content hash, so a file replaced in a
+new version can never come back stale from the browser's cache.
+
 ## Play controls
 Left stick / WASD / D-pad: move · Right stick / arrow keys: look · X (Xbox) / Cross (PS5) / E: interact ·
 Menu / Esc: pause · View / F3: diagnostics. Xbox and PS5 on-screen controllers on touch devices. See

@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[2]; OUT = ROOT / "docs" / "playtest"; OUT.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(ROOT / "tests" / "e2e"))
 from test_touch import Touch, center, frames  # noqa: E402
+from test_gameplay import library_stamp  # noqa: E402
 
 KEYS = {"look right": ["ArrowRight"], "look left": ["ArrowLeft"], "look up": ["ArrowUp"], "look down": ["ArrowDown"],
         "look up-right": ["ArrowUp", "ArrowRight"], "look down-left": ["ArrowDown", "ArrowLeft"], "look up-left": ["ArrowUp", "ArrowLeft"],
@@ -70,6 +71,7 @@ def sheet(rows, path, title):
 
 
 def boot(page, url, menu="window"):
+    page.add_init_script(f"try {{ localStorage.setItem('playback.library.installed', '{library_stamp()}') }} catch (e) {{}}")
     page.goto(url + "/index.html"); page.wait_for_function("() => window.__playback && __playback.ready", timeout=30000)
     page.evaluate("() => { __playback.settings.set('calibrated', true); __playback.settings.set('devUnsupportedToasts', true); }")
     page.keyboard.press("Enter"); page.wait_for_selector(".screen.main.in")

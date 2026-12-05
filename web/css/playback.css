@@ -49,12 +49,18 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .glyph.key { min-width: 1.8em; height: 1.6em; padding: 0 .4em; border-radius: 4px; border: 1.5px solid var(--ink); font: 600 .8em var(--head); background: rgba(0,0,0,.5); }
 
 /* ---------- touch controller ---------- */
-#touch { position: absolute; inset: 0; padding: 0 var(--safe-r) var(--safe-b) var(--safe-l); opacity: var(--tc-opacity, .85); pointer-events: none; }
+/* the controller box itself is inset by the safe area (padding did not move absolutely positioned controls,
+   so on notched iPhones the left stick could sit under the notch / rounded corner) */
+#touch { position: absolute; top: 0; left: var(--safe-l); right: var(--safe-r); bottom: var(--safe-b); opacity: var(--tc-opacity, .85); pointer-events: none; }
 .tc { position: absolute; pointer-events: auto; transform: scale(var(--tc-scale, 1)); color: #eee; touch-action: none; }
 .tc.shoulder { width: 7vw; min-width: 64px; height: 3.2vw; min-height: 32px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.75); background: rgba(16,17,24,.82);
   display: grid; place-items: center; font: 600 clamp(14px, 2vw, 26px) var(--head); letter-spacing: .04em; }
 .tc.shoulder.trig { border-radius: 10px 10px 18px 18px; width: 7.6vw; }
-.tc.pressed, .dp.pressed, .fb.pressed .glyph, .tc.stick.pressed .ring { background: rgba(239,143,188,.38) !important; }
+/* pressed feedback only on the shape the thumb is on: the stick, d-pad and face clusters are square layout
+   boxes, and lighting the box itself flashed a square behind the round stick on iPhone */
+.tc.shoulder.pressed, .tc.mini.pressed, .dp.pressed, .fb.pressed .glyph, .tc.stick.pressed .ring { background: rgba(239,143,188,.38) !important; }
+.tc.stick, .tc.dpad, .tc.face { background: none !important; border: 0; outline: 0; }
+.tc, .tc * { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }
 .tc.dpad { width: 12vw; height: 12vw; min-width: 120px; min-height: 120px; display: grid; grid-template: 1fr 1fr 1fr / 1fr 1fr 1fr; }
 .dp { display: grid; place-items: center; background: rgba(16,17,24,.82); border: 1.5px solid rgba(255,255,255,.7); font-size: clamp(10px, 1.3vw, 16px); }
 .dp.up { grid-area: 1/2; border-radius: 8px 8px 0 0; border-bottom: 0; } .dp.down { grid-area: 3/2; border-radius: 0 0 8px 8px; border-top: 0; background: rgba(16,17,24,.82); }
@@ -188,3 +194,19 @@ body.hc { --panel: #000; --line: #fff; --dim: #e6e6e6; } body.hc .mi.focus, body
 .hud-skip { pointer-events: auto; background: var(--panel); border: 1px solid var(--line); padding: .35em .7em; color: var(--ink); cursor: pointer; }
 #hud .hud-prompt, #hud .hud-toasts { pointer-events: none; }
 .hud-hint { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); background: rgba(0,0,0,.55); padding: .35em .8em; font-size: .85em; color: #e8e6ee; max-width: 70vw; text-align: center; }
+
+/* with on-screen controls showing, HUD text lives in the lanes the controls leave free:
+   prompt + hint in the bottom-centre gap between the two stick clusters, Skip left of the right shoulders */
+body:has(#touch:not([hidden])) .hud-prompt { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 15%); max-width: 40vw; white-space: normal; text-align: center; }
+body:has(#touch:not([hidden])) .hud-hint { bottom: calc(var(--safe-b) + 3%); max-width: 40vw; }
+body:has(#touch:not([hidden])) .hud-skip { right: calc(var(--safe-r) + 5% + max(64px, min(7vw, 15vh)) * var(--tc-scale, 1) + 14px); top: 7%; }
+body:has(#touch:not([hidden])) .hud-toasts { max-width: 46vw; }
+
+/* library install on first visit / new version */
+.boot-install { width: min(520px, 80vw); margin-top: 1.2em; display: grid; gap: .6em; justify-items: center; }
+.boot-install .bar { width: 100%; height: 6px; background: rgba(255,255,255,.12); }
+.boot-install .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.boot-install .sub { color: var(--dim); font-size: 13px; }
+.boot-install button { margin-top: .4em; background: transparent; color: var(--ink); border: 1px solid var(--line); padding: .55em 1em; font: inherit; font-size: 14px; cursor: pointer; }
+.install-badge { position: fixed; left: calc(var(--safe-l) + 50%); transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 2px); z-index: 30; pointer-events: none;
+  background: rgba(10,11,16,.8); color: var(--ink); border: 1px solid var(--line); padding: .2em .7em; font-size: 12px; }

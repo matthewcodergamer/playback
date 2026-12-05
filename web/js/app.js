@@ -55,6 +55,51 @@ function sceneSets(m, quality) {
 }
 const dedupe = vs => [...new Map(vs.map(v => [v.sha256, v])).values()];
 
+// New library version (or first visit): start from fresh and install everything. Every cached video and the
+// app shell are wiped once per version, then the whole library at this device's quality is downloaded,
+// verified and pinned, so every move works and nothing from an older version lingers. The player may start
+// before it finishes ("Play now"): the install keeps going and a badge shows progress.
+const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+async function installLibrary(manifest, quality, loader) {
+  const stamp = `v${manifest.library_version}:${manifest.generated}`;
+  if (LS.get('playback.library.installed') === stamp) return;
+  if (LS.get('playback.library.installing') !== stamp) {              // once per version: wipe, then reinstall
+    await loader.reset();
+    try { for (const r of await navigator.serviceWorker?.getRegistrations?.() || []) r.update(); } catch { /* no SW */ }
+    LS.set('playback.library.installing', stamp);
+  }
+  const vs = sceneSets(manifest, quality).find(s => s.id === '_all').variants.slice();
+  try {
+    const comps = await (await fetch('data/composites.json', { cache: 'no-cache' })).json();
+    for (const d of Object.values(comps)) if (d.quality?.auto_ok) vs.push({ url: d.env.url, sha256: d.env.sha256, bytes: d.env.bytes }, { url: d.char.url, sha256: d.char.sha256, bytes: d.char.bytes });
+  } catch { /* no composites */ }
+  const all = dedupe(vs), totalMB = Math.ceil(all.reduce((a, v) => a + v.bytes, 0) / 1048576);
+  if (settings.get('cacheLimitMB') < totalMB + 150) settings.set('cacheLimitMB', Math.min(4000, totalMB + 150));
+  const boot = $('#boot'), pct = boot.querySelector('.pct'), msg = boot.querySelector('.msg');
+  const wrap = document.createElement('div'); wrap.className = 'boot-install';
+  wrap.innerHTML = `<div class="bar"><i></i></div><div class="sub"></div><button type="button">Play now — keep installing in the background</button>`;
+  boot.appendChild(wrap);
+  const badge = document.createElement('div'); badge.className = 'install-badge'; badge.hidden = true; document.body.appendChild(badge);
+  const fmt = b => b > 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : (b / 1048576).toFixed(0) + ' MB';
+  msg.textContent = `Installing Library v${manifest.library_version} — ${all.length} videos (${fmt(totalMB * 1048576)}) so every move works`;
+  const show = ({ done, total, speed }) => {
+    const already = all.length - (total ? all.filter(v => !loader.isCached(v)).length : 0);
+    const f = total ? done / total : 1;
+    pct.textContent = `${Math.floor(f * 100)}%`; wrap.querySelector('i').style.width = `${f * 100}%`;
+    wrap.querySelector('.sub').textContent = `${fmt(done)} of ${fmt(total)}${speed ? ` · ${fmt(speed)}/s` : ''}${already ? ` · ${already} already here` : ''}`;
+    badge.textContent = `Installing library v${manifest.library_version} · ${Math.floor(f * 100)}%`;
+  };
+  show({ done: 0, total: 1 });
+  const job = loader.downloadSet(all, show).then(() => {
+    LS.set('playback.library.installed', stamp); badge.textContent = `Library v${manifest.library_version} installed`;
+    setTimeout(() => badge.remove(), 2500); bus.emit('library-installed', { version: manifest.library_version });
+  }, e => { badge.textContent = 'Install paused — will resume next launch'; msg.textContent = 'Install failed: ' + e.message; });
+  const early = new Promise(res => wrap.querySelector('button').addEventListener('click', res, { once: true }));
+  await Promise.race([job, early]);
+  wrap.remove(); badge.hidden = !!LS.get('playback.library.installed') && LS.get('playback.library.installed') === stamp;
+  if (badge.hidden) badge.remove();
+}
+
 async function boot() {
   applyVisualSettings(); bus.on('settings', applyVisualSettings);
   const ui = $('#ui');
@@ -65,6 +110,7 @@ async function boot() {
   } catch (e) { $('#boot .msg').textContent = 'Could not load the asset manifest: ' + e.message; return; }
   const quality = new Quality(); await quality.probe();
   const loader = new AssetLoader(); loader.purgeStale(manifest).catch(() => {});
+  await installLibrary(manifest, quality, loader);
   const stage = new VideoStage($('#stage'), 4);
   const hud = new Hud($('#hud'));
   const touch = new TouchController($('#touch'));

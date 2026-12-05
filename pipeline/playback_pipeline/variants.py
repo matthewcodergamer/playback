@@ -33,6 +33,8 @@ def stills(src, aid, duration):
 
 
 def build(only=None, force=False):
+    from .grade import load as load_grades
+    grades = load_grades()
     con = db.connect()
     rows = con.execute("SELECT a.asset_id,a.kind,a.src_start,a.src_end,a.parent_asset,s.stored_path,s.probe FROM assets a "
                        "JOIN sources s ON s.sha256=a.source_sha").fetchall()
@@ -45,6 +47,7 @@ def build(only=None, force=False):
         src = config.ROOT / r["stored_path"]
         seg = r["parent_asset"] is not None
         ss, to = (r["src_start"], r["src_end"]) if seg else (None, None)
+        grade = (grades.get(r["parent_asset"]) or grades.get(aid) or {}).get("filter")
         with db.tx(con):
             if r["kind"] == "recording" and not seg:
                 tl = con.execute("SELECT data FROM analysis WHERE asset_id=? AND kind='timeline'", (aid,)).fetchone()
@@ -52,13 +55,13 @@ def build(only=None, force=False):
                     print("variants", aid, "skipped: secondary part of", json.loads(tl[0])["id"], flush=True); continue
                 if force or "p540" not in have:
                     dst = config.WEB_MEDIA / "p540" / f"{aid}.mp4"
-                    t = media.transcode(src, dst, info, height=540, crf=30, preset="veryfast", gop_seconds=1.0)
+                    t = media.transcode(src, dst, info, height=540, crf=30, preset="veryfast", gop_seconds=1.0, grade=grade)
                     _add_variant(con, aid, "p540", dst, t)
                 base = config.WEB_MEDIA / "p540" / f"{aid}.mp4"
             else:
                 if force or "v1080" not in have:
                     dst = config.WEB_MEDIA / "v1080" / f"{aid}.mp4"
-                    t = media.transcode(src, dst, info, height=1080, crf=(24 if seg and (to - ss) > 20 else 20), preset="medium", ss=ss, to=to)
+                    t = media.transcode(src, dst, info, height=1080, crf=(24 if seg and (to - ss) > 20 else 20), preset="medium", ss=ss, to=to, grade=grade)
                     _add_variant(con, aid, "v1080", dst, t)
                 if info["video"]["height"] >= 2160 and (force or "v2160" not in have):
                     dst = config.WEB_MEDIA / "v2160" / f"{aid}.mp4"

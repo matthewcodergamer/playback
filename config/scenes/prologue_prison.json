@@ -392,11 +392,7 @@
     "MOVE_RIGHT"
    ],
    "kind": "move",
-   "cam_from": [
-    "center",
-    "center_wide",
-    "left"
-   ],
+   "cam_from": "any",
    "cam_to": "center",
    "char_to": "idle",
    "char_state": "turning",
@@ -405,7 +401,8 @@
     "pb_f474d2cd2f"
    ],
    "interruptible": false,
-   "mission": "trigger"
+   "mission": "trigger",
+   "note": "Allowed from every window camera angle so Lucia can always leave the window. From free-look angles this is a camera cut into the turn (measured frame difference ~35/255), like the game snapping the camera."
   },
   {
    "id": "turned_walk_forward",

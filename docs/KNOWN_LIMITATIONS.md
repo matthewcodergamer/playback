@@ -21,6 +21,8 @@ Legend: **Implemented** (built and exercised by tests) · **Partial** · **Exper
 | Asset browser, compare, timeline, coverage dashboard, reviews, versions | Implemented | static site: reviews export as JSON for `review import` |
 | Human approvals | Needs manual review | none yet, so **verified coverage is 0 %** by definition |
 | Recorded game audio | Partial | Real audio arrived in v2–v3 (playthrough-02 MKV, the four control takes). Segments carry it (AAC), sync re-verified per segment, played through a 'Game Audio' layer with 12 ms anti-click ramps. Clips from silent sources (playthrough 01, YouCut) stay silent, so sound drops out when they play. No speech/music/footstep classification yet (single mixed track, no stems) |
+| Reversed camera moves | Experimental (synthetic, labelled) | 30 time-reversed pans fill opposite directions; no audio; background runs backwards; toggle in Settings; never counted as coverage |
+| Colour-grade correction | Implemented (recorded transform) | one take captured washed-out is curve-matched for playback only |
 | Free look at the window | Implemented (pending review) | 50 generated segments, 22 poses; 15/16 stick inputs answered in the test; 4/16 seams flagged for review. See FREELOOK.md |
 | Multipart / overlapping uploads | Implemented | frame-matched timelines; piecewise offsets; audio from the part that has it |
 | Discovery in long recordings | Implemented (measurements, pending review) | 520 detected segments across 4 recordings; approve/reject in Asset browser → Segments; `review promote` cuts approved ones |

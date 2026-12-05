@@ -81,7 +81,52 @@ def build(cfg_path=None):
     return generate(cfg, made)
 
 
+OPPOSITE = {"LEFT": "RIGHT", "RIGHT": "LEFT", "UP": "DOWN", "DOWN": "UP"}
+
+
+def opposite(label):
+    parts = label.replace("CAM_LOOK_", "").split("_")
+    return "CAM_LOOK_" + "_".join(OPPOSITE[p] for p in parts)
+
+
+def ensure_reversed(made):
+    """Synthesised approximation, clearly labelled: each camera move played backwards becomes the opposite
+    move between the same two poses (the takes only pan one way through many angles). Audio is dropped
+    (reversed sound is wrong); background motion runs backwards, so these stay 'pending review' and can be
+    switched off in Settings. They never count as footage coverage."""
+    import subprocess
+    from .variants import _add_variant, stills
+    con = db.connect(); out = {}
+    for m in made:
+        if m["label"] == "STILL": continue
+        rid = m["asset"] + "_r"
+        out[m["asset"]] = rid
+        if con.execute("SELECT 1 FROM assets WHERE asset_id=?", (rid,)).fetchone(): continue
+        v = con.execute("SELECT path FROM variants WHERE asset_id=? AND label='v1080'", (m["asset"],)).fetchone()
+        src = con.execute("SELECT * FROM assets WHERE asset_id=?", (m["asset"],)).fetchone()
+        dst = config.WEB_MEDIA / "v1080" / f"{rid}.mp4"
+        subprocess.run([media.FFMPEG, "-nostdin", "-v", "error", "-y", "-i", str(config.WEB / v[0]), "-vf", "reverse,format=yuv420p", "-an",
+                        "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-profile:v", "high", "-level", "4.2", "-g", "30", "-keyint_min", "30",
+                        "-sc_threshold", "0", "-movflags", "+faststart", str(dst)], check=True)
+        actual = json.loads(src["actual"]); actual["audio"] = None
+        claim = {"raw": f"REVERSED (synthetic) {m['asset']}", "label": f"synthetic reverse of {m['asset']} ({opposite(m['label'])})", "synthetic": "reverse",
+                 "char_actions": [], "cam_actions": [], "characters": ["lucia"], "scene": "prologue_prison", "overlay": False}
+        with db.tx(con):
+            con.execute("INSERT INTO assets(asset_id,source_sha,parent_asset,src_start,src_end,scene_id,character_id,claimed,actual,discrepancies,kind,created,library_version,history) "
+                        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (rid, src["source_sha"], m["asset"], src["src_start"], src["src_end"], src["scene_id"], "lucia", json.dumps([claim]), json.dumps(actual),
+                         json.dumps([{"field": "synthetic", "claimed": "recorded", "actual": "time-reversed copy of " + m["asset"]}]), "segment", time.time(),
+                         src["library_version"], json.dumps([{"ts": time.time(), "op": "synthetic_reverse", "of": m["asset"]}])))
+            _add_variant(con, rid, "v1080", dst, {"op": "synthetic_reverse", "of": m["asset"], "audio": "dropped"})
+            con.execute("INSERT OR REPLACE INTO analysis VALUES(?,?,?,?,?)", (rid, "stills", "1", json.dumps(stills(dst, rid, media.probe(dst)["duration"])), time.time()))
+        print("reversed", rid, flush=True)
+    from .analyze import run as analyze_run
+    analyze_run(only=list(out.values()))
+    return out
+
+
 def generate(cfg, made):
+    rev = ensure_reversed(made)
     from .analyze.descriptors import decode_tiny
     con = db.connect()
     base = json.loads((config.CONFIG / "scenes" / f"{cfg['scene']}.json").read_text())
@@ -161,15 +206,27 @@ def generate(cfg, made):
     for m in made:
         a, b = pose(("s", m["asset"])), pose(("e", m["asset"]))
         if not a or not b: continue
-        e = {"id": f"fl_{m['asset'][3:]}", "from": cfg["beat"], "kind": "idle" if m["label"] == "STILL" else "camera",
-             "action": "IDLE" if m["label"] == "STILL" else m["label"], "cam_from": a, "cam_to": b, "assets": [m["asset"]],
+        still = m["label"] == "STILL" or a == b   # a "move" that ends where it began is a twitch, not a look: idle variation
+        e = {"id": f"fl_{m['asset'][3:]}", "from": cfg["beat"], "kind": "idle" if still else "camera",
+             "action": "IDLE" if still else m["label"], "cam_from": a, "cam_to": b if not still else a, "assets": [m["asset"]],
              "generated": True, "source": {"asset": m["src"], "t0": m["t0"], "t1": m["t1"]}}
-        if m["label"] == "STILL":
+        if still and m["label"] != "STILL": e["note"] = f"measured {m['label']} but returns to the same pose: used as idle"
+        if still:
             e["idle_class"] = "IDLE_VARIATION"
         else:
             parts = m["label"].replace("CAM_LOOK_", "").split("_")
             if len(parts) == 2: e["accepts"] = ["CAM_LOOK_" + (parts[1] if abs(m["yaw"]) > abs(m["pitch"]) * 2.2 else parts[0])]
             e["interruptible"] = False
+        edges.append(e)
+    for m in made:   # reversed twins: opposite action, from the original's end pose back to its start pose
+        if m["asset"] not in rev: continue
+        a, b = pose(("s", m["asset"])), pose(("e", m["asset"]))
+        if not a or not b or a == b: continue
+        e = {"id": f"flr_{m['asset'][3:]}", "from": cfg["beat"], "kind": "camera", "action": opposite(m["label"]), "cam_from": b, "cam_to": a,
+             "assets": [rev[m["asset"]]], "generated": True, "synthetic": "reverse", "interruptible": False,
+             "source": {"asset": m["src"], "t0": m["t0"], "t1": m["t1"], "reversed": True}}
+        parts = e["action"].replace("CAM_LOOK_", "").split("_")
+        if len(parts) == 2: e["accepts"] = ["CAM_LOOK_" + (parts[1] if abs(m["yaw"]) > abs(m["pitch"]) * 2.2 else parts[0])]
         edges.append(e)
     out = {"extends": cfg["scene"], "generated": True, "generated_at": int(time.time()), "review": "auto_pending_review",
            "method": "freelook.py: camera-motion runs + pose clustering (corr >= %.2f)" % cfg["pose_corr"],

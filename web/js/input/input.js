@@ -133,7 +133,7 @@ class InputManager {
     else if (b === this.binding('SECONDARY')) this.semantic('SECONDARY');
     else if (b === this.binding('RESET_CAM')) this.semantic('CAM_RETURN_TO_CENTER');
     else if (b === this.binding('CANCEL')) this.semantic('CANCEL');
-    else if (![BTN.UP, BTN.DOWN, BTN.LEFT, BTN.RIGHT, this.binding('PAUSE'), this.binding('DIAG')].includes(b)) this.semantic('BUTTON_' + b);
+    else if (![BTN.UP, BTN.DOWN, BTN.LEFT, BTN.RIGHT, this.binding('PAUSE'), this.binding('DIAG')].includes(b)) this.semantic('BUTTON_' + (LAYOUTS[this.layoutKey()].label[b] || b));
   }
   semantic(action, detail = {}) {
     if (!this.enabled.gameplay) return;

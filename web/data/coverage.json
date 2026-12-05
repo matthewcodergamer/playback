@@ -3,15 +3,15 @@
   "definition": "verified = human-approved footage AND passed the in-browser seam test",
   "totals": {
    "total": 39,
-   "footage": 26,
-   "analysed": 26,
+   "footage": 28,
+   "analysed": 28,
    "approved": 0,
    "engine_tested": 22,
    "verified": 0
   },
   "percent": {
-   "footage": 66.7,
-   "analysed": 66.7,
+   "footage": 71.8,
+   "analysed": 71.8,
    "approved": 0.0,
    "engine_tested": 56.4,
    "verified": 0.0
@@ -34,14 +34,14 @@
    },
    "idle": {
     "total": 6,
-    "footage": 2,
-    "analysed": 2,
+    "footage": 4,
+    "analysed": 4,
     "approved": 0,
     "engine_tested": 2,
     "verified": 0,
     "percent": {
-     "footage": 33.3,
-     "analysed": 33.3,
+     "footage": 66.7,
+     "analysed": 66.7,
      "approved": 0.0,
      "engine_tested": 33.3,
      "verified": 0.0
@@ -139,9 +139,7 @@
    }
   },
   "unsupported": [
-   "idle_window_control",
    "idle_window_left",
-   "idle_window_right",
    "idle_cell",
    "cam_return_from_left",
    "cam_diag_down_left",
@@ -224,6 +222,7 @@
     "fl_3b5f166c_0003400_0004533",
     "fl_3b5f166c_0004533_0005666",
     "fl_3b5f166c_0005666_0006800",
+    "fl_d4895557_0004016_0004416",
     "fl_d4895557_0004416_0005483",
     "fl_d4895557_0005483_0006550",
     "fl_d4895557_0006550_0007616",
@@ -239,7 +238,13 @@
     "fl_53e70325_0027116_0028233",
     "fl_53e70325_0028233_0029366",
     "fl_53e70325_0029366_0030483",
-    "fl_53e70325_0030483_0031600"
+    "fl_53e70325_0030483_0031600",
+    "fl_7aab55a9_0010000_0011200",
+    "fl_7aab55a9_0011200_0012400",
+    "fl_7aab55a9_0012400_0013500",
+    "fl_7aab55a9_0013500_0014600",
+    "fl_7aab55a9_0014600_0015700",
+    "fl_7aab55a9_0015700_0016800"
    ],
    "assets": [
     "pb_3b5f166c_0000000_0001133",
@@ -265,7 +270,14 @@
     "pb_75524336_0009983_0010983",
     "pb_75524336_0010983_0011983",
     "pb_75524336_0011983_0012983",
+    "pb_7aab55a9_0010000_0011200",
+    "pb_7aab55a9_0011200_0012400",
+    "pb_7aab55a9_0012400_0013500",
+    "pb_7aab55a9_0013500_0014600",
+    "pb_7aab55a9_0014600_0015700",
+    "pb_7aab55a9_0015700_0016800",
     "pb_c8ab169df2",
+    "pb_d4895557_0004016_0004416",
     "pb_d4895557_0004416_0005483",
     "pb_d4895557_0005483_0006550",
     "pb_d4895557_0006550_0007616",
@@ -285,10 +297,14 @@
    "id": "idle_window_control",
    "category": "idle",
    "label": "Idle at window (control framing, centre)",
-   "edges": [],
-   "assets": [],
-   "footage": false,
-   "analysed": false,
+   "edges": [
+    "fl_53e70325_0031600_0032400"
+   ],
+   "assets": [
+    "pb_53e70325_0031600_0032400"
+   ],
+   "footage": true,
+   "analysed": true,
    "approved": false,
    "engine_tested": false,
    "verified": false
@@ -309,10 +325,14 @@
    "id": "idle_window_right",
    "category": "idle",
    "label": "Idle with camera held right",
-   "edges": [],
-   "assets": [],
-   "footage": false,
-   "analysed": false,
+   "edges": [
+    "fl_ea42f7e8_0010266_0011466"
+   ],
+   "assets": [
+    "pb_ea42f7e8_0010266_0011466"
+   ],
+   "footage": true,
+   "analysed": true,
    "approved": false,
    "engine_tested": false,
    "verified": false
@@ -416,14 +436,12 @@
    "edges": [
     "window_center_to_up",
     "fl_75524336_0016183_0017383",
-    "fl_d4895557_0004016_0004416",
     "fl_ea42f7e8_0017066_0017866",
     "fl_ea42f7e8_0023866_0024266"
    ],
    "assets": [
     "pb_75524336_0016183_0017383",
     "pb_c76c06f8fd",
-    "pb_d4895557_0004016_0004416",
     "pb_daa794d5fc",
     "pb_ea42f7e8_0017066_0017866",
     "pb_ea42f7e8_0023866_0024266"
@@ -439,11 +457,9 @@
    "category": "camera_directions",
    "label": "Look down at window (from centre)",
    "edges": [
-    "fl_ea42f7e8_0022766_0023866",
-    "fl_53e70325_0031600_0032400"
+    "fl_ea42f7e8_0022766_0023866"
    ],
    "assets": [
-    "pb_53e70325_0031600_0032400",
     "pb_ea42f7e8_0022766_0023866"
    ],
    "footage": true,
@@ -524,14 +540,12 @@
    "category": "camera_diagonals",
    "label": "Look up-left at window",
    "edges": [
-    "fl_d4895557_0004016_0004416",
     "fl_ea42f7e8_0012266_0013466",
     "fl_ea42f7e8_0013466_0014666",
     "fl_ea42f7e8_0014666_0015866",
     "fl_ea42f7e8_0015866_0017066"
    ],
    "assets": [
-    "pb_d4895557_0004016_0004416",
     "pb_ea42f7e8_0012266_0013466",
     "pb_ea42f7e8_0013466_0014666",
     "pb_ea42f7e8_0014666_0015866",

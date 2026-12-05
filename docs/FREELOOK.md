@@ -36,3 +36,22 @@ to fake a response; instead the HUD lists what is available from here.
 
 ## Measured (Chrome gameplay test, `tests/e2e/test_freelook.py`)
 Latest run (v4): 16 stick inputs, 10 answered with footage, the rest reported with the available moves listed. Seams: 9 passed, 2 marked **review** (visible jumps between takes). Since v4 the fallback only uses exact/strong joins, so fewer inputs are answered but jumps are rarer. See `docs/COVERAGE_REPORT.md`.
+
+## v5 additions (videoofmoregamedirections.mkv)
+* **Washed-out capture**: saturation 67 vs ~122 and contrast 41 vs 65 compared with the other takes. One fixed per-channel
+  curve (histogram match of a still window frame to the same pose in a correctly graded take) is applied to this take's
+  browser variants only; it is stored in `config/grades.json` and in every variant's transform. The original is untouched.
+* Window section 10.0–22.9 s: 11 idle pieces (the pauses) and a look left.
+* **Twitches are not looks**: a measured move whose start and end land on the same camera pose is used as an idle
+  variation. The playtest showed one such 0.4 s twitch answering look up/down/diagonals with no real change.
+* **Reversed camera moves (synthetic)**: each recorded pan, played backwards, becomes the opposite look between the same
+  two poses. Audio is dropped, background motion runs backwards; they are labelled `synthetic`, pending review, excluded
+  from coverage, and can be turned off in Settings → Video Quality → Reversed Camera Moves. Reason: every take pans one
+  way through most angles, so without them the playtest got stuck at angles where only one direction existed.
+* Turning away from the window is allowed from every window angle (a camera cut from off-centre angles, measured ~35/255).
+
+## Hands-on playtest (`tests/playtest/playtest.py` → `docs/playtest/`)
+Drives the game like a player (keyboard on desktop, real multi-touch on a phone viewport) and saves before / just-after /
+settled frames for every input with the result, seam difference and latency. Latest run: every left/right look input
+answered, up/down only where up/down footage exists, walking at the window has no footage (only the turn), notices show
+the moves available from the current angle.

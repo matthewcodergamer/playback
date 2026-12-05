@@ -1,5 +1,6 @@
 // Footage selection: given a scene edge and the clip currently on screen, choose the candidate with the
 // best measured transition score (precomputed offline), avoiding immediate repeats for idle variety.
+import { settings } from '../core/settings.js';
 const BLOCKED = new Set(['rejected', 'unusable']);
 
 export class Selector {
@@ -7,7 +8,7 @@ export class Selector {
     this.m = manifest; this.q = quality; this.recent = [];
     this.group = {}; for (const g of manifest.groups || []) for (const id of g.members) this.group[id] = g;
   }
-  usable(id) { const a = this.m.assets[id]; return a && !BLOCKED.has(a.review) && !!this.q.variantFor(a); }
+  usable(id) { const a = this.m.assets[id]; return a && !BLOCKED.has(a.review) && !(a.synthetic && settings.get('allowSynthetic') === false) && !!this.q.variantFor(a); }
   // Collapse resolution-equivalent sources: pick the member that natively offers the preferred variant.
   resolve(id) {
     const g = this.group[id]; if (!g) return id;

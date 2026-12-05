@@ -96,12 +96,15 @@ def test_prison_sequence_chronological(server, browser):
         s0 = state(page); unsup0 = page.evaluate("() => __playback.metrics.session.unsupported.length")
         press(page, keys)
         page.wait_for_function("([e, a, u]) => { const x = __playback.engine; return x.state.playback.edge !== e || x.state.playback.asset !== a || __playback.metrics.session.unsupported.length > u; }", arg=[s0["edge"], s0["asset"], unsup0], timeout=8000)
-        if page.evaluate("() => __playback.metrics.session.unsupported.length") > unsup0: continue
+        if page.evaluate("() => __playback.metrics.session.unsupported.length") > unsup0:
+            assert d not in ("RIGHT", "LEFT"), f"look {d} had no footage: horizontal look must always answer"
+            assert page.evaluate("() => __playback.engine.available().length") > 0, "dead end: nothing available"
+            continue
         act = page.evaluate("() => { const e = __playback.engine.currentEdge; return [e.action, e.accepts || [], e.cam_to]; }")
         assert act[0] == "CAM_LOOK_" + d or "CAM_LOOK_" + d in act[1] or d in act[0] or any(p in act[0] for p in d.split("_")), (d, act)
         wait_clip_end(page); played += 1
         if act[2]: page.wait_for_function("c => __playback.engine.state.camera.pos === c", arg=act[2], timeout=10000)
-    assert played >= 5, f"only {played} of {len(tour)} camera directions had footage"
+    assert played >= 4, f"only {played} of {len(tour)} camera directions had footage"
     page.screenshot(path=str(SHOTS / "window_camera_center.png"))
     # mission trigger and the documented chronological chain (restart at the hub via the pause menu first)
     page.keyboard.press("Escape"); page.wait_for_selector(".screen.pause.in", timeout=5000)

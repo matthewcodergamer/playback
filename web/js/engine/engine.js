@@ -180,7 +180,8 @@ export class Engine {
     const rec = { action, beat: this.state.scene.beat, cam: this.state.camera.pos, why: why || 'no footage for this action in this state' };
     metrics.push('unsupported', rec);
     try { const all = JSON.parse(localStorage.getItem(MISSING_KEY) || '{}'); const k = `${rec.beat}|${rec.cam}|${action}`; all[k] = (all[k] || 0) + 1; localStorage.setItem(MISSING_KEY, JSON.stringify(all)); } catch { /* ignore */ }
-    if (settings.get('devUnsupportedToasts')) this.hud?.toast(`No footage yet: ${action.replace(/_/g, ' ').toLowerCase()} here. ${this.availableHint()}`, 'info');
+    if (settings.get('devUnsupportedToasts')) this.hud?.toast(action.startsWith('BUTTON_') ? `${action.slice(7)} has no action here. ${this.availableHint()}`
+      : `No footage yet: ${action.replace('CAM_LOOK_', 'look ').replace('MOVE_', 'walk ').replace(/_/g, ' ').toLowerCase()} here. ${this.availableHint()}`, 'info');
   }
   // What the player CAN do from here, so a missing clip never feels like being stuck.
   available() {
@@ -192,7 +193,7 @@ export class Engine {
   availableHint() {
     const NAMES = { CAM_LOOK_LEFT: 'look left', CAM_LOOK_RIGHT: 'look right', CAM_LOOK_UP: 'look up', CAM_LOOK_DOWN: 'look down', CAM_LOOK_UP_RIGHT: 'look up-right',
       CAM_LOOK_DOWN_LEFT: 'look down-left', MOVE_FORWARD: 'walk forward', MOVE_BACKWARD: 'turn around / walk back', MOVE_FORWARD_LEFT: 'walk forward-left',
-      MOVE_LEFT: 'walk left', MOVE_RIGHT: 'walk right', INTERACT: 'interact' };
+      MOVE_LEFT: 'walk left', MOVE_RIGHT: 'walk right', INTERACT: 'interact', CAM_LOOK_DOWN_RIGHT: 'look down-right', CAM_LOOK_UP_LEFT: 'look up-left' };
     const a = this.available(); return a.length ? 'Available: ' + a.map(x => NAMES[x] || x.toLowerCase().replace(/_/g, ' ')).join(', ') + '.' : '';
   }
   // Preload likely next clips: auto-chain first, then actions possible from the next state, ordered by

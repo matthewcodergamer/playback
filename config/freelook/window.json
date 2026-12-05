@@ -42,6 +42,15 @@
     32.9
    ],
    "name": "moregamedirectionscontrols_2"
+  },
+  {
+   "asset": "pb_7aab55a907",
+   "range": [
+    10.0,
+    22.9
+   ],
+   "name": "videoofmoregamedirections",
+   "colour_grade": "config/grades.json"
   }
  ],
  "anchor_edges": [

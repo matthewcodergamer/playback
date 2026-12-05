@@ -50,6 +50,7 @@ def run():
     edges = []
     for sc in load_scenes():
         for e in sc["edges"]:
+            if e.get("synthetic"): continue          # synthesised footage never counts as coverage
             edges.append(e | {"scene": sc["id"]})
     rows, cats = [], {}
     for req in load_requirements():

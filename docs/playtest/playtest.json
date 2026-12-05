@@ -1,0 +1,567 @@
+{
+ "desktop": [
+  {
+   "input": "look right",
+   "pose_before": "center_wide",
+   "beat": "window",
+   "result": "played window_look_right  pose center_wide -> right",
+   "edge": "window_look_right",
+   "pose_after": "right",
+   "seam_mad": 7.5,
+   "latency_ms": 116,
+   "available_after": [
+    "CAM_LOOK_LEFT",
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_UP_LEFT"
+   ]
+  },
+  {
+   "input": "look right",
+   "pose_before": "right",
+   "beat": "window",
+   "result": "played fl_d4895557_0009816_0010916  pose right -> fl7",
+   "edge": "fl_d4895557_0009816_0010916",
+   "pose_after": "fl7",
+   "seam_mad": 27.9,
+   "latency_ms": 31,
+   "available_after": [
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "look left",
+   "pose_before": "fl7",
+   "beat": "window",
+   "result": "played flr_d4895557_0009816_0010916  pose fl7 -> right",
+   "edge": "flr_d4895557_0009816_0010916",
+   "pose_after": "right",
+   "seam_mad": 11.7,
+   "latency_ms": 27,
+   "available_after": [
+    "CAM_LOOK_LEFT",
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_UP_LEFT"
+   ]
+  },
+  {
+   "input": "look left",
+   "pose_before": "right",
+   "beat": "window",
+   "result": "played fl_ea42f7e8_0011466_0012266  pose right -> fl13",
+   "edge": "fl_ea42f7e8_0011466_0012266",
+   "pose_after": "fl13",
+   "seam_mad": 7.9,
+   "latency_ms": 133,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "look left",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "played fl_ea42f7e8_0012266_0013466  pose fl13 -> fl14",
+   "edge": "fl_ea42f7e8_0012266_0013466",
+   "pose_after": "fl14",
+   "seam_mad": 4.6,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_DOWN_RIGHT"
+   ]
+  },
+  {
+   "input": "look up",
+   "pose_before": "fl14",
+   "beat": "window",
+   "result": "no footage: No footage yet: look up here. Available: look up-left, look down-right.",
+   "edge": "fl_ea42f7e8_0012266_0013466",
+   "pose_after": "fl14",
+   "seam_mad": null,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_DOWN_RIGHT"
+   ]
+  },
+  {
+   "input": "look down",
+   "pose_before": "fl14",
+   "beat": "window",
+   "result": "no footage: No footage yet: look down here. Available: look up-left, look down-right.",
+   "edge": "fl_ea42f7e8_0012266_0013466",
+   "pose_after": "fl14",
+   "seam_mad": null,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_DOWN_RIGHT"
+   ]
+  },
+  {
+   "input": "look up-left",
+   "pose_before": "fl14",
+   "beat": "window",
+   "result": "played fl_ea42f7e8_0013466_0014666  pose fl14 -> fl15",
+   "edge": "fl_ea42f7e8_0013466_0014666",
+   "pose_after": "fl15",
+   "seam_mad": 4.4,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_LEFT",
+    "CAM_LOOK_DOWN_RIGHT"
+   ]
+  },
+  {
+   "input": "look down-right",
+   "pose_before": "fl15",
+   "beat": "window",
+   "result": "played flr_ea42f7e8_0013466_0014666  pose fl15 -> fl13",
+   "edge": "flr_ea42f7e8_0013466_0014666",
+   "pose_after": "fl13",
+   "seam_mad": 4.3,
+   "latency_ms": 900,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "look down",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "no footage: No footage yet: look down here. Available: look up-left, look right.",
+   "edge": "flr_ea42f7e8_0012266_0013466",
+   "pose_after": "fl13",
+   "seam_mad": null,
+   "latency_ms": 900,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "look up",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "no footage: No footage yet: look up here. Available: look up-left, look right.",
+   "edge": "flr_ea42f7e8_0012266_0013466",
+   "pose_after": "fl13",
+   "seam_mad": null,
+   "latency_ms": 900,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "look up-right",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "no footage: No footage yet: look up here. Available: look up-left, look right.",
+   "edge": "flr_ea42f7e8_0011466_0012266",
+   "pose_after": "right",
+   "seam_mad": null,
+   "latency_ms": 16,
+   "available_after": [
+    "CAM_LOOK_LEFT",
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_UP_LEFT"
+   ]
+  },
+  {
+   "input": "look down-left",
+   "pose_before": "right",
+   "beat": "window",
+   "result": "played fl_ea42f7e8_0011466_0012266  pose right -> fl13",
+   "edge": "fl_ea42f7e8_0011466_0012266",
+   "pose_after": "fl13",
+   "seam_mad": 7.9,
+   "latency_ms": 125,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "look left",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "played fl_ea42f7e8_0012266_0013466  pose fl13 -> fl14",
+   "edge": "fl_ea42f7e8_0012266_0013466",
+   "pose_after": "fl14",
+   "seam_mad": 4.6,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_DOWN_RIGHT"
+   ]
+  },
+  {
+   "input": "look right",
+   "pose_before": "fl14",
+   "beat": "window",
+   "result": "played flr_ea42f7e8_0012266_0013466  pose fl14 -> fl13",
+   "edge": "flr_ea42f7e8_0012266_0013466",
+   "pose_after": "fl13",
+   "seam_mad": 2.2,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "walk forward",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "no footage: No footage yet: walk forward here. Available: look up-left, look right.",
+   "edge": "flr_ea42f7e8_0012266_0013466",
+   "pose_after": "fl13",
+   "seam_mad": null,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "walk left",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "no footage: No footage yet: walk left here. Available: look up-left, look right.",
+   "edge": "flr_ea42f7e8_0012266_0013466",
+   "pose_after": "fl13",
+   "seam_mad": null,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "walk right",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "no footage: No footage yet: walk right here. Available: look up-left, look right.",
+   "edge": "flr_ea42f7e8_0012266_0013466",
+   "pose_after": "fl13",
+   "seam_mad": null,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "walk back",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "no footage: No footage yet: walk backward here. Available: look up-left, look right.",
+   "edge": "flr_ea42f7e8_0012266_0013466",
+   "pose_after": "fl13",
+   "seam_mad": null,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "HOLD look right 2.5 s",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "played fl_d4895557_0010916_0012016  pose fl13 -> fl8",
+   "edge": "fl_d4895557_0010916_0012016",
+   "pose_after": "fl8",
+   "seam_mad": 7.3,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_RIGHT",
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_UP",
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_DOWN"
+   ]
+  },
+  {
+   "input": "walk forward",
+   "pose_before": "fl8",
+   "beat": "window",
+   "result": "no footage: No footage yet: walk forward here. Available: look right, look up-left, look up, look down-right, look down.",
+   "edge": "fl_d4895557_0010916_0012016",
+   "pose_after": "fl8",
+   "seam_mad": null,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_RIGHT",
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_UP",
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_DOWN"
+   ]
+  },
+  {
+   "input": "look left",
+   "pose_before": "fl8",
+   "beat": "window",
+   "result": "played flr_d4895557_0010916_0012016  pose fl8 -> fl7",
+   "edge": "flr_d4895557_0010916_0012016",
+   "pose_after": "fl7",
+   "seam_mad": 27.9,
+   "latency_ms": 16,
+   "available_after": [
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "walk forward",
+   "pose_before": "fl7",
+   "beat": "window",
+   "result": "no footage: No footage yet: walk forward here. Available: look down-right, look up-left, look right.",
+   "edge": "fl_7aab55a9_0022000_0022800",
+   "pose_after": "fl7",
+   "seam_mad": null,
+   "latency_ms": 16,
+   "available_after": [
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "look right",
+   "pose_before": "fl7",
+   "beat": "window",
+   "result": "played fl_d4895557_0010916_0012016  pose fl7 -> fl8",
+   "edge": "fl_d4895557_0010916_0012016",
+   "pose_after": "fl8",
+   "seam_mad": 27.5,
+   "latency_ms": 29,
+   "available_after": [
+    "CAM_LOOK_RIGHT",
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_UP",
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_DOWN"
+   ]
+  },
+  {
+   "input": "walk back",
+   "pose_before": "fl8",
+   "beat": "window",
+   "result": "no footage: No footage yet: walk backward here. Available: look right, look up-left, look up, look down-right, look down.",
+   "edge": "fl_d4895557_0010916_0012016",
+   "pose_after": "fl8",
+   "seam_mad": null,
+   "latency_ms": 29,
+   "available_after": [
+    "CAM_LOOK_RIGHT",
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_UP",
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_DOWN"
+   ]
+  },
+  {
+   "input": "walk left",
+   "pose_before": "fl8",
+   "beat": "window",
+   "result": "no footage: No footage yet: walk left here. Available: look right, look up-left, look up, look down-right, look down.",
+   "edge": "fl_d4895557_0010916_0012016",
+   "pose_after": "fl8",
+   "seam_mad": null,
+   "latency_ms": 29,
+   "available_after": [
+    "CAM_LOOK_RIGHT",
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_UP",
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_DOWN"
+   ]
+  },
+  {
+   "input": "walk forward",
+   "pose_before": "fl8",
+   "beat": "window",
+   "result": "no footage: No footage yet: walk forward here. Available: look right, look up-left, look up, look down-right, look down.",
+   "edge": "fl_d4895557_0010916_0012016",
+   "pose_after": "fl8",
+   "seam_mad": null,
+   "latency_ms": 29,
+   "available_after": [
+    "CAM_LOOK_RIGHT",
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_UP",
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_DOWN"
+   ]
+  },
+  {
+   "input": "interact",
+   "pose_before": "fl8",
+   "beat": "window",
+   "result": "no footage: No footage yet: interact here. Available: look right, look up-left, look up, look down-right, look down.",
+   "edge": "fl_d4895557_0010916_0012016",
+   "pose_after": "fl8",
+   "seam_mad": null,
+   "latency_ms": 29,
+   "available_after": [
+    "CAM_LOOK_RIGHT",
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_UP",
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_DOWN"
+   ]
+  }
+ ],
+ "phone": [
+  {
+   "input": "RS right (touch)",
+   "pose_before": "center_wide",
+   "beat": "window",
+   "result": "played window_look_right  pose center_wide -> right",
+   "edge": "window_look_right",
+   "pose_after": "right",
+   "seam_mad": 7.5,
+   "latency_ms": 116,
+   "available_after": [
+    "CAM_LOOK_LEFT",
+    "CAM_LOOK_DOWN_RIGHT",
+    "CAM_LOOK_UP_LEFT"
+   ]
+  },
+  {
+   "input": "RS left (touch)",
+   "pose_before": "right",
+   "beat": "window",
+   "result": "played fl_ea42f7e8_0011466_0012266  pose right -> fl13",
+   "edge": "fl_ea42f7e8_0011466_0012266",
+   "pose_after": "fl13",
+   "seam_mad": 5.2,
+   "latency_ms": 113,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "RS up (touch)",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "no footage: No footage yet: look up here. Available: look up-left, look right.",
+   "edge": "fl_ea42f7e8_0011466_0012266",
+   "pose_after": "fl13",
+   "seam_mad": null,
+   "latency_ms": 113,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "RS down (touch)",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "no footage: No footage yet: look down here. Available: look up-left, look right.",
+   "edge": "fl_ea42f7e8_0011466_0012266",
+   "pose_after": "fl13",
+   "seam_mad": null,
+   "latency_ms": 113,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "RS up-left drag (touch)",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "played fl_ea42f7e8_0012266_0013466  pose fl13 -> fl14",
+   "edge": "fl_ea42f7e8_0012266_0013466",
+   "pose_after": "fl14",
+   "seam_mad": 4.6,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_DOWN_RIGHT"
+   ]
+  },
+  {
+   "input": "LT tap (touch)",
+   "pose_before": "fl14",
+   "beat": "window",
+   "result": "no footage: LT has no action here. Available: look up-left, look down-right.",
+   "edge": "fl_ea42f7e8_0012266_0013466",
+   "pose_after": "fl14",
+   "seam_mad": null,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_DOWN_RIGHT"
+   ]
+  },
+  {
+   "input": "LS forward + RS right together",
+   "pose_before": "fl14",
+   "beat": "window",
+   "result": "no footage: No footage yet: walk forward here. Available: look up-left, look down-right.",
+   "edge": "flr_ea42f7e8_0012266_0013466",
+   "pose_after": "fl13",
+   "seam_mad": null,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "D-pad down = walk back (touch)",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "no footage: No footage yet: walk backward here. Available: look up-left, look right.",
+   "edge": "flr_ea42f7e8_0012266_0013466",
+   "pose_after": "fl13",
+   "seam_mad": null,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "LS forward (touch)",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "no footage: No footage yet: walk forward here. Available: look up-left, look right.",
+   "edge": "flr_ea42f7e8_0012266_0013466",
+   "pose_after": "fl13",
+   "seam_mad": null,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  },
+  {
+   "input": "X / interact (touch)",
+   "pose_before": "fl13",
+   "beat": "window",
+   "result": "no footage: No footage yet: interact here. Available: look up-left, look right.",
+   "edge": "flr_ea42f7e8_0012266_0013466",
+   "pose_after": "fl13",
+   "seam_mad": null,
+   "latency_ms": 33,
+   "available_after": [
+    "CAM_LOOK_UP_LEFT",
+    "CAM_LOOK_RIGHT"
+   ]
+  }
+ ]
+}

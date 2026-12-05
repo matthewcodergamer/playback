@@ -69,7 +69,7 @@ def window_filter(src, fps, ss=None, to=None):
     return [f"select='{expr}'", "setpts=N/FRAME_RATE/TB"], w
 
 
-def transcode(src, dst, info, height=None, crf=20, preset="medium", gop_seconds=0.5, ss=None, to=None):
+def transcode(src, dst, info, height=None, crf=20, preset="medium", gop_seconds=0.5, ss=None, to=None, grade=None):
     """Browser variant: H.264 High, yuv420p, faststart, short GOP for fast seek/start, source fps preserved.
     Returns the transform record stored in the registry."""
     dst = Path(dst); dst.parent.mkdir(parents=True, exist_ok=True)
@@ -81,6 +81,7 @@ def transcode(src, dst, info, height=None, crf=20, preset="medium", gop_seconds=
         vf = []; seek = ["-ss", f"{ss:.4f}"] + (["-t", f"{to - ss:.4f}"] if to is not None else [])
     if height and height != info["video"]["height"]:
         vf.append(f"scale=-2:{height}:flags=lanczos")
+    if grade: vf.append(grade)
     vf.append("format=yuv420p")
     level = "5.1" if (height or info["video"]["height"]) > 1080 else "4.2"
     cmd = [FFMPEG, "-nostdin", "-v", "error", "-y", *decoder_args(info), *seek[:2], "-i", str(src), *seek[2:]]
@@ -93,7 +94,7 @@ def transcode(src, dst, info, height=None, crf=20, preset="medium", gop_seconds=
     subprocess.run(cmd, check=True)
     return {"op": "transcode", "codec": "h264", "crf": crf, "preset": preset, "gop_frames": g,
             "scale_to_height": height if height and height != info["video"]["height"] else None,
-            "fps_changed": False, "speed_changed": False, "cropped": False, "trim": [ss, to] if ss is not None else None,
+            "fps_changed": False, "speed_changed": False, "cropped": False, "trim": [ss, to] if ss is not None else None, "colour_grade": grade,
             "decoder": "libdav1d" if info["video"]["codec"] == "av1" else "default",
             "editlist_window": list(editlist) if editlist else None,
             "note": "trimmed to the source's presented edit-list window; hidden keyframe pre-roll discarded" if editlist else None}

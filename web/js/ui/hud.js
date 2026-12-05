@@ -37,7 +37,7 @@ export class Hud {
   skipHint(on) { this.skip.hidden = !on; if (on) this.skip.innerHTML = `<span>Skip</span>${semGlyph('SKIP')}`; }
   toast(msg, kind = 'info') {
     const el = document.createElement('div'); el.className = `toast ${kind}`; el.textContent = msg; this.t.appendChild(el);
-    while (this.t.children.length > 3) this.t.firstChild.remove();
+    while (this.t.children.length > 1) this.t.firstChild.remove();   // one notice at a time: stacked toasts covered the picture
     setTimeout(() => el.classList.add('out'), 2600); setTimeout(() => el.remove(), 3100);
   }
   renderDiag(engine, stage, loader, quality) {

@@ -59,6 +59,7 @@ def build(con):
             "scenes": x.get("scenes"), "overlay": (x.get("overlay") or {}).get("regions"),
             "loop_ssim": (x.get("boundary") or {}).get("loop_ssim"), "alignment": x.get("alignment"),
             "segments": x.get("segments"), "history": json.loads(a["history"] or "[]"),
+            "synthetic": next((c.get("synthetic") for c in json.loads(a["claimed"]) if isinstance(c, dict) and c.get("synthetic")), None),
             "timeline": x.get("timeline"), "overlap": x.get("overlap"),
             "discovered": ({"candidates": x["discovered"]["candidates"], "windows": x["discovered"]["windows"], "fps": x["discovered"]["fps"]} if x.get("discovered") else None),
         }

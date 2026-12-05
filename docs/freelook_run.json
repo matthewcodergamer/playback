@@ -91,31 +91,28 @@
  {
   "input": "UP_RIGHT",
   "pose": "up",
-  "edge": "window_center_to_up_right",
-  "to_pose": "up_right"
+  "result": "no footage",
+  "available": [
+   "CAM_LOOK_DOWN",
+   "CAM_LOOK_UP_RIGHT"
+  ]
  },
  {
   "input": "DOWN_LEFT",
-  "pose": "up_right",
-  "edge": "window_up_right_to_center",
+  "pose": "up",
+  "edge": "window_up_to_center",
   "to_pose": "center"
  },
  {
   "input": "RIGHT",
   "pose": "center",
-  "result": "no footage",
-  "available": [
-   "CAM_LOOK_LEFT",
-   "CAM_LOOK_UP",
-   "CAM_LOOK_UP_RIGHT",
-   "MOVE_BACKWARD",
-   "CAM_LOOK_DOWN"
-  ]
+  "edge": "fl_53e70325_0032400_0032800",
+  "to_pose": "fl16"
  },
  {
   "input": "LEFT",
-  "pose": "center",
-  "edge": "window_center_to_left",
+  "pose": "fl16",
+  "edge": "fl_ea42f7e8_0014666_0015866",
   "to_pose": "left"
  }
 ]

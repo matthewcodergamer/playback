@@ -6,14 +6,14 @@
    "footage": 26,
    "analysed": 26,
    "approved": 0,
-   "engine_tested": 21,
+   "engine_tested": 22,
    "verified": 0
   },
   "percent": {
    "footage": 66.7,
    "analysed": 66.7,
    "approved": 0.0,
-   "engine_tested": 53.8,
+   "engine_tested": 56.4,
    "verified": 0.0
   },
   "categories": {
@@ -67,13 +67,13 @@
     "footage": 4,
     "analysed": 4,
     "approved": 0,
-    "engine_tested": 2,
+    "engine_tested": 3,
     "verified": 0,
     "percent": {
      "footage": 80.0,
      "analysed": 80.0,
      "approved": 0.0,
-     "engine_tested": 40.0,
+     "engine_tested": 60.0,
      "verified": 0.0
     }
    },
@@ -231,7 +231,15 @@
     "fl_ea42f7e8_0001866_0003066",
     "fl_ea42f7e8_0003066_0004266",
     "fl_ea42f7e8_0004266_0005466",
-    "fl_ea42f7e8_0005466_0006666"
+    "fl_ea42f7e8_0005466_0006666",
+    "fl_53e70325_0022400_0023600",
+    "fl_53e70325_0023600_0024800",
+    "fl_53e70325_0024800_0026000",
+    "fl_53e70325_0026000_0027116",
+    "fl_53e70325_0027116_0028233",
+    "fl_53e70325_0028233_0029366",
+    "fl_53e70325_0029366_0030483",
+    "fl_53e70325_0030483_0031600"
    ],
    "assets": [
     "pb_3b5f166c_0000000_0001133",
@@ -241,6 +249,14 @@
     "pb_3b5f166c_0004533_0005666",
     "pb_3b5f166c_0005666_0006800",
     "pb_4dc7e3a981",
+    "pb_53e70325_0022400_0023600",
+    "pb_53e70325_0023600_0024800",
+    "pb_53e70325_0024800_0026000",
+    "pb_53e70325_0026000_0027116",
+    "pb_53e70325_0027116_0028233",
+    "pb_53e70325_0028233_0029366",
+    "pb_53e70325_0029366_0030483",
+    "pb_53e70325_0030483_0031600",
     "pb_68cd6df6aa",
     "pb_6db324ea15",
     "pb_75524336_0006983_0007983",
@@ -348,11 +364,13 @@
     "fl_ea42f7e8_0006666_0007466",
     "fl_ea42f7e8_0007466_0008266",
     "fl_ea42f7e8_0008266_0009266",
-    "fl_ea42f7e8_0009266_0010266"
+    "fl_ea42f7e8_0009266_0010266",
+    "fl_53e70325_0032400_0032800"
    ],
    "assets": [
     "pb_1067194170",
     "pb_3b5f166c_0006800_0007200",
+    "pb_53e70325_0032400_0032800",
     "pb_68f78a8f62",
     "pb_75524336_0012983_0014183",
     "pb_75524336_0014183_0015383",
@@ -421,9 +439,11 @@
    "category": "camera_directions",
    "label": "Look down at window (from centre)",
    "edges": [
-    "fl_ea42f7e8_0022766_0023866"
+    "fl_ea42f7e8_0022766_0023866",
+    "fl_53e70325_0031600_0032400"
    ],
    "assets": [
+    "pb_53e70325_0031600_0032400",
     "pb_ea42f7e8_0022766_0023866"
    ],
    "footage": true,
@@ -520,7 +540,7 @@
    "footage": true,
    "analysed": true,
    "approved": false,
-   "engine_tested": false,
+   "engine_tested": true,
    "verified": false
   },
   {
@@ -550,7 +570,7 @@
    "footage": true,
    "analysed": true,
    "approved": false,
-   "engine_tested": false,
+   "engine_tested": true,
    "verified": false
   },
   {
@@ -578,7 +598,7 @@
    "footage": true,
    "analysed": true,
    "approved": false,
-   "engine_tested": true,
+   "engine_tested": false,
    "verified": false
   },
   {

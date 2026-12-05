@@ -1,15 +1,61 @@
 {
-  "scene": "prologue_prison",
-  "beat": "window",
-  "notes": "Window sections of the camera-control takes (file timestamps, first decodable frame onward, up to the frame before Lucia turns). Ranges chosen by frame review; everything inside is segmented automatically.",
-  "sources": [
-    {"asset": "pb_755243360d", "range": [6.98, 18.0], "name": "gamecontrols"},
-    {"asset": "pb_3b5f166c75", "range": [0.0, 7.2], "name": "gamecontrols_2"},
-    {"asset": "pb_d489555736", "range": [4.02, 12.4], "name": "gamecontrols_3"},
-    {"asset": "pb_ea42f7e807", "range": [0.66, 24.5], "name": "gamedirections"}
-  ],
-  "anchor_edges": ["window_idle_static", "window_idle_extension", "window_look_right", "window_right_to_center", "window_center_to_left",
-                   "window_center_to_up", "window_up_to_center", "window_center_to_up_right", "window_up_right_to_center", "window_turn_mission_trigger"],
-  "max_piece_s": 1.2,
-  "pose_corr": 0.93
+ "scene": "prologue_prison",
+ "beat": "window",
+ "notes": "Window sections of the camera-control takes (file timestamps, first decodable frame onward, up to the frame before Lucia turns). Ranges chosen by frame review; everything inside is segmented automatically.",
+ "sources": [
+  {
+   "asset": "pb_755243360d",
+   "range": [
+    6.98,
+    18.0
+   ],
+   "name": "gamecontrols"
+  },
+  {
+   "asset": "pb_3b5f166c75",
+   "range": [
+    0.0,
+    7.2
+   ],
+   "name": "gamecontrols_2"
+  },
+  {
+   "asset": "pb_d489555736",
+   "range": [
+    4.02,
+    12.4
+   ],
+   "name": "gamecontrols_3"
+  },
+  {
+   "asset": "pb_ea42f7e807",
+   "range": [
+    0.66,
+    24.5
+   ],
+   "name": "gamedirections"
+  },
+  {
+   "asset": "pb_53e703256e",
+   "range": [
+    22.4,
+    32.9
+   ],
+   "name": "moregamedirectionscontrols_2"
+  }
+ ],
+ "anchor_edges": [
+  "window_idle_static",
+  "window_idle_extension",
+  "window_look_right",
+  "window_right_to_center",
+  "window_center_to_left",
+  "window_center_to_up",
+  "window_up_to_center",
+  "window_center_to_up_right",
+  "window_up_right_to_center",
+  "window_turn_mission_trigger"
+ ],
+ "max_piece_s": 1.2,
+ "pose_corr": 0.93
 }

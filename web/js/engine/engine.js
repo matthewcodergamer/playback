@@ -88,8 +88,13 @@ export class Engine {
     const beat = this.state.scene.beat;
     const auto = this.edgesFrom(beat).find(x => x.action === 'AUTO' && this.camOk(x));
     if (auto) return this.play(auto, { reason: 'auto' });
+    // An input pressed during a non-interruptible clip is honoured when the clip ends (up to 2.5 s later),
+    // or reported as unsupported — it is never silently dropped.
     const b = this.buffered; this.buffered = null;
-    if (b && (performance.now() - b.t < 900 || this.stillHeld(b.action)) && this.tryAction(b.action, b)) return;
+    if (b && (performance.now() - b.t < 2500 || this.stillHeld(b.action))) {
+      if (this.tryAction(b.action, b)) return;
+      this.unsupported(b.action);
+    }
     // keep holding a stick? continue the matching action (e.g. keep looking / keep walking)
     const held = input.lastCam || input.lastMove;
     if (held && this.tryAction(held, { held: true })) return;

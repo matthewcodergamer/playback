@@ -8,6 +8,7 @@
 | `YouCut_20261204_235128038.mp4` (111 s, H.264 30 fps) | a **third** take (flashback → window → Yolanda → corridor). Its AAC track is **silent** (phone-editor export) |
 | 4 short clips (60 fps) | window / mission-trigger moments from playthrough 02 |
 | `gamecontrols` 1–3, `gamedirections` (25–61 s, real audio) | separate takes that start at the window and swing the camera around before turning |
+| `moregamedircetionscontrols_2.mkv` (134 s, 60 fps, quiet real audio; v4) | another full take: window 22.4–32.9 s (8 s still, then a look down and right), then the cell, Yolanda, corridor, rec room |
 
 `analyze/overlap.py` maps every recording onto every other with the frame matcher; `analyze/timeline.py` joins parts
 of one take into a master timeline (`tl_577038a0cd`: MP4 0–840 s @60 fps + MKV 143–984 s with audio). Different
@@ -20,7 +21,7 @@ otherwise the audio is dropped and the segment is marked silent).
 1. The window part of each control take is scanned at 10 fps; apparent camera motion is labelled per 0.4 s
    (LOOK_LEFT/RIGHT/UP/DOWN, diagonals, STILL).
 2. Runs become segments (≤ 1.2 s pieces so a change of stick direction is answered quickly); pieces of one take join
-   frame-exactly. v3: **50 segments** (23 idle, 27 camera moves), all with recorded audio.
+   frame-exactly. v4: **60 segments** (31 idle, 29 camera moves) from five takes, all with recorded audio.
 3. Boundary frames of new pieces and of the existing window clips are clustered into camera poses (average linkage,
    corr ≥ 0.93; named poses never merge with each other). New footage attached itself to the existing `center_wide`,
    `right`, `center`, `left`, `up`, `up_right` poses, plus 16 intermediate poses.
@@ -34,6 +35,4 @@ At runtime, if no edge starts at the exact current pose, the engine may use any 
 to fake a response; instead the HUD lists what is available from here.
 
 ## Measured (Chrome gameplay test, `tests/e2e/test_freelook.py`)
-16 stick inputs from the hub: 15 answered with footage, 1 had none (feedback shown, available moves listed); input→first
-new frame 16–145 ms. Seams: 12 of 16 passed, 4 marked **review** (frame difference 31–39/255 — visible jumps between
-takes). See `docs/COVERAGE_REPORT.md`.
+Latest run (v4): 16 stick inputs, 10 answered with footage, the rest reported with the available moves listed. Seams: 9 passed, 2 marked **review** (visible jumps between takes). Since v4 the fallback only uses exact/strong joins, so fewer inputs are answered but jumps are rarer. See `docs/COVERAGE_REPORT.md`.

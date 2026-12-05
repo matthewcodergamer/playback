@@ -100,7 +100,7 @@ def transcode(src, dst, info, height=None, crf=20, preset="medium", gop_seconds=
             "note": "trimmed to the source's presented edit-list window; hidden keyframe pre-roll discarded" if editlist else None}
 
 
-def read_frames(path, w, h, gray=False, fps=None, ss=None, t=None):
+def read_frames(path, w, h, gray=False, fps=None, ss=None, t=None, extra_vf=None):
     """Decode a whole clip (or a range) to a uint8 array (N,h,w[,3]). Decoding from the start avoids seek bugs."""
     info = probe(path)
     cmd = [FFMPEG, "-nostdin", "-v", "error", *decoder_args(info)]
@@ -109,6 +109,7 @@ def read_frames(path, w, h, gray=False, fps=None, ss=None, t=None):
     if t is not None: cmd += ["-t", f"{t:.3f}"]
     vf = [f"scale={w}:{h}:flags=area"]
     if fps: vf.insert(0, f"fps={fps}")
+    if extra_vf: vf.append(extra_vf)                     # e.g. the colour grade the browser variants carry
     pix = "gray" if gray else "rgb24"
     cmd += ["-vf", ",".join(vf), "-f", "rawvideo", "-pix_fmt", pix, "-"]
     raw = subprocess.run(cmd, check=True, capture_output=True).stdout

@@ -37,14 +37,14 @@ let html = `<div class="hero"><h1>Library v${m.library_version}</h1><span class=
 ${m.versions.map(v => `<tr><td>v${v.version}</td><td>${date(v.created)}</td><td>${esc(v.note || '')}</td><td>${(v.added || []).map(a => esc(a.name)).join('<br>')}</td></tr>`).join('')}</table>
 </section>`;
 
-const d = Object.values(comps).find(x => x.method === 'zone');
-if (d) {
-  const q = d.quality;
-  html += `<section class="block" id="composite"><h2>Living-world idle (hybrid compositing)</h2>
+const zoneComps = Object.values(comps).filter(x => x.method === 'zone').sort((a, b) => (b.quality?.auto_ok ? 1 : 0) - (a.quality?.auto_ok ? 1 : 0));
+for (const d of zoneComps) {
+  const q = d.quality, ok = q.auto_ok;
+  html += `<section class="block" id="${zoneComps[0] === d ? 'composite' : 'composite-' + esc(d.id)}"><h2>Living-world idle — pose ${esc(d.pose)} ${ok ? '<span class="chip ok">in the game</span>' : '<span class="chip bad">failed its quality gate — not used</span>'}</h2>
 <p class="lead">At the window the room and yard run on their own recorded loop while Lucia idles on hers. Pixels inside a conservative zone around her come from her recorded frame,
 re-projected through the tracked camera; everything else comes from the world frame. No cut-out, no invented background. Below it runs live in your browser, from the same files the game uses.</p>
 <div class="cols">
- <div><div class="live" id="liveComp"><span class="tag">Composite — live (WebGL2)</span></div><figcaption id="liveInfo">world loop ${d.env.duration}s · Lucia loop ${d.char.duration}s · the pair only repeats every ~${Math.round(lcm(d.env.frames, d.char.frames) / d.fps)}s</figcaption></div>
+ <div><div class="live" ${ok ? `data-live="${esc(d.id)}"` : ''}><span class="tag">${ok ? 'Composite — live (WebGL2)' : 'Not shown live: failed quality gate'}</span>${ok ? '' : `<video class="orig" muted playsinline loop autoplay src="results/compositing/${esc(d.id)}_preview.mp4"></video>`}</div><figcaption>world loop ${d.env.duration}s · Lucia loop ${d.char.duration}s · the pair only repeats every ~${Math.round(lcm(d.env.frames, d.char.frames) / d.fps)}s</figcaption></div>
  <div><div class="live"><span class="tag">Original recorded idle clip (loops every ${m.assets[d.source]?.actual?.duration || '?'}s)</span>
    <video class="orig" muted playsinline loop autoplay src="${esc(m.assets[d.source]?.variants?.v1080?.url || '')}"></video></div><figcaption>source ${esc(d.source)} — the clip the game used to repeat</figcaption></div>
 </div>
@@ -62,6 +62,7 @@ re-projected through the tracked camera; everything else comes from the world fr
  ${hasFile('screenshots', 'composite_gpu_vs_reference.jpg') ? img('screenshots', 'composite_gpu_vs_reference.jpg', 'Chrome GPU output | offline math | x4 difference (automated test, MAD 2.7)') : ''}
  ${hasFile('screenshots', 'composite_live.png') ? img('screenshots', 'composite_live.png', 'The game during the living-world idle (automated test capture)') : ''}
 </div>
+${ok ? '' : `<p style="color:var(--bad);font-size:.85rem">Why it fails: ${q.lucia_loop_crossfade_mad_max >= 12 ? `Lucia's loop ends in a different pose than it starts (crossfade difference ${q.lucia_loop_crossfade_mad_max}, limit 12)` : ''} ${q.env_loop?.seam_mad_ref >= 10 ? `· the world loop seam is too visible (${q.env_loop.seam_mad_ref}, limit 10)` : ''} ${q.camera?.window_drift_px_max > 30 ? `· the camera drifts ${q.camera.window_drift_px_max}px in the only still stretch` : ''}. The game keeps the recorded idle here.</p>`}
 <p style="color:var(--dim);font-size:.85rem">Limits: about ${Math.round(q.zone_frac_of_picture * 100)}% of the picture (her and the wall/window behind her) runs on her clock; only the centre window framing is covered so far. Earlier cut-out attempts failed and are documented in docs/COMPOSITING.md.</p>
 </section>`;
 }
@@ -90,9 +91,9 @@ $('#main').innerHTML = html;
 
 function lcm(a, b) { const g = (x, y) => (y ? g(y, x % y) : x); return a / g(a, b) * b; }
 
-// live composite, same compositor the game uses
-if (d) {
-  const host = $('#liveComp'), info = $('#liveInfo');
+// live composite, same compositor the game uses (only composites that passed their gate)
+for (const host of document.querySelectorAll('[data-live]')) {
+  const d = comps[host.dataset.live], info = host.nextElementSibling;
   const c = new Compositor(host);
   if (!c.supported) info.textContent += ' · WebGL2 unavailable in this browser (the game falls back to the recorded idle)';
   else {

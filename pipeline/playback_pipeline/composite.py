@@ -14,7 +14,7 @@ the camera interpolated). Dialogue subtitles belong to the world clock: they are
 and the shader lays the world frame's subtitle strokes on top. Letterbox rows always come from the world frame.
 Nothing is invented: every pixel shown is a recorded pixel, re-projected by at most the measured camera drift.
 All results are cached; the runtime only composites two decoded videos and a small matte on the GPU."""
-import json, subprocess, time
+import json, re, subprocess, time
 from pathlib import Path
 import cv2
 import numpy as np
@@ -23,8 +23,36 @@ from . import config, db, media
 FPS = 30
 
 
-def frames(path, t0, t1, w=1920, h=1080):
-    return media.read_frames(path, w, h, fps=FPS, ss=t0, t=t1 - t0)
+def frames(path, t0, t1, w=1920, h=1080, grade=None):
+    return media.read_frames(path, w, h, fps=FPS, ss=t0, t=t1 - t0, extra_vf=grade)
+
+
+def scene_edges():
+    return json.loads((config.WEB_DATA / "manifest.json").read_text())["scenes"][0]["edges"]
+
+
+def idle_edges_for(source, t0, t1, pose):
+    """Idle moves at this pose whose footage comes from this source range (or is the source itself)."""
+    out = []
+    for e in scene_edges():
+        if e.get("kind") != "idle" and "idle" not in e["id"]: continue
+        if e.get("cam_from") != pose: continue
+        for a in e["assets"]:
+            if a == source: out.append(e["id"]); break
+            mm = re.match(r"pb_([0-9a-f]{8})_(\d{7})_(\d{7})$", a)
+            if mm and source.startswith("pb_" + mm.group(1)) and t0 * 1000 - 1 <= int(mm.group(2)) and int(mm.group(3)) <= t1 * 1000 + 1:
+                out.append(e["id"]); break
+    return out
+
+
+def exits_for(pose):
+    """Every non-idle move that can start from this pose, with its first take."""
+    out = {}
+    for e in scene_edges():
+        cf = e.get("cam_from"); cf = cf if isinstance(cf, list) else [cf]
+        if pose in cf and e.get("kind") != "idle" and "idle" not in e["id"] and e.get("assets"):
+            out[e["id"]] = e["assets"][0]
+    return out
 
 
 def guided(I, p, r=8, eps=1e-3):
@@ -211,20 +239,24 @@ def text_matte(e):
     return m
 
 
-def build(source, t0, t1, cid, pose, exit_edges, margin=36, feather=28, xf=15):
+def build(source, t0, t1, cid, pose, exit_edges=None, margin=36, feather=28, xf=15, max_disp=30.0, min_len=4.0):
     con = db.connect()
     row = con.execute("SELECT s.stored_path FROM assets a JOIN sources s ON s.sha256=a.source_sha WHERE a.asset_id=?", (source,)).fetchone()
     path = config.ROOT / row[0]
     cache = config.CACHE / "composite" / f"{source}_{t0:.3f}"         # masks belong to the source range, not the composite id
-    print("decode", source, t0, t1, flush=True)
-    rgb = frames(path, t0, t1); n, H, W, _ = rgb.shape
+    grades = json.loads((config.ROOT / "config" / "grades.json").read_text()) if (config.ROOT / "config" / "grades.json").exists() else {}
+    grade = grades.get(source, {}).get("filter")
+    exit_edges = exits_for(pose) if exit_edges is None else exit_edges
+    stands_for = idle_edges_for(source, t0, t1, pose)
+    print("decode", source, t0, t1, "graded" if grade else "", "| idles", stands_for, "| exits", list(exit_edges), flush=True)
+    rgb = frames(path, t0, t1, grade=grade); n, H, W, _ = rgb.shape
     raw, _ = masks_for(rgb, cache / "masks")
     area = (raw[:, ::4, ::4] > 128).reshape(n, -1).mean(1); med = float(np.median(area))
     good = area >= 0.9 * med                                        # masks with Lucia's whole body
     bs = [bars(f) for f in rgb]; mode = max(set(bs), key=bs.count)
     same_bars = np.array([x == mode for x in bs])
     T, trk = track_camera(rgb, raw); print("camera", trk, flush=True)
-    r, wa, wb = choose_window(T, same_bars); print("reference", r, "window", wa, wb, flush=True)
+    r, wa, wb = choose_window(T, same_bars, max_disp=max_disp, min_len=min_len); print("reference", r, "window", wa, wb, flush=True)
     idx = list(range(wa, wb + 1)); drift = [corner_disp(to_ref(T, r, i)) for i in idx]
     # Lucia zone in the reference camera: union of whole-body masks, filled down to the frame edge (she is seen from
     # behind and continues below the frame), grown by `margin`; partial masks (torso dropouts) only add to it
@@ -330,6 +362,7 @@ def build(source, t0, t1, cid, pose, exit_edges, margin=36, feather=28, xf=15):
         exits[eid] = {"asset": aid, "dist": [round(d, 2) for d in ds], "best_frame": int(np.argmin(ds)), "best": round(float(min(ds)), 2)}
     rel = lambda p: str(p.relative_to(config.WEB))
     d = {"id": cid, "version": 4, "method": "zone", "source": source, "range": [t0, t1], "pose": pose, "fps": FPS, "size": [W, H],
+         "edges": stands_for, "grade": bool(grade), "window_rule": {"max_drift_px": max_disp, "min_s": min_len},
          "env": {"url": rel(env_url), "duration": round((eb - ea + 1) / FPS, 3), "frames": eb - ea + 1, "src": [round(t0 + ea / FPS, 3), round(t0 + eb / FPS, 3)],
                  "bytes": env_url.stat().st_size, "sha256": media.sha256(env_url), "audio": bool(info.get("audio")),
                  "letterbox": list(mode), "subtitle_band": list(SUB_BAND) if subs else None,

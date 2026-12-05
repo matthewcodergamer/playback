@@ -51,6 +51,13 @@ Nothing is invented: every pixel is a recorded pixel, moved by at most the measu
 Loops: world 3.23 s, Lucia 2.53 s. These lengths (97 and 76 frames) share no common factor, so the combined picture
 repeats only every ~246 s.
 
+## Second stop scene tried: pose fl20 (window take with pauses, upload 5)
+
+Built from `pb_7aab55a907` 16.8–22.0 s (colour-graded like its browser copies). It **fails** the gate and the game
+does not use it. The camera drifts 60 px even in the stillest 3.2 s, and Lucia's loop can't close cleanly:
+the crossfade difference is 24 against a limit of 12, so a ghost would show at the wrap. The world-loop seam
+scores 10.8 against a limit of 10. It is still shown on the results page as a failed attempt.
+
 ## Honest limits
 
 - **Region on Lucia's clock.** About 30% of the picture runs on her clock: her, the wall behind her and the

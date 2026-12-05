@@ -132,7 +132,7 @@ export class Engine {
     if (!this.compositor?.supported || settings.get('compositeIdle') === false || this.compositeBroken) return null;
     for (const def of Object.values(this.composites || {})) {
       if (def.method !== 'zone' || !def.quality?.auto_ok || def.pose !== this.state.camera.pos) continue;
-      const edge = idles.find(e => e.assets.includes(def.source));
+      const edge = idles.find(e => (def.edges || []).includes(e.id) || e.assets.includes(def.source));
       if (edge && this.sel.usable(def.source)) return { edge, def };
     }
     return null;

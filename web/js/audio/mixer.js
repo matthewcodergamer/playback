@@ -1,0 +1,39 @@
+// Audio layers with independent gain. The current footage library contains NO audio streams (verified
+// by ffprobe at ingest), so footage layers stay silent until audio assets are ingested; the UI layer is
+// synthesised locally. Ambience, when present, runs on its own element so clip switches never restart it.
+import { settings } from '../core/settings.js';
+import { bus } from '../core/bus.js';
+
+export const LAYERS = ['dialogue', 'movement', 'ambience', 'music', 'interactions', 'ui'];
+const VOL = { dialogue: 'dialogueVolume', movement: 'effectsVolume', ambience: 'ambienceVolume', music: 'musicVolume', interactions: 'effectsVolume', ui: 'uiVolume' };
+
+class Mixer {
+  constructor() { this.ctx = null; this.gains = {}; this.persistent = {}; }
+  unlock() {                       // must run inside a user gesture (autoplay policy)
+    if (this.ctx) { this.ctx.resume?.(); return this.ctx; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination);
+    for (const l of LAYERS) { const g = this.ctx.createGain(); g.connect(this.master); this.gains[l] = g; }
+    this.applyVolumes(); bus.on('settings', () => this.applyVolumes());
+    document.addEventListener('visibilitychange', () => document.hidden ? this.ctx.suspend() : this.ctx.resume());
+    return this.ctx;
+  }
+  applyVolumes() {
+    if (!this.ctx) return; const t = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(settings.get('muteAll') ? 0 : settings.get('masterVolume'), t, 0.03);
+    for (const l of LAYERS) this.gains[l].gain.setTargetAtTime(settings.get(VOL[l]), t, 0.03);
+  }
+  // Continuous layer (e.g. ambience): keeps playing across video changes; crossfades only when the source changes.
+  async setPersistent(layer, url) {
+    if (!this.ctx) return; const cur = this.persistent[layer];
+    if (cur?.url === url) return;
+    const el = new Audio(url); el.loop = true; el.crossOrigin = 'anonymous';
+    const src = this.ctx.createMediaElementSource(el), g = this.ctx.createGain(); g.gain.value = 0; src.connect(g); g.connect(this.gains[layer]);
+    await el.play().catch(() => {}); const t = this.ctx.currentTime;
+    g.gain.setTargetAtTime(1, t, 0.25);
+    if (cur) { cur.g.gain.setTargetAtTime(0, t, 0.25); setTimeout(() => cur.el.pause(), 1500); }
+    this.persistent[layer] = { url, el, g };
+  }
+  hasFootageAudio(manifest) { return Object.values(manifest.assets).some(a => a.actual?.audio); }
+}
+export const mixer = new Mixer();

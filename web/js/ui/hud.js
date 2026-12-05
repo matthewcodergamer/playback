@@ -1,0 +1,59 @@
+// In-game HUD: context prompts (correct glyphs for the active controller), toasts, skip hint and the
+// diagnostics overlay. Nothing here is baked into the footage.
+import { bus } from '../core/bus.js';
+import { settings } from '../core/settings.js';
+import { metrics } from '../core/metrics.js';
+import { input } from '../input/input.js';
+import { glyph, keyGlyph } from '../input/glyphs.js';
+import { sfx } from '../audio/ui-audio.js';
+
+export function semGlyph(sem) {
+  if (input.device === 'keyboard') return keyGlyph({ INTERACT: 'E', CONFIRM: 'Enter', CANCEL: 'Esc', PAUSE: 'Esc', SECONDARY: 'R', SKIP: 'Space' }[sem] || sem);
+  return glyph(input.layoutKey(), input.binding(sem === 'SKIP' ? 'CONFIRM' : sem));
+}
+
+export class Hud {
+  constructor(root) {
+    this.root = root;
+    root.innerHTML = `<div class="hud-prompt" hidden></div><div class="hud-toasts"></div><div class="hud-skip" hidden></div>
+      <div class="hud-buffer" hidden><i></i>Buffering</div><pre class="hud-diag" hidden></pre>`;
+    this.p = root.querySelector('.hud-prompt'); this.t = root.querySelector('.hud-toasts');
+    this.diag = root.querySelector('.hud-diag'); this.skip = root.querySelector('.hud-skip'); this.buf = root.querySelector('.hud-buffer');
+    this.cur = null;
+    bus.on('device', () => this.prompt(this.cur, true));
+    bus.on('settings', ({ key }) => { if (key === 'controllerLayout') this.prompt(this.cur, true); if (key === 'showDiagnostics') this.diag.hidden = !settings.get('showDiagnostics'); });
+    bus.on('ui-diag', () => settings.set('showDiagnostics', !settings.get('showDiagnostics')));
+    bus.on('buffering', b => { this.buf.hidden = !b; });
+    this.diag.hidden = !settings.get('showDiagnostics');
+  }
+  prompt(p, refresh) {
+    if (!refresh && JSON.stringify(p) !== JSON.stringify(this.cur) && p) sfx('notify');
+    this.cur = p;
+    if (!p) { this.p.hidden = true; return; }
+    this.p.innerHTML = `<span>${p.text}</span>${semGlyph(p.sem)}`; this.p.hidden = false;
+  }
+  skipHint(on) { this.skip.hidden = !on; if (on) this.skip.innerHTML = `<span>Skip</span>${semGlyph('SKIP')}`; }
+  toast(msg, kind = 'info') {
+    const el = document.createElement('div'); el.className = `toast ${kind}`; el.textContent = msg; this.t.appendChild(el);
+    while (this.t.children.length > 3) this.t.firstChild.remove();
+    setTimeout(() => el.classList.add('out'), 2600); setTimeout(() => el.remove(), 3100);
+  }
+  renderDiag(engine, stage, loader, quality) {
+    if (this.diag.hidden) return;
+    const S = engine.state, lat = metrics.stat('latency'), tr = metrics.stat('transitions'), q = stage.quality();
+    const lastSeam = metrics.session.seams.filter(s => s.kind === 'cut_diff').slice(-1)[0];
+    this.diag.textContent = [
+      `scene   ${S.scene.id} / beat ${S.scene.beat}`,
+      `char    ${S.character.state}    camera ${S.camera.pos}${S.camera.moving ? ' (moving)' : ''}`,
+      `clip    ${S.playback.asset || '-'}  t=${stage.time().toFixed(2)}/${stage.duration().toFixed(2)}${S.playback.holding ? '  HOLD (no idle footage)' : ''}`,
+      `edge    ${S.playback.edge || '-'}`,
+      `next    ${(S.playback.next || []).join(', ') || '-'}`,
+      `variant ${S.playback.variant || '-'}  (pref ${quality.preferred()}${quality.downgraded ? ', downgraded: ' + quality.reason : ''})`,
+      `frames  presented ${stage.fps ?? '-'} fps   dropped ${q ? q.dropped + '/' + q.total : 'n/a'}`,
+      `latency input->frame ${lat ? `p50 ${lat.p50}ms p95 ${lat.p95}ms (n=${lat.n})` : 'no samples'}`,
+      `switch  ${tr ? `p50 ${tr.p50}ms p95 ${tr.p95}ms` : '-'}   last seam MAD ${lastSeam ? lastSeam.mad : '-'}`,
+      `input   ${input.device} / ${input.layoutKey()}  LS ${input.state.ls.x.toFixed(2)},${input.state.ls.y.toFixed(2)}  RS ${input.state.rs.x.toFixed(2)},${input.state.rs.y.toFixed(2)}`,
+      `cache   ${(loader.cachedBytes() / 1048576).toFixed(1)} MB   unsupported ${metrics.session.unsupported.length}   buffering ${metrics.session.buffering.length}`,
+    ].join('\n');
+  }
+}

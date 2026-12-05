@@ -1,0 +1,2 @@
+{ "name": "Playback", "short_name": "Playback", "start_url": "./index.html", "display": "fullscreen", "orientation": "landscape",
+  "background_color": "#14151d", "theme_color": "#14151d", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

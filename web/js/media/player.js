@@ -1,0 +1,92 @@
+// VideoStage: a small pool of <video> elements. The next clip is loaded from a blob URL and decoded to
+// its first frame *before* it is needed; switching only changes which element is visible, after the
+// new element has actually presented a frame (requestVideoFrameCallback), so there is no black flash.
+import { bus } from '../core/bus.js';
+import { metrics } from '../core/metrics.js';
+
+const HAS_RVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+
+export class VideoStage {
+  constructor(root, size = 4) {
+    this.root = root; this.slots = [];
+    for (let i = 0; i < size; i++) {
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true;
+      v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+      v.className = 'clip'; v.dataset.slot = i;
+      root.appendChild(v);
+      const s = { v, key: null, ready: null, used: 0 };
+      v.addEventListener('waiting', () => { if (s === this.cur) { this.bufferStart = performance.now(); bus.emit('buffering', true); } });
+      v.addEventListener('playing', () => { if (s === this.cur && this.bufferStart) { metrics.push('buffering', { ms: Math.round(performance.now() - this.bufferStart), asset: s.key }); this.bufferStart = 0; bus.emit('buffering', false); } });
+      v.addEventListener('error', () => metrics.push('decoderErrors', { kind: 'media', asset: s.key, code: v.error?.code, msg: v.error?.message }));
+      v.addEventListener('ended', () => { if (s === this.cur) bus.emit('clip-ended', { key: s.key }); });
+      this.slots.push(s);
+    }
+    this.cur = null; this.frames = { presented: 0, lastT: 0 };
+  }
+  // Prepare a clip: returns when its first frame is decoded and it can start instantly.
+  prepare(key, url) {
+    let s = this.slots.find(x => x.key === key && x !== this.cur);
+    if (s) return s.ready;
+    s = this.slots.filter(x => x !== this.cur && !x.locked).sort((a, b) => a.used - b.used)[0];
+    s.key = key; s.used = performance.now(); s.url = url;
+    const v = s.v; v.pause();
+    s.ready = new Promise((resolve, reject) => {
+      const ok = () => { cleanup(); resolve(s); };
+      const bad = () => { cleanup(); reject(new Error(`decode failed: ${key}`)); };
+      const cleanup = () => { v.removeEventListener('loadeddata', ok); v.removeEventListener('error', bad); };
+      v.addEventListener('loadeddata', ok, { once: true }); v.addEventListener('error', bad, { once: true });
+      v.src = url; v.currentTime = 0; v.load();
+    });
+    return s.ready;
+  }
+  isPrepared(key) { return this.slots.some(x => x.key === key); }
+  // Show a prepared clip. method: 'cut' | 'short_crossfade' ...; resolves on first presented frame.
+  async show(key, { method = 'cut', crossfadeMs = 160, loop = false, startAt = 0 } = {}) {
+    const s = this.slots.find(x => x.key === key); if (!s) throw new Error('not prepared ' + key);
+    await s.ready;
+    const prev = this.cur; const v = s.v; s.locked = true;
+    v.loop = loop; if (startAt) v.currentTime = startAt; else if (v.currentTime > 0.05 && v !== prev?.v) v.currentTime = 0;
+    const t0 = performance.now();
+    const firstFrame = new Promise(res => {
+      if (HAS_RVFC) v.requestVideoFrameCallback((now) => res(now)); else v.addEventListener('playing', () => res(performance.now()), { once: true });
+    });
+    try { await v.play(); } catch (e) { metrics.push('decoderErrors', { kind: 'play', asset: key, msg: String(e) }); throw e; }
+    const shownAt = await firstFrame;
+    const fade = method === 'short_crossfade' && prev ? crossfadeMs : 0;
+    v.style.transition = fade ? `opacity ${fade}ms linear` : 'none';
+    v.style.zIndex = 2; v.style.opacity = 1;
+    if (prev && prev !== s) {
+      prev.v.style.zIndex = 1;
+      setTimeout(() => { prev.v.style.transition = 'none'; prev.v.style.opacity = 0; prev.v.pause(); prev.locked = false; }, fade + 34);
+    }
+    this.cur = s; s.used = performance.now();
+    metrics.push('transitions', { to: key, from: prev?.key || null, method, ms: Math.round(shownAt - t0) });
+    this.trackFrames(s);
+    return shownAt;
+  }
+  trackFrames(s) {
+    if (!HAS_RVFC) return;
+    const v = s.v; let last = null, count = 0, t0 = performance.now();
+    const cb = (now, meta) => {
+      if (this.cur !== s) return;
+      if (last && meta.presentedFrames - last > 1) metrics.push('seams', { kind: 'skipped_presented_frames', n: meta.presentedFrames - last - 1, asset: s.key });
+      last = meta.presentedFrames; count++;
+      if (now - t0 > 1000) { this.fps = Math.round(count * 1000 / (now - t0)); metrics.push('fps', { fps: this.fps, ms: this.fps, asset: s.key }); count = 0; t0 = now; }
+      v.requestVideoFrameCallback(cb);
+    };
+    v.requestVideoFrameCallback(cb);
+  }
+  quality() { const q = this.cur?.v.getVideoPlaybackQuality?.(); return q ? { dropped: q.droppedVideoFrames, total: q.totalVideoFrames } : null; }
+  pause() { if (!this.cur) return; this.pausedAt = this.cur.v.currentTime; this.cur.v.pause(); }
+  resume() { if (!this.cur) return; const v = this.cur.v; if (Math.abs(v.currentTime - this.pausedAt) > 0.02) v.currentTime = this.pausedAt; if (!v.ended) v.play().catch(() => {}); }
+  hold() { this.cur?.v.pause(); }      // freeze on the current (last) frame: safest fallback
+  time() { return this.cur?.v.currentTime || 0; }
+  duration() { return this.cur?.v.duration || 0; }
+  currentKey() { return this.cur?.key; }
+  frameCanvas(w = 64, h = 36) {        // used by the in-browser seam test
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true }); if (this.cur) ctx.drawImage(this.cur.v, 0, 0, w, h);
+    return ctx.getImageData(0, 0, w, h);
+  }
+}

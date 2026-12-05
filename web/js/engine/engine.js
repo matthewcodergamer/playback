@@ -1,0 +1,180 @@
+// Transition coordinator. Separate state dimensions (scene / character / camera / interaction / playback)
+// are updated from the *end states* declared on scene edges; input is turned into semantic actions,
+// resolved against the current beat and camera position, and only footage that exists is played.
+import { bus } from '../core/bus.js';
+import { settings } from '../core/settings.js';
+import { metrics } from '../core/metrics.js';
+import { input } from '../input/input.js';
+import { Selector } from './selector.js';
+
+const CAM_ALIAS = { CAM_LOOK_UP_RIGHT: ['CAM_LOOK_UP_RIGHT', 'CAM_LOOK_RIGHT', 'CAM_LOOK_UP'], CAM_LOOK_UP_LEFT: ['CAM_LOOK_UP_LEFT', 'CAM_LOOK_LEFT', 'CAM_LOOK_UP'],
+  CAM_LOOK_DOWN_RIGHT: ['CAM_LOOK_DOWN_RIGHT', 'CAM_LOOK_DOWN', 'CAM_LOOK_RIGHT'], CAM_LOOK_DOWN_LEFT: ['CAM_LOOK_DOWN_LEFT', 'CAM_LOOK_DOWN', 'CAM_LOOK_LEFT'] };
+const MOVE_ALIAS = { MOVE_FORWARD_LEFT: ['MOVE_FORWARD_LEFT', 'MOVE_FORWARD'], MOVE_FORWARD_RIGHT: ['MOVE_FORWARD_RIGHT', 'MOVE_FORWARD'] };
+const MISSING_KEY = 'playback.unsupported';
+
+export class Engine {
+  constructor({ manifest, scene, stage, loader, quality, hud }) {
+    Object.assign(this, { m: manifest, scene, stage, loader, quality, hud });
+    this.sel = new Selector(manifest, quality);
+    this.beats = Object.fromEntries(scene.beats.map(b => [b.id, b]));
+    this.state = {
+      scene: { id: scene.id, beat: null, history: [] },
+      character: { state: 'unknown' },
+      camera: { pos: 'center', moving: false },
+      interaction: { available: null, active: false },
+      playback: { asset: null, edge: null, next: [], buffering: false, holding: false },
+    };
+    this.buffered = null; this.busy = false; this.paused = false;
+    this.unsub = [bus.on('action', a => this.onAction(a)), bus.on('clip-ended', () => this.onEnded()),
+      bus.on('buffering', b => { this.state.playback.buffering = b; this.emitState(); })];
+  }
+  dispose() { this.unsub.forEach(u => u()); }
+  edgesFrom(beat) { return this.scene.edges.filter(e => e.from === beat); }
+  camOk(e, pos = this.state.camera.pos) { const c = e.cam_from; return !c || c === 'any' || (Array.isArray(c) ? c.includes(pos) : c === pos); }
+  emitState() { bus.emit('state', this.state); }
+
+  async start(fromBeat = this.scene.start) {
+    this.state.scene.beat = fromBeat;
+    const auto = this.edgesFrom(fromBeat).find(e => e.action === 'AUTO' && this.camOk(e));
+    if (auto) return this.play(auto, { reason: 'start' });
+    return this.idle();
+  }
+  async play(edge, { reason = 'auto', action = null } = {}) {
+    const choice = this.sel.pick(edge, this.state.playback.asset);
+    if (!choice) { this.unsupported(action || edge.action, `edge ${edge.id} has no usable footage`); return this.idle(); }
+    this.busy = true;
+    const prevKey = this.stage.currentKey();
+    const before = prevKey ? this.stage.frameCanvas() : null;
+    try {
+      const url = await this.loader.get(choice.variant, { priority: true });
+      await this.stage.prepare(choice.id, url);
+      const method = settings.get('transitionStyle') === 'cuts' ? 'cut' : (edge.method || choice.transition?.method || 'cut');
+      const shown = await this.stage.show(choice.id, { method: method === 'short_crossfade' ? 'short_crossfade' : 'cut', loop: false });
+      if (action) metrics.inputVisible(choice.id, shown);
+      if (before) this.recordSeam(edge, prevKey, choice, before);
+    } catch (e) {
+      metrics.push('decoderErrors', { kind: 'engine', edge: edge.id, msg: String(e) });
+      this.hud?.toast('Clip failed to load — holding current frame', 'warn');
+      this.busy = false; this.stage.hold(); this.state.playback.holding = true; this.emitState(); return;
+    }
+    this.sel.played(choice.id);
+    const S = this.state;
+    S.playback = { ...S.playback, asset: choice.id, edge: edge.id, holding: false, variant: choice.variant.url };
+    S.scene.history.push({ edge: edge.id, asset: choice.id, reason, t: Math.round(performance.now()) }); if (S.scene.history.length > 200) S.scene.history.shift();
+    if (edge.char_state) S.character.state = edge.char_state;
+    S.camera.moving = edge.kind === 'camera';
+    input.enabled.gameplay = !edge.lock_input;
+    this.hud?.prompt(null);
+    this.currentEdge = edge; this.busy = false;
+    bus.emit('edge', { edge, asset: choice.id, reason });
+    this.emitState();
+    this.preload();
+  }
+  recordSeam(edge, fromKey, choice, before) {
+    const after = this.stage.frameCanvas();
+    let diff = 0; for (let i = 0; i < after.data.length; i += 4) diff += Math.abs(after.data[i] - before.data[i]) + Math.abs(after.data[i + 1] - before.data[i + 1]) + Math.abs(after.data[i + 2] - before.data[i + 2]);
+    const mad = diff / (after.data.length / 4) / 3;
+    metrics.push('seams', { kind: 'cut_diff', edge: edge.id, from: fromKey, to: choice.id, mad: Math.round(mad * 10) / 10,
+      predicted: choice.transition?.score ?? null, klass: choice.transition?.class ?? null });
+  }
+  onEnded() {
+    const e = this.currentEdge; if (!e) return;
+    // commit the end state of the clip that just finished
+    if (e.to) this.state.scene.beat = e.to;
+    if (e.cam_to) this.state.camera.pos = e.cam_to;
+    if (e.char_to) this.state.character.state = e.char_to;
+    this.state.camera.moving = false;
+    input.enabled.gameplay = true;
+    const beat = this.state.scene.beat;
+    const auto = this.edgesFrom(beat).find(x => x.action === 'AUTO' && this.camOk(x));
+    if (auto) return this.play(auto, { reason: 'auto' });
+    const b = this.buffered; this.buffered = null;
+    if (b && (performance.now() - b.t < 900 || this.stillHeld(b.action)) && this.tryAction(b.action, b)) return;
+    // keep holding a stick? continue the matching action (e.g. keep looking / keep walking)
+    const held = input.lastCam || input.lastMove;
+    if (held && this.tryAction(held, { held: true })) return;
+    this.idle();
+  }
+  stillHeld(action) { return input.lastCam === action || input.lastMove === action; }
+  idle() {
+    const beat = this.state.scene.beat;
+    let idles = this.edgesFrom(beat).filter(e => e.action === 'IDLE' && this.camOk(e));
+    if (!idles.length && !this.stage.currentKey()) {
+      // nothing on screen yet (e.g. started at a hub with a stale camera position): never show black —
+      // adopt the camera position of the beat's idle footage instead
+      const any = this.edgesFrom(beat).filter(e => e.action === 'IDLE');
+      if (any.length) { const c = any[0].cam_from; this.state.camera.pos = Array.isArray(c) ? c[0] : (c || this.state.camera.pos); idles = any.filter(e => this.camOk(e)); }
+    }
+    this.updatePrompt();
+    if (idles.length) {
+      const e = idles[Math.floor(Math.random() * idles.length)];
+      return this.play(e, { reason: 'idle' });
+    }
+    // No idle footage for this state: freeze on the last presented frame instead of going black.
+    this.stage.hold(); this.state.playback.holding = true; this.state.character.state = 'idle';
+    this.emitState(); this.preload();
+  }
+  updatePrompt() {
+    const beat = this.state.scene.beat;
+    const it = this.edgesFrom(beat).find(e => e.action === 'INTERACT' && this.camOk(e));
+    this.state.interaction.available = it ? it.prompt || 'Interact' : null;
+    this.hud?.prompt(it ? { text: it.prompt || 'Interact', sem: 'INTERACT' } : null);
+  }
+  candidates(action) {
+    const list = CAM_ALIAS[action] || MOVE_ALIAS[action] || [action];
+    const edges = this.edgesFrom(this.state.scene.beat);
+    for (const a of list) {
+      const hit = edges.filter(e => (e.action === a || e.accepts?.includes(a)) && this.camOk(e));
+      if (hit.length) return hit;
+    }
+    return [];
+  }
+  tryAction(action, detail) {
+    const c = this.candidates(action);
+    if (!c.length) return false;
+    this.play(c[0], { reason: detail?.held ? 'held' : 'input', action });
+    return true;
+  }
+  onAction(a) {
+    if (this.paused || !this.state.scene.beat) return;
+    const { action } = a;
+    if (action.endsWith('_RELEASE')) return;          // recorded clips play to completion
+    if (action === 'CANCEL') return;
+    metrics.markInput(action);
+    const cur = this.currentEdge;
+    const interruptible = !cur || this.state.playback.holding || cur.interruptible !== false;
+    const c = this.candidates(action);
+    if (!c.length) { metrics.pendingInput = null; return this.unsupported(action); }
+    if (this.busy || !interruptible) { this.buffered = { action, t: performance.now() }; return; }
+    this.play(c[0], { reason: 'input', action });
+  }
+  unsupported(action, why) {
+    const rec = { action, beat: this.state.scene.beat, cam: this.state.camera.pos, why: why || 'no footage for this action in this state' };
+    metrics.push('unsupported', rec);
+    try { const all = JSON.parse(localStorage.getItem(MISSING_KEY) || '{}'); const k = `${rec.beat}|${rec.cam}|${action}`; all[k] = (all[k] || 0) + 1; localStorage.setItem(MISSING_KEY, JSON.stringify(all)); } catch { /* ignore */ }
+    if (settings.get('devUnsupportedToasts')) this.hud?.toast(`No footage yet: ${action.replace(/_/g, ' ').toLowerCase()} (${rec.beat}, camera ${rec.cam})`, 'info');
+  }
+  // Preload likely next clips: auto-chain first, then actions possible from the next state, ordered by
+  // what the player is currently holding.
+  preload() {
+    const e = this.currentEdge; const S = this.state;
+    const beatAfter = e?.to || S.scene.beat; const camAfter = e?.cam_to || S.camera.pos;
+    const next = this.scene.edges.filter(x => x.from === beatAfter && this.camOk(x, camAfter));
+    const heldDir = input.lastCam || input.lastMove;
+    next.sort((a, b) => (b.action === 'AUTO') - (a.action === 'AUTO') || (b.action === heldDir) - (a.action === heldDir) || (b.action === 'IDLE') - (a.action === 'IDLE'));
+    const picks = next.map(x => this.sel.pick(x, S.playback.asset)).filter(Boolean);
+    S.playback.next = picks.map(p => p.id);
+    picks.forEach((p, i) => this.loader.get(p.variant, { priority: i < 2 }).then(url => { if (i < this.stage.slots.length - 1) return this.stage.prepare(p.id, url); }).catch(() => {}));
+  }
+  pause() { this.paused = true; this.stage.pause(); input.enabled.gameplay = false; }
+  resume() { this.paused = false; this.stage.resume(); input.enabled.gameplay = !this.currentEdge?.lock_input; }
+  skipCutscene() {
+    const e = this.currentEdge; if (!e || !e.skippable) return false;
+    metrics.push('transitions', { kind: 'skip', from: e.id, ms: 0 });
+    if (e.skip_to) {            // skip the whole cinematic chain, not just the current part
+      this.state.scene.beat = e.skip_to; if (e.skip_cam) this.state.camera.pos = e.skip_cam;
+      this.currentEdge = null; input.enabled.gameplay = true; return this.idle() ?? true;
+    }
+    this.onEnded(); return true;
+  }
+}

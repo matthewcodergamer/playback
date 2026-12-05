@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playback — Asset Browser &amp; Coverage</title>
+<link rel="stylesheet" href="css/tools.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="top">
+  <div class="brand">PLAYBACK <span>asset browser</span></div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="library" class="on">Library</button><button data-tab="compare">Compare</button><button data-tab="timeline">Timeline</button>
+    <button data-tab="coverage">Coverage</button><button data-tab="missing">Missing</button><button data-tab="versions">Versions</button>
+    <button data-tab="diagnostics">Diagnostics</button><button data-tab="reviews">Reviews</button><button data-tab="ingest">Add Footage</button>
+  </nav>
+  <a class="play" href="index.html">▶ Play</a>
+</header>
+<main id="view"></main>
+<aside id="drawer" hidden></aside>
+<script type="module" src="js/tools/browser.js"></script>
+</body>
+</html>

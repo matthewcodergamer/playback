@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14151d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Playback — Prologue</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/playback.css">
+</head>
+<body>
+<main id="game" aria-label="Gameplay">
+  <div id="stage"></div>
+  <div id="hud" aria-live="polite"></div>
+  <div id="touch" hidden></div>
+  <div id="endcard" hidden><div class="wordmark sm">END OF SUPPLIED FOOTAGE</div><p>This is as far as the current footage library goes. New uploads extend the scene automatically.</p><p class="note">Open the menu to restart from the window or return to the main menu.</p></div>
+</main>
+<div id="ui"></div>
+<div id="boot"><div class="wordmark">PLAYBACK</div><div class="pct">0%</div><div class="msg">Loading asset manifest…</div></div>
+<div id="rotate" hidden>
+  <svg class="rot-icon" viewBox="0 0 120 120" aria-hidden="true">
+    <g transform="rotate(-18 60 60)"><rect x="40" y="22" width="40" height="72" rx="8" fill="#2a1d3a" stroke="#fff" stroke-width="4"/>
+    <rect x="45" y="30" width="30" height="54" rx="3" fill="#c98fd8"/><circle cx="60" cy="57" r="7" fill="#fff"/></g>
+    <path d="M78 18 q26 6 28 34" fill="none" stroke="#f3a5c8" stroke-width="5" stroke-linecap="round"/><path d="M98 46 l8 8 6-11" fill="none" stroke="#f3a5c8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <div class="rot-text">Rotate to Landscape</div>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

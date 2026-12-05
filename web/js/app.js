@@ -1,0 +1,206 @@
+// Playback bootstrap: wires input, media, engine and interface together.
+import { bus } from './core/bus.js';
+import { settings } from './core/settings.js';
+import { metrics } from './core/metrics.js';
+import { input } from './input/input.js';
+import { BTN } from './input/glyphs.js';
+import { TouchController } from './input/touch.js';
+import { VideoStage } from './media/player.js';
+import { AssetLoader } from './media/loader.js';
+import { Quality } from './media/quality.js';
+import { Engine } from './engine/engine.js';
+import { mixer } from './audio/mixer.js';
+import { sfx } from './audio/ui-audio.js';
+import { Hud } from './ui/hud.js';
+import { nav } from './ui/nav.js';
+import { $, fmtBytes, StartGate, Calibration, LayoutChooser, MainMenu, SettingsScreen, PauseMenu, LoadingScreen, Downloads } from './ui/screens.js';
+
+const SAVE = 'playback.save.v1';
+const app = { mode: 'boot' };
+window.__playback = app;   // test & diagnostics hook
+
+async function fetchJSON(url, onProgress) {
+  const res = await fetch(url, { cache: 'no-cache' }); if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  const total = +res.headers.get('Content-Length') || 0; const reader = res.body.getReader(); const chunks = []; let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onProgress?.(got, total); }
+  return JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+}
+
+function applyVisualSettings() {
+  const b = settings.get('brightness');
+  document.documentElement.style.setProperty('--brightness', (0.7 + b * 0.02).toFixed(3));
+  document.documentElement.style.setProperty('--text-scale', settings.get('textScale'));
+  document.body.classList.toggle('hc', settings.get('highContrast'));
+  document.body.classList.toggle('rm', settings.get('reduceMotion'));
+}
+
+async function fullscreen() {
+  try {
+    if (!document.fullscreenElement) { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape').catch(() => {}); }
+    else await document.exitFullscreen();
+  } catch { /* iOS Safari: no element fullscreen; landscape guidance overlay still applies */ }
+}
+
+function sceneSets(m, quality) {
+  const sets = [];
+  for (const sc of m.scenes) {
+    const ids = new Set(sc.edges.flatMap(e => e.assets || []));
+    const vs = [...ids].map(id => m.assets[id] && quality.variantFor(m.assets[id])).filter(Boolean);
+    sets.push({ id: sc.id, label: `Scene: ${sc.title}`, variants: dedupe(vs) });
+  }
+  const all = Object.values(m.assets).filter(a => a.kind !== 'recording').map(a => quality.variantFor(a)).filter(Boolean);
+  sets.push({ id: '_all', label: 'Full Library (all clips at current quality)', variants: dedupe(all) });
+  return sets;
+}
+const dedupe = vs => [...new Map(vs.map(v => [v.sha256, v])).values()];
+
+async function boot() {
+  applyVisualSettings(); bus.on('settings', applyVisualSettings);
+  const ui = $('#ui');
+  const bootEl = $('#boot');
+  let manifest;
+  try {
+    manifest = await fetchJSON('data/manifest.json', (g, t) => { $('#boot .pct').textContent = t ? `${Math.floor(g / t * 100)}%` : fmtBytes(g); });
+  } catch (e) { $('#boot .msg').textContent = 'Could not load the asset manifest: ' + e.message; return; }
+  const quality = new Quality(); await quality.probe();
+  const loader = new AssetLoader(); loader.purgeStale(manifest).catch(() => {});
+  const stage = new VideoStage($('#stage'), 4);
+  const hud = new Hud($('#hud'));
+  const touch = new TouchController($('#touch'));
+  const scene = manifest.scenes[0];
+  const engine = new Engine({ manifest, scene, stage, loader, quality, hud });
+  Object.assign(app, { manifest, quality, loader, stage, hud, touch, engine, scene, metrics, input, settings, bus });
+  bootEl.remove();
+
+  const still = id => manifest.assets[id]?.stills?.first;
+  const hubIdle = scene.edges.find(e => e.action === 'IDLE')?.assets?.[0];
+  const bgStill = still(hubIdle) || '';
+
+  const save = () => { const S = engine.state; if (scene.beats.find(b => b.id === S.scene.beat)?.type === 'interactive') localStorage.setItem(SAVE, JSON.stringify({ scene: scene.id, beat: S.scene.beat, cam: S.camera.pos, at: Date.now() })); };
+  bus.on('edge', ({ edge }) => {
+    hud.skipHint(!!edge.skippable);
+    if (edge.kind === 'cutscene' && edge.from === scene.start) settings.set('introSeen', true);
+  });
+  bus.on('state', () => { save(); });
+  bus.on('clip-ended', () => {   // reaching the end of supplied footage: say so instead of freezing silently
+    const b = scene.beats.find(x => x.id === (engine.currentEdge?.to || engine.state.scene.beat));
+    if (b?.type === 'end' && !engine.edgesFrom(b.id).length) { $('#endcard').hidden = false; app.ended = true; }
+  });
+
+  // --- screens ---
+  const downloads = new Downloads(ui, { loader, sets: () => sceneSets(manifest, quality), onClose: () => { downloads.hide(); back(); } });
+  const settingsScr = new SettingsScreen(ui, {
+    onClose: () => { settingsScr.hide(); back(); },
+    onAction: async key => {
+      if (key === '_fullscreen') fullscreen();
+      else if (key === '_calibrate') { settingsScr.hide(); calib.onDone = () => { calib.hide(); settingsScr.show(); }; calib.show(); }
+      else if (key === '_downloads') { settingsScr.hide(); returnTo = () => settingsScr.show(); downloads.show(); }
+      else if (key === '_browser') window.open('browser.html', '_blank');
+      else if (key === '_resetLayout') touch.resetLayout();
+      else if (key === '_editLayout') {
+        settingsScr.hide(); touch.setEditing(true); hud.toast('Drag controls to reposition. Press Back / Esc to finish.');
+        const done = { root: document.createElement('div'), onBack: () => { nav.pop(done); touch.setEditing(false); settingsScr.show(); } }; nav.push(done);
+      }
+    } });
+  let returnTo = null;
+  const back = () => { const f = returnTo; returnTo = null; if (f) return f(); if (app.mode === 'paused') pause.show(); else main.show(); };
+  const calib = new Calibration(ui, { onDone: () => { calib.hide(); chooser.show(); } });
+  const chooser = new LayoutChooser(ui, { onDone: () => { chooser.hide(); if (app.mode === 'paused') pause.show(); else main.show(); } });
+
+  const hasSave = () => { try { return JSON.parse(localStorage.getItem(SAVE)); } catch { return null; } };
+  const firstIdleVariant = () => { const a = manifest.assets[hubIdle]; return a && quality.variantFor(a); };
+  const main = new MainMenu(ui, {
+    background: async () => { const v = firstIdleVariant(); return v ? loader.get(v) : ''; }, poster: bgStill,
+    items: [['continue', 'Continue', 'Resume at your last position'], ['start', 'Start Prologue', 'Opening cinematic, then Lucia at the window'],
+            ['window', 'Skip to Gameplay', 'Begin at the prison window'], ['downloads', 'Downloads', 'Offline scenes & storage'],
+            ['settings', 'Settings'], ['layout', 'Controller Layout'], ['browser', 'Asset Browser', 'Footage, analysis & coverage']],
+    onSelect: id => {
+      if (id === 'start') startScene(scene.start);
+      else if (id === 'window') startScene(scene.hub || 'window', scene.hub_cam);
+      else if (id === 'continue') { const s = hasSave(); startScene(s?.beat || scene.hub || 'window', s?.cam); }
+      else if (id === 'settings') { main.hide(); settingsScr.show(); }
+      else if (id === 'downloads') { main.hide(); downloads.show(); }
+      else if (id === 'layout') { main.hide(); chooser.show(); }
+      else if (id === 'browser') window.open('browser.html', '_blank');
+    } });
+  const cov = manifest.coverage_summary;
+  main.setInfo(`<div class="mi-k">Library v${manifest.library_version}</div><div>${Object.values(manifest.assets).filter(a => a.kind === 'clip').length} clips · ${Object.values(manifest.assets).filter(a => a.kind === 'recording').length} full recording</div>` +
+    (cov ? `<div>Coverage: footage ${cov.percent.footage}% · verified ${cov.percent.verified}%</div>` : '') +
+    (!mixer.hasFootageAudio(manifest) ? '<div class="warn">Footage has no audio tracks</div>' : ''));
+  main.root.querySelector('[data-id="continue"]').hidden = !hasSave();
+
+  const pause = new PauseMenu(ui, {
+    onBack: () => resumeGame(),
+    onSelect: id => {
+      if (id === 'resume') resumeGame();
+      else if (id === 'settings') { pause.hide(); settingsScr.show(); }
+      else if (id === 'controls') { pause.hide(); chooser.show(); }
+      else if (id === 'restart') { pause.hide(); $('#endcard').hidden = true; app.mode = 'game'; engine.resume(); engine.state.camera.pos = scene.hub_cam || engine.state.camera.pos; engine.start(scene.hub || 'window'); }
+      else if (id === 'browser') window.open('browser.html', '_blank');
+      else if (id === 'quit') { pause.hide(); stopGame(); main.root.querySelector('[data-id="continue"]').hidden = !hasSave(); main.show(); }
+    } });
+
+  const loading = new LoadingScreen(ui, { onStart: () => beginPlay(), onRetry: () => startScene(app.pendingBeat, app.pendingCam), onFullscreen: fullscreen });
+
+  // --- game flow ---
+  async function startScene(beat, cam) {
+    main.hide(); app.pendingBeat = beat; app.pendingCam = cam; app.mode = 'loading'; sfx('load');
+    loading.setBackground(still(hubIdle)); loading.show();
+    // required set: the clips needed to start from this beat plus every clip reachable in one step
+    const edges = scene.edges.filter(e => e.from === beat || (scene.edges.some(x => x.from === beat && x.action === 'AUTO' && x.to === e.from)));
+    const picks = []; for (const e of edges) { const p = engine.sel.pick(e, null); if (p) picks.push(p); }
+    const vs = dedupe(picks.map(p => p.variant));
+    if (settings.get('downloadMode') !== 'stream') {
+      const set = sceneSets(manifest, quality).find(s => s.id === (settings.get('downloadMode') === 'full' ? '_all' : scene.id));
+      if (set) vs.push(...set.variants.filter(v => !vs.includes(v)));
+    }
+    const total = vs.reduce((a, v) => a + v.bytes, 0); const per = new Map(); const t0 = performance.now(); let done = 0;
+    loading.progress({ done: 0, total, label: `Preparing ${scene.title} — ${vs.length} clips`, files: vs.length });
+    try {
+      await Promise.all(vs.map(v => loader.get(v, { onProgress: (g) => {
+        done += g - (per.get(v.sha256) || 0); per.set(v.sha256, g);
+        loading.progress({ done, total, label: `Downloading ${v.url.split('/').pop()}`, speed: done / ((performance.now() - t0) / 1000), files: vs.length });
+      } }).then(() => { if (!per.has(v.sha256)) { done += v.bytes; per.set(v.sha256, v.bytes); } })));
+      loading.progress({ done: total, total, label: 'Decoding first clip…', files: vs.length });
+      const first = edges.find(e => e.from === beat && e.action === 'AUTO') || edges.find(e => e.from === beat && e.action === 'IDLE');
+      if (first) { const p = engine.sel.pick(first, null); if (p) await stage.prepare(p.id, await loader.get(p.variant)); }
+      metrics.push('startup', { kind: 'scene', ms: Math.round(performance.now() - t0), bytes: total });
+      loading.progress({ done: total, total, ready: true, label: `${scene.title} ready`, files: vs.length });
+    } catch (e) { loading.error('Download failed: ' + e.message + ' — check your connection and retry.'); }
+  }
+  function beginPlay() {
+    $('#endcard').hidden = true; app.ended = false;
+    loading.hide(); app.mode = 'game'; $('#game').classList.add('on'); sfx('confirm');
+    engine.state.camera.pos = app.pendingCam || scene.hub_cam || engine.state.camera.pos;
+    engine.start(app.pendingBeat);
+  }
+  function stopGame() { app.mode = 'menu'; engine.pause(); engine.paused = false; input.enabled.gameplay = false; $('#game').classList.remove('on'); }
+  function pauseGame() { if (app.mode !== 'game') return; app.mode = 'paused'; engine.pause(); sfx('open'); pause.setSub(`${scene.title} · ${engine.state.scene.beat} · ${engine.stage.time().toFixed(2)}s`); pause.show(); }
+  function resumeGame() { pause.hide(); app.mode = 'game'; sfx('close'); engine.resume(); }
+  // Keyboard Esc is handled once here (game) or by the menu Nav (paused); pads/touch use the Menu button event.
+  bus.on('ui-pause', ({ keyboard } = {}) => { if (keyboard) return; if (app.mode === 'game') pauseGame(); else if (app.mode === 'paused' && nav.top() === pause) resumeGame(); });
+  addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat && !e.defaultPrevented && app.mode === 'game' && !nav.top()) { e.preventDefault(); pauseGame(); } });
+  bus.on('button', ({ kind, button }) => {   // skip a skippable cutscene with confirm / tap
+    if (kind === 'press' && app.mode === 'game' && button === BTN.SOUTH && engine.currentEdge?.skippable) { if (engine.skipCutscene()) hud.skipHint(false); }
+  });
+  $('#stage').addEventListener('click', () => { if (app.mode === 'game' && engine.currentEdge?.skippable && engine.skipCutscene()) hud.skipHint(false); });
+  // Portrait on phones: pause gameplay and show the rotate guidance.
+  const mq = matchMedia('(orientation: portrait) and (pointer: coarse)');
+  const orient = () => { $('#rotate').hidden = !mq.matches; if (mq.matches && app.mode === 'game') pauseGame(); };
+  mq.addEventListener('change', orient); orient();
+  document.addEventListener('visibilitychange', () => { if (document.hidden && app.mode === 'game') pauseGame(); });
+  bus.on('pad', ({ connected, id }) => { hud.toast(`${connected ? 'Controller connected' : 'Controller disconnected'}: ${id.slice(0, 40)}`); sfx('controller'); if (!connected && app.mode === 'game') pauseGame(); });
+  bus.on('quality-change', ({ reason }) => hud.toast('Switched to 1080p: ' + reason, 'warn'));
+  setInterval(() => { hud.renderDiag(engine, stage, loader, quality); const q = stage.quality(); if (q && q.total > 120) quality.report(q.dropped / q.total); }, 250);
+
+  const gate = new StartGate(ui, { background: bgStill, onStart: () => {
+    mixer.unlock(); sfx('open'); gate.hide();
+    if (matchMedia('(pointer: coarse)').matches) fullscreen();
+    if (!settings.get('calibrated')) calib.show(); else main.show();
+  } });
+  gate.root.querySelector('.ver').textContent = `library v${manifest.library_version}`;
+  gate.show();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  app.mode = 'menu'; app.ready = true; bus.emit('app-ready');
+}
+boot();

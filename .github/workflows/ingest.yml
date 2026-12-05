@@ -1,0 +1,44 @@
+name: Ingest footage
+# Incremental: only new bytes are processed; existing approvals and assets are preserved.
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: 'Direct download URL of a ZIP or MP4 (not a sharing page)', required: true }
+      note: { description: 'What this upload contains', required: false, default: '' }
+      sha256: { description: 'Optional expected SHA-256 of the download', required: false, default: '' }
+permissions: { contents: write }
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }            # recordings are needed for clip alignment
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: pipeline/requirements.txt }
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+      - run: pip install -r pipeline/requirements.txt
+      - uses: actions/cache@v4
+        with: { path: assets/cache, key: playback-cache-${{ hashFiles('library/registry.json') }}, restore-keys: playback-cache- }
+      - name: Download (resumable, retried, size-limited)
+        env: { URL: '${{ inputs.url }}', SHA: '${{ inputs.sha256 }}', AUTH: '${{ secrets.MEDIA_AUTH_HEADER }}' }
+        run: |
+          mkdir -p incoming
+          H=(); [ -n "$AUTH" ] && H=(-H "$AUTH")
+          curl -fL --retry 5 --retry-delay 5 -C - --max-filesize 21474836480 "${H[@]}" -o incoming/upload "$URL"
+          file incoming/upload
+          if [ -n "$SHA" ]; then echo "$SHA  incoming/upload" | sha256sum -c -; fi
+          case "$(file -b --mime-type incoming/upload)" in application/zip) mv incoming/upload incoming/upload.zip;; video/*) mv incoming/upload incoming/upload.mp4;; *) echo "unsupported type"; exit 1;; esac
+      - name: Rebuild registry DB and run the pipeline
+        run: |
+          cd pipeline
+          python -m playback_pipeline db restore
+          python -m playback_pipeline run ../incoming/upload.* --note "${{ inputs.note }}"
+      - name: Validate
+        run: python scripts/validate.py
+      - name: Commit new library version
+        run: |
+          git config user.name "playback-bot"; git config user.email "playback-bot@users.noreply.github.com"
+          git add assets/originals library web/media web/thumbs web/data assets/analysis
+          git commit -m "Ingest: ${{ inputs.note || 'new footage' }}" || echo "nothing new"
+          git push

@@ -1,0 +1,280 @@
+{
+ "runs": [
+  {
+   "date": "2026-12-05T02:05:59Z",
+   "browser": "158.0.8127.88",
+   "library_version": 1,
+   "latency_ms": [
+    37,
+    33,
+    33,
+    33,
+    49,
+    33,
+    16,
+    99,
+    33,
+    16,
+    33,
+    33,
+    32,
+    33,
+    50
+   ],
+   "unsupported": [
+    {
+     "action": "CAM_LOOK_RIGHT",
+     "beat": "window",
+     "cam": "center",
+     "why": "no footage for this action in this state",
+     "at": 21876
+    },
+    {
+     "action": "CAM_LOOK_DOWN",
+     "beat": "window",
+     "cam": "center",
+     "why": "no footage for this action in this state",
+     "at": 25291
+    }
+   ],
+   "decoder_errors": [],
+   "buffering": [
+    {
+     "ms": 1,
+     "asset": "pb_503a965b_0621500_0664500",
+     "at": 58751
+    },
+    {
+     "ms": 37,
+     "asset": "pb_503a965b_0664500_0672833",
+     "at": 69398
+    },
+    {
+     "ms": 76,
+     "asset": "pb_503a965b_0664500_0672833",
+     "at": 69759
+    },
+    {
+     "ms": 93,
+     "asset": "pb_503a965b_0664500_0672833",
+     "at": 70956
+    },
+    {
+     "ms": 123,
+     "asset": "pb_503a965b_0664500_0672833",
+     "at": 71242
+    }
+   ],
+   "page_errors": []
+  }
+ ],
+ "edges": {
+  "window_idle_static": {
+   "runs": 1,
+   "from": "pb_503a965b_0172166_0230666",
+   "to": "pb_68cd6df6aa",
+   "seam_mad": 48.6,
+   "predicted_class": null,
+   "predicted_score": null,
+   "switch_ms": 43,
+   "result": "pass"
+  },
+  "window_look_right": {
+   "runs": 1,
+   "from": "pb_68cd6df6aa",
+   "to": "pb_68f78a8f62",
+   "seam_mad": 4.8,
+   "predicted_class": "strong",
+   "predicted_score": 0.9748,
+   "switch_ms": 31,
+   "result": "pass"
+  },
+  "window_right_to_center": {
+   "runs": 1,
+   "from": "pb_68f78a8f62",
+   "to": "pb_cfa7eb9983",
+   "seam_mad": 2,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9522,
+   "switch_ms": 28,
+   "result": "pass"
+  },
+  "window_center_to_left": {
+   "runs": 1,
+   "from": "pb_cfa7eb9983",
+   "to": "pb_465019f25b",
+   "seam_mad": 4.9,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9646,
+   "switch_ms": 27,
+   "result": "pass"
+  },
+  "window_center_to_up": {
+   "runs": 1,
+   "from": "pb_465019f25b",
+   "to": "pb_daa794d5fc",
+   "seam_mad": 2.5,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9503,
+   "switch_ms": 27,
+   "result": "pass"
+  },
+  "window_up_to_center": {
+   "runs": 1,
+   "from": "pb_daa794d5fc",
+   "to": "pb_14507d0ecc",
+   "seam_mad": 0.6,
+   "predicted_class": "strong",
+   "predicted_score": 0.9939,
+   "switch_ms": 43,
+   "result": "pass"
+  },
+  "window_center_to_up_right": {
+   "runs": 1,
+   "from": "pb_14507d0ecc",
+   "to": "pb_4331ad1768",
+   "seam_mad": 2.8,
+   "predicted_class": "strong",
+   "predicted_score": 0.9742,
+   "switch_ms": 27,
+   "result": "pass"
+  },
+  "window_up_right_to_center": {
+   "runs": 1,
+   "from": "pb_4331ad1768",
+   "to": "pb_884b3d6ea5",
+   "seam_mad": 9,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9,
+   "switch_ms": 11,
+   "result": "pass"
+  },
+  "window_turn_mission_trigger": {
+   "runs": 1,
+   "from": "pb_884b3d6ea5",
+   "to": "pb_f474d2cd2f",
+   "seam_mad": 0.8,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9153,
+   "switch_ms": 27,
+   "result": "pass"
+  },
+  "turned_walk_forward": {
+   "runs": 1,
+   "from": "pb_f474d2cd2f",
+   "to": "pb_5ea62b63d1",
+   "seam_mad": 2.4,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9209,
+   "switch_ms": 27,
+   "result": "pass"
+  },
+  "walk_gap_stop": {
+   "runs": 1,
+   "from": "pb_5ea62b63d1",
+   "to": "pb_503a965b_0598000_0599000",
+   "seam_mad": 11.4,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9,
+   "switch_ms": 20,
+   "result": "pass"
+  },
+  "curtain_stop_cam_left": {
+   "runs": 1,
+   "from": "pb_503a965b_0598000_0599000",
+   "to": "pb_0a60817cfd",
+   "seam_mad": 19.8,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9,
+   "switch_ms": 10,
+   "result": "pass"
+  },
+  "lockers_walk_forward_stop": {
+   "runs": 1,
+   "from": "pb_0a60817cfd",
+   "to": "pb_7928687d9d",
+   "seam_mad": 16.7,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9,
+   "switch_ms": 28,
+   "result": "pass"
+  },
+  "table_walk_turn_left": {
+   "runs": 1,
+   "from": "pb_7928687d9d",
+   "to": "pb_c7782d93c5",
+   "seam_mad": 1.7,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9881,
+   "switch_ms": 26,
+   "result": "pass"
+  },
+  "bunks_stop_at_zoey": {
+   "runs": 1,
+   "from": "pb_c7782d93c5",
+   "to": "pb_5235399553",
+   "seam_mad": 7.7,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9,
+   "switch_ms": 19,
+   "result": "pass"
+  },
+  "zoey_press_x": {
+   "runs": 1,
+   "from": "pb_5235399553",
+   "to": "pb_791f494859",
+   "seam_mad": 5.5,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9542,
+   "switch_ms": 26,
+   "result": "pass"
+  },
+  "zoey_conversation": {
+   "runs": 1,
+   "from": "pb_791f494859",
+   "to": "pb_503a965b_0610000_0618000",
+   "seam_mad": 1.6,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9884,
+   "switch_ms": 20,
+   "result": "pass"
+  },
+  "after_zoey_walk_to_yolanda": {
+   "runs": 1,
+   "from": "pb_503a965b_0610000_0618000",
+   "to": "pb_503a965b_0618000_0621500",
+   "seam_mad": 2.1,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9,
+   "switch_ms": 27,
+   "result": "pass"
+  },
+  "yolanda_press_x": {
+   "runs": 1,
+   "from": "pb_503a965b_0618000_0621500",
+   "to": "pb_503a965b_0621500_0664500",
+   "seam_mad": 17.4,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9,
+   "switch_ms": 45,
+   "result": "pass"
+  },
+  "leave_table": {
+   "runs": 1,
+   "from": "pb_503a965b_0621500_0664500",
+   "to": "pb_503a965b_0664500_0672833",
+   "seam_mad": 1.9,
+   "predicted_class": "exact_continuation",
+   "predicted_score": 0.9,
+   "switch_ms": 12,
+   "result": "pass"
+  },
+  "opening_part_1": {
+   "from": null,
+   "to": "pb_503a965b_0172166_0230666",
+   "result": "pass",
+   "runs": 1,
+   "note": "first clip after a load/skip"
+  }
+ }
+}

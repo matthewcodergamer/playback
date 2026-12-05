@@ -1,0 +1,742 @@
+{
+ "summary": {
+  "definition": "verified = human-approved footage AND passed the in-browser seam test",
+  "totals": {
+   "total": 39,
+   "footage": 22,
+   "analysed": 22,
+   "approved": 0,
+   "engine_tested": 21,
+   "verified": 0
+  },
+  "percent": {
+   "footage": 56.4,
+   "analysed": 56.4,
+   "approved": 0.0,
+   "engine_tested": 53.8,
+   "verified": 0.0
+  },
+  "categories": {
+   "mission_transitions": {
+    "total": 3,
+    "footage": 3,
+    "analysed": 3,
+    "approved": 0,
+    "engine_tested": 2,
+    "verified": 0,
+    "percent": {
+     "footage": 100.0,
+     "analysed": 100.0,
+     "approved": 0.0,
+     "engine_tested": 66.7,
+     "verified": 0.0
+    }
+   },
+   "idle": {
+    "total": 6,
+    "footage": 1,
+    "analysed": 1,
+    "approved": 0,
+    "engine_tested": 1,
+    "verified": 0,
+    "percent": {
+     "footage": 16.7,
+     "analysed": 16.7,
+     "approved": 0.0,
+     "engine_tested": 16.7,
+     "verified": 0.0
+    }
+   },
+   "camera_directions": {
+    "total": 7,
+    "footage": 5,
+    "analysed": 5,
+    "approved": 0,
+    "engine_tested": 5,
+    "verified": 0,
+    "percent": {
+     "footage": 71.4,
+     "analysed": 71.4,
+     "approved": 0.0,
+     "engine_tested": 71.4,
+     "verified": 0.0
+    }
+   },
+   "camera_diagonals": {
+    "total": 5,
+    "footage": 2,
+    "analysed": 2,
+    "approved": 0,
+    "engine_tested": 2,
+    "verified": 0,
+    "percent": {
+     "footage": 40.0,
+     "analysed": 40.0,
+     "approved": 0.0,
+     "engine_tested": 40.0,
+     "verified": 0.0
+    }
+   },
+   "character_movement": {
+    "total": 8,
+    "footage": 4,
+    "analysed": 4,
+    "approved": 0,
+    "engine_tested": 4,
+    "verified": 0,
+    "percent": {
+     "footage": 50.0,
+     "analysed": 50.0,
+     "approved": 0.0,
+     "engine_tested": 50.0,
+     "verified": 0.0
+    }
+   },
+   "character_turning": {
+    "total": 3,
+    "footage": 2,
+    "analysed": 2,
+    "approved": 0,
+    "engine_tested": 2,
+    "verified": 0,
+    "percent": {
+     "footage": 66.7,
+     "analysed": 66.7,
+     "approved": 0.0,
+     "engine_tested": 66.7,
+     "verified": 0.0
+    }
+   },
+   "character_camera_combos": {
+    "total": 4,
+    "footage": 2,
+    "analysed": 2,
+    "approved": 0,
+    "engine_tested": 2,
+    "verified": 0,
+    "percent": {
+     "footage": 50.0,
+     "analysed": 50.0,
+     "approved": 0.0,
+     "engine_tested": 50.0,
+     "verified": 0.0
+    }
+   },
+   "interactions": {
+    "total": 3,
+    "footage": 3,
+    "analysed": 3,
+    "approved": 0,
+    "engine_tested": 3,
+    "verified": 0,
+    "percent": {
+     "footage": 100.0,
+     "analysed": 100.0,
+     "approved": 0.0,
+     "engine_tested": 100.0,
+     "verified": 0.0
+    }
+   }
+  },
+  "unsupported": [
+   "idle_window_control",
+   "idle_window_left",
+   "idle_window_right",
+   "idle_window_up",
+   "idle_cell",
+   "cam_window_down",
+   "cam_return_from_left",
+   "cam_diag_up_left",
+   "cam_diag_down_right",
+   "cam_diag_down_left",
+   "move_backward_cell",
+   "move_right_cell",
+   "move_window_forward",
+   "run_forward",
+   "turn_right_cell",
+   "combo_look_right_after_turn",
+   "combo_walk_cam_right"
+  ]
+ },
+ "requirements": [
+  {
+   "id": "intro_to_window",
+   "category": "mission_transitions",
+   "label": "Opening cinematic leads into Lucia at the window",
+   "edges": [
+    "intro_cinematic"
+   ],
+   "assets": [
+    "pb_426d3bbbeb",
+    "pb_fbfa0a6f29"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "window_mission_trigger",
+   "category": "mission_transitions",
+   "label": "Turning from the window triggers the mission",
+   "edges": [
+    "window_turn_mission_trigger"
+   ],
+   "assets": [
+    "pb_818913e893",
+    "pb_f474d2cd2f"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "yolanda_cutscene",
+   "category": "mission_transitions",
+   "label": "Yolanda conversation plays uninterrupted after pressing X (input locked)",
+   "edges": [
+    "yolanda_press_x"
+   ],
+   "assets": [
+    "pb_503a965b_0621500_0664500"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "idle_window_wide",
+   "category": "idle",
+   "label": "Idle at window (opening framing)",
+   "edges": [
+    "window_idle_static",
+    "window_idle_extension"
+   ],
+   "assets": [
+    "pb_4dc7e3a981",
+    "pb_68cd6df6aa",
+    "pb_6db324ea15",
+    "pb_c8ab169df2"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "idle_window_control",
+   "category": "idle",
+   "label": "Idle at window (control framing, centre)",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "idle_window_left",
+   "category": "idle",
+   "label": "Idle with camera held left",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "idle_window_right",
+   "category": "idle",
+   "label": "Idle with camera held right",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "idle_window_up",
+   "category": "idle",
+   "label": "Idle with camera held up",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "idle_cell",
+   "category": "idle",
+   "label": "Idle while stopped inside the cell",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "cam_window_right",
+   "category": "camera_directions",
+   "label": "Look right at window",
+   "edges": [
+    "window_look_right"
+   ],
+   "assets": [
+    "pb_1067194170",
+    "pb_68f78a8f62",
+    "pb_803b93c607",
+    "pb_e173d039cc"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "cam_window_left",
+   "category": "camera_directions",
+   "label": "Look left at window",
+   "edges": [
+    "window_center_to_left"
+   ],
+   "assets": [
+    "pb_1411485064",
+    "pb_465019f25b"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "cam_window_up",
+   "category": "camera_directions",
+   "label": "Look up at window",
+   "edges": [
+    "window_center_to_up"
+   ],
+   "assets": [
+    "pb_c76c06f8fd",
+    "pb_daa794d5fc"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "cam_window_down",
+   "category": "camera_directions",
+   "label": "Look down at window (from centre)",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "cam_return_from_right",
+   "category": "camera_directions",
+   "label": "Camera right \u2192 centre",
+   "edges": [
+    "window_right_to_center"
+   ],
+   "assets": [
+    "pb_bec63932c5",
+    "pb_cfa7eb9983"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "cam_return_from_left",
+   "category": "camera_directions",
+   "label": "Camera left \u2192 centre",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "cam_return_from_up",
+   "category": "camera_directions",
+   "label": "Camera up \u2192 centre",
+   "edges": [
+    "window_up_to_center"
+   ],
+   "assets": [
+    "pb_14507d0ecc",
+    "pb_b50a98f424"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "cam_diag_up_right",
+   "category": "camera_diagonals",
+   "label": "Look up-right at window",
+   "edges": [
+    "window_center_to_up_right"
+   ],
+   "assets": [
+    "pb_4331ad1768",
+    "pb_f055ae8c70"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "cam_diag_up_left",
+   "category": "camera_diagonals",
+   "label": "Look up-left at window",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "cam_diag_down_right",
+   "category": "camera_diagonals",
+   "label": "Look down-right at window",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "cam_diag_down_left",
+   "category": "camera_diagonals",
+   "label": "Look down-left at window (from centre)",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "cam_diag_return_up_right",
+   "category": "camera_diagonals",
+   "label": "Camera up-right \u2192 centre",
+   "edges": [
+    "window_up_right_to_center"
+   ],
+   "assets": [
+    "pb_884b3d6ea5"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "move_forward_cell",
+   "category": "character_movement",
+   "label": "Walk forward after mission trigger",
+   "edges": [
+    "turned_walk_forward"
+   ],
+   "assets": [
+    "pb_5ea62b63d1",
+    "pb_72c42a61f9"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "move_forward_lockers",
+   "category": "character_movement",
+   "label": "Walk forward again and stop (camera left)",
+   "edges": [
+    "lockers_walk_forward_stop"
+   ],
+   "assets": [
+    "pb_7928687d9d",
+    "pb_93cf52b554"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "move_backward_cell",
+   "category": "character_movement",
+   "label": "Walk backward inside the cell",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "move_left_cell",
+   "category": "character_movement",
+   "label": "Strafe/walk left inside the cell",
+   "edges": [
+    "table_walk_turn_left"
+   ],
+   "assets": [
+    "pb_c7782d93c5"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "move_right_cell",
+   "category": "character_movement",
+   "label": "Walk right inside the cell",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "move_forward_right_cell",
+   "category": "character_movement",
+   "label": "Walk forward-right inside the cell",
+   "edges": [
+    "turned_walk_forward",
+    "lockers_walk_forward_stop"
+   ],
+   "assets": [
+    "pb_5ea62b63d1",
+    "pb_72c42a61f9",
+    "pb_7928687d9d",
+    "pb_93cf52b554"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "move_window_forward",
+   "category": "character_movement",
+   "label": "Push forward at the window (step toward glass)",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "run_forward",
+   "category": "character_movement",
+   "label": "Run forward",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "turn_around_window",
+   "category": "character_turning",
+   "label": "Lucia turns around from the window",
+   "edges": [
+    "window_turn_mission_trigger"
+   ],
+   "assets": [
+    "pb_818913e893",
+    "pb_f474d2cd2f"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "turn_left_to_bunks",
+   "category": "character_turning",
+   "label": "Walk forward and turn left toward the bunks",
+   "edges": [
+    "table_walk_turn_left"
+   ],
+   "assets": [
+    "pb_c7782d93c5"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "turn_right_cell",
+   "category": "character_turning",
+   "label": "Turn right inside the cell",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "combo_cam_left_walk",
+   "category": "character_camera_combos",
+   "label": "Walk forward while camera is held left",
+   "edges": [
+    "lockers_walk_forward_stop"
+   ],
+   "assets": [
+    "pb_7928687d9d",
+    "pb_93cf52b554"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "combo_stop_cam_left",
+   "category": "character_camera_combos",
+   "label": "Stop, then camera centre \u2192 left",
+   "edges": [
+    "curtain_stop_cam_left"
+   ],
+   "assets": [
+    "pb_0a60817cfd",
+    "pb_a04cd136e3"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "combo_look_right_after_turn",
+   "category": "character_camera_combos",
+   "label": "Camera right after mission trigger",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "combo_walk_cam_right",
+   "category": "character_camera_combos",
+   "label": "Walk forward while camera held right",
+   "edges": [],
+   "assets": [],
+   "footage": false,
+   "analysed": false,
+   "approved": false,
+   "engine_tested": false,
+   "verified": false
+  },
+  {
+   "id": "interact_zoey",
+   "category": "interactions",
+   "label": "Press X to talk to Zoey",
+   "edges": [
+    "zoey_press_x"
+   ],
+   "assets": [
+    "pb_791f494859"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "interact_yolanda",
+   "category": "interactions",
+   "label": "Press X to talk to Yolanda",
+   "edges": [
+    "yolanda_press_x"
+   ],
+   "assets": [
+    "pb_503a965b_0621500_0664500"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  },
+  {
+   "id": "zoey_conversation",
+   "category": "interactions",
+   "label": "Complete Zoey conversation",
+   "edges": [
+    "zoey_conversation"
+   ],
+   "assets": [
+    "pb_503a965b_0610000_0618000"
+   ],
+   "footage": true,
+   "analysed": true,
+   "approved": false,
+   "engine_tested": true,
+   "verified": false
+  }
+ ]
+}

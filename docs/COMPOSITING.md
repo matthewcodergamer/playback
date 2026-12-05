@@ -48,8 +48,8 @@ Nothing is invented: every pixel is a recorded pixel, moved by at most the measu
 | Chrome GPU output vs the offline math, same frames (e2e test) | MAD 2.7, p99 6.3 |
 | Download | 3.0 MB world + 2.0 MB Lucia + matte |
 
-Loops: world 3.23 s, Lucia 2.53 s. These lengths don't share a short common period, so the combined picture
-repeats only every ~82 s.
+Loops: world 3.23 s, Lucia 2.53 s. These lengths (97 and 76 frames) share no common factor, so the combined picture
+repeats only every ~246 s.
 
 ## Honest limits
 

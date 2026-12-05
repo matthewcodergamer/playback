@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playback — Results</title>
+<link rel="stylesheet" href="css/tools.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  .hero { display: flex; gap: 1rem; align-items: baseline; flex-wrap: wrap; margin: .2rem 0 1rem; }
+  .hero h1 { margin: 0; font: 600 2rem 'Barlow Condensed'; letter-spacing: .06em; }
+  .kpi { background: var(--p); border: 1px solid var(--line); border-radius: 6px; padding: .6rem .8rem; }
+  .kpi b { display: block; font: 600 1.7rem 'Barlow Condensed'; } .kpi small { color: var(--dim); }
+  section.block { background: #15161f; border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; margin-bottom: 1.2rem; }
+  section.block > h2 { margin: 0 0 .3rem; font: 600 1.45rem 'Barlow Condensed'; letter-spacing: .05em; }
+  section.block > p.lead { color: var(--dim); margin: 0 0 .8rem; max-width: 70rem; }
+  figure { margin: 0; } figure img, figure video { width: 100%; display: block; border: 1px solid var(--line); background: #000; }
+  figcaption { color: var(--dim); font-size: .8rem; padding: .3rem 0 .2rem; }
+  .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .8rem; }
+  .live { position: relative; aspect-ratio: 16/9; background: #000; border: 1px solid var(--line); }
+  .live canvas.composite { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .live video.composite-src { position: absolute; width: 2px; height: 2px; opacity: 0; }
+  .live video.orig { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .live .tag { position: absolute; left: 8px; top: 6px; z-index: 5; background: rgba(0,0,0,.6); padding: .1rem .45rem; border-radius: 3px; font-size: .78rem; }
+  .missing { color: var(--warn); font-size: .8rem; }
+  .ver td:first-child { font: 600 1.05rem 'Barlow Condensed'; white-space: nowrap; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">PLAYBACK <span>results</span></div>
+  <nav class="tabs">
+    <a href="#library"><button>Library</button></a>
+    <a href="#composite"><button>Living-world idle</button></a>
+    <a href="#playtest"><button>Playtest</button></a>
+    <a href="#coverage"><button>Coverage</button></a>
+    <a href="#shots"><button>Screenshots</button></a>
+  </nav>
+  <a class="play" href="index.html">Play</a>
+  <a class="play" href="browser.html" style="margin-left:0;background:var(--p2);color:var(--ink)">Asset browser</a>
+</header>
+<main id="main"><p>Loading results…</p></main>
+<script type="module" src="js/tools/results.js"></script>
+</body>
+</html>

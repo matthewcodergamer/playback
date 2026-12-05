@@ -117,7 +117,7 @@ async function boot() {
     background: async () => { const v = firstIdleVariant(); return v ? loader.get(v) : ''; }, poster: bgStill,
     items: [['continue', 'Continue', 'Resume at your last position'], ['start', 'Start Prologue', 'Opening cinematic, then Lucia at the window'],
             ['window', 'Skip to Gameplay', 'Begin at the prison window'], ['downloads', 'Downloads', 'Offline scenes & storage'],
-            ['settings', 'Settings'], ['layout', 'Controller Layout'], ['browser', 'Asset Browser', 'Footage, analysis & coverage']],
+            ['settings', 'Settings'], ['layout', 'Controller Layout'], ['browser', 'Asset Browser', 'Footage, analysis & coverage'], ['results', 'Results', 'Library v5, living-world idle, playtest & tests']],
     onSelect: id => {
       if (id === 'start') startScene(scene.start);
       else if (id === 'window') startScene(scene.hub || 'window', scene.hub_cam);
@@ -126,6 +126,7 @@ async function boot() {
       else if (id === 'downloads') { main.hide(); downloads.show(); }
       else if (id === 'layout') { main.hide(); chooser.show(); }
       else if (id === 'browser') window.open('browser.html', '_blank');
+      else if (id === 'results') window.open('results.html', '_blank');
     } });
   const cov = manifest.coverage_summary;
   main.setInfo(`<div class="mi-k">Library v${manifest.library_version}</div><div>${Object.values(manifest.assets).filter(a => a.kind === 'clip').length} clips · ${Object.values(manifest.assets).filter(a => a.kind === 'recording').length} full recording</div>` +

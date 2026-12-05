@@ -22,6 +22,8 @@ class InputManager {
   constructor() {
     this.keys = new Set(); this.tapped = new Set();   // tapped: pressed since last poll (sub-frame taps still count)
     this.touch = { ls: { x: 0, y: 0 }, rs: { x: 0, y: 0 }, buttons: new Set() };
+    this.touchTapped = new Set();   // touch presses since last poll: a tap shorter than one frame still registers
+    this.rest = {};                 // per-gamepad resting axis values (calibrated on first sight)
     this.prevButtons = new Set();
     this.state = { ls: { x: 0, y: 0, m: 0 }, rs: { x: 0, y: 0, m: 0 }, buttons: new Set() };
     this.enabled = { gameplay: false, menu: true };
@@ -32,7 +34,7 @@ class InputManager {
     addEventListener('keyup', e => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
     addEventListener('gamepadconnected', e => { this.pads[e.gamepad.index] = e.gamepad.id; bus.emit('pad', { connected: true, id: e.gamepad.id }); });
-    addEventListener('gamepaddisconnected', e => { delete this.pads[e.gamepad.index]; bus.emit('pad', { connected: false, id: e.gamepad.id }); });
+    addEventListener('gamepaddisconnected', e => { delete this.pads[e.gamepad.index]; delete this.rest[e.gamepad.index]; bus.emit('pad', { connected: false, id: e.gamepad.id }); });
     const loop = () => { this.poll(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
@@ -69,11 +71,15 @@ class InputManager {
     void L;
     return { ls, rs, b };
   }
+  touchTap(b) { this.touchTapped.add(b); }
   readPads() {
     const out = { ls: { x: 0, y: 0 }, rs: { x: 0, y: 0 }, b: new Set(), active: false };
     for (const gp of navigator.getGamepads?.() || []) {
-      if (!gp || gp.mapping !== 'standard' && gp.axes.length < 4) continue;
-      const ax = gp.axes;
+      // Only standard-mapped pads: non-standard devices (some phones expose sensors/remotes as gamepads)
+      // can report triggers on axes 2/3 resting at -1, which used to hold the camera stick permanently.
+      if (!gp || gp.mapping !== 'standard') continue;
+      const r = this.rest[gp.index] ||= gp.axes.map(v => (Math.abs(v) > 0.5 ? v : 0));
+      const ax = gp.axes.map((v, i) => v - (r[i] || 0));
       const any = gp.buttons.some(b => b.pressed) || ax.some(a => Math.abs(a) > 0.35);
       if (any) {
         out.active = true;
@@ -88,13 +94,15 @@ class InputManager {
   poll() {
     const kb = this.readKeyboard(), gp = this.readPads(), t = this.touch;
     const clamp = v => Math.max(-1, Math.min(1, v));
-    const lsRaw = { x: clamp(kb.ls.x + gp.ls.x + t.ls.x), y: clamp(kb.ls.y + gp.ls.y + t.ls.y) };
+    const pre = new Set([...gp.b, ...t.buttons]); const dpx = this.enabled.gameplay ? (pre.has(BTN.RIGHT) ? 1 : 0) - (pre.has(BTN.LEFT) ? 1 : 0) : 0;
+    const dpy = this.enabled.gameplay ? (pre.has(BTN.DOWN) ? 1 : 0) - (pre.has(BTN.UP) ? 1 : 0) : 0;   // D-pad doubles as digital movement in gameplay
+    const lsRaw = { x: clamp(kb.ls.x + gp.ls.x + t.ls.x + dpx), y: clamp(kb.ls.y + gp.ls.y + t.ls.y + dpy) };
     const rsRaw = { x: clamp(kb.rs.x + gp.rs.x + t.rs.x), y: clamp(kb.rs.y + gp.rs.y + t.rs.y) };
     const ls = radial(lsRaw.x, lsRaw.y, settings.get('deadzoneL'));
     const rsr = radial(rsRaw.x, rsRaw.y, settings.get('deadzoneR'));
     const sens = settings.get('sensitivityR');
     const rs = { x: clamp(rsr.x * sens), y: clamp(rsr.y * sens * (settings.get('invertY') ? -1 : 1)), m: Math.min(1, rsr.m * sens) };
-    const buttons = new Set([...kb.b, ...gp.b, ...t.buttons]);
+    const buttons = new Set([...kb.b, ...gp.b, ...t.buttons, ...this.touchTapped]); this.touchTapped.clear();
     this.kbOnly = new Set([...kb.b].filter(b => !gp.b.has(b) && !t.buttons.has(b)));
     this.state = { ls, rs, buttons, raw: { ls: lsRaw, rs: rsRaw } };
     const now = performance.now();
@@ -125,6 +133,7 @@ class InputManager {
     else if (b === this.binding('SECONDARY')) this.semantic('SECONDARY');
     else if (b === this.binding('RESET_CAM')) this.semantic('CAM_RETURN_TO_CENTER');
     else if (b === this.binding('CANCEL')) this.semantic('CANCEL');
+    else if (![BTN.UP, BTN.DOWN, BTN.LEFT, BTN.RIGHT, this.binding('PAUSE'), this.binding('DIAG')].includes(b)) this.semantic('BUTTON_' + b);
   }
   semantic(action, detail = {}) {
     if (!this.enabled.gameplay) return;

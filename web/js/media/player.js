@@ -40,9 +40,22 @@ export class VideoStage {
     });
     return s.ready;
   }
+  // Called after the audio context is unlocked by a user gesture. Video elements stay muted until then.
+  attachAudio(ctx, dest) {
+    if (this.audio || !ctx) return;
+    this.audio = { ctx };
+    for (const s of this.slots) {
+      try { const src = ctx.createMediaElementSource(s.v); s.gain = ctx.createGain(); s.gain.gain.value = 0; src.connect(s.gain); s.gain.connect(dest); s.v.muted = false; }
+      catch { s.gain = null; }
+    }
+  }
+  ramp(s, to, ms = 12) {
+    if (!s?.gain || !this.audio) return; const t = this.audio.ctx.currentTime;
+    s.gain.gain.cancelScheduledValues(t); s.gain.gain.setValueAtTime(s.gain.gain.value, t); s.gain.gain.linearRampToValueAtTime(to, t + ms / 1000);
+  }
   isPrepared(key) { return this.slots.some(x => x.key === key); }
   // Show a prepared clip. method: 'cut' | 'short_crossfade' ...; resolves on first presented frame.
-  async show(key, { method = 'cut', crossfadeMs = 160, loop = false, startAt = 0 } = {}) {
+  async show(key, { method = 'cut', crossfadeMs = 160, loop = false, startAt = 0, audio = false } = {}) {
     const s = this.slots.find(x => x.key === key); if (!s) throw new Error('not prepared ' + key);
     await s.ready;
     const prev = this.cur; const v = s.v; s.locked = true;
@@ -56,6 +69,7 @@ export class VideoStage {
     const fade = method === 'short_crossfade' && prev ? crossfadeMs : 0;
     v.style.transition = fade ? `opacity ${fade}ms linear` : 'none';
     v.style.zIndex = 2; v.style.opacity = 1;
+    this.ramp(s, audio ? 1 : 0); if (prev && prev !== s) this.ramp(prev, 0);   // micro-ramps only: no audible fade
     if (prev && prev !== s) {
       prev.v.style.zIndex = 1;
       setTimeout(() => { prev.v.style.transition = 'none'; prev.v.style.opacity = 0; prev.v.pause(); prev.locked = false; }, fade + 34);
@@ -79,6 +93,7 @@ export class VideoStage {
   }
   quality() { const q = this.cur?.v.getVideoPlaybackQuality?.(); return q ? { dropped: q.droppedVideoFrames, total: q.totalVideoFrames } : null; }
   pause() { if (!this.cur) return; this.pausedAt = this.cur.v.currentTime; this.cur.v.pause(); }
+  hasAudioOut() { return !!(this.cur?.gain && this.cur.gain.gain.value > 0); }
   resume() { if (!this.cur) return; const v = this.cur.v; if (Math.abs(v.currentTime - this.pausedAt) > 0.02) v.currentTime = this.pausedAt; if (!v.ended) v.play().catch(() => {}); }
   hold() { this.cur?.v.pause(); }      // freeze on the current (last) frame: safest fallback
   time() { return this.cur?.v.currentTime || 0; }

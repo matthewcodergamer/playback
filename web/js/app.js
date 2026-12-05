@@ -126,7 +126,7 @@ async function boot() {
   const cov = manifest.coverage_summary;
   main.setInfo(`<div class="mi-k">Library v${manifest.library_version}</div><div>${Object.values(manifest.assets).filter(a => a.kind === 'clip').length} clips · ${Object.values(manifest.assets).filter(a => a.kind === 'recording').length} full recording</div>` +
     (cov ? `<div>Coverage: footage ${cov.percent.footage}% · verified ${cov.percent.verified}%</div>` : '') +
-    (!mixer.hasFootageAudio(manifest) ? '<div class="warn">Footage has no audio tracks</div>' : ''));
+    `<div>${Object.values(manifest.assets).filter(a => a.actual?.audio && a.kind !== 'recording').length} clips with recorded audio</div>`);
   main.root.querySelector('[data-id="continue"]').hidden = !hasSave();
 
   const pause = new PauseMenu(ui, {
@@ -183,7 +183,9 @@ async function boot() {
   bus.on('button', ({ kind, button }) => {   // skip a skippable cutscene with confirm / tap
     if (kind === 'press' && app.mode === 'game' && button === BTN.SOUTH && engine.currentEdge?.skippable) { if (engine.skipCutscene()) hud.skipHint(false); }
   });
-  $('#stage').addEventListener('click', () => { if (app.mode === 'game' && engine.currentEdge?.skippable && engine.skipCutscene()) hud.skipHint(false); });
+  // Skipping requires the explicit Skip control (or confirm button): a touch that misses a controller button
+  // used to land on the stage and skip the cinematic by accident.
+  hud.onSkip = () => { if (app.mode === 'game' && engine.currentEdge?.skippable && engine.skipCutscene()) hud.skipHint(false); };
   // Portrait on phones: pause gameplay and show the rotate guidance.
   const mq = matchMedia('(orientation: portrait) and (pointer: coarse)');
   const orient = () => { $('#rotate').hidden = !mq.matches; if (mq.matches && app.mode === 'game') pauseGame(); };
@@ -194,7 +196,7 @@ async function boot() {
   setInterval(() => { hud.renderDiag(engine, stage, loader, quality); const q = stage.quality(); if (q && q.total > 120) quality.report(q.dropped / q.total); }, 250);
 
   const gate = new StartGate(ui, { background: bgStill, onStart: () => {
-    mixer.unlock(); sfx('open'); gate.hide();
+    const ctx = mixer.unlock(); stage.attachAudio(ctx, mixer.gains.footage); sfx('open'); gate.hide();
     if (matchMedia('(pointer: coarse)').matches) fullscreen();
     if (!settings.get('calibrated')) calib.show(); else main.show();
   } });

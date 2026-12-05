@@ -123,3 +123,28 @@ def still(src, dst, t, width=480):
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([FFMPEG, "-nostdin", "-v", "error", "-y", *decoder_args(info), "-i", str(src),
                     "-vf", f"select='gte(t,{t:.3f})',scale={width}:-2", "-frames:v", "1", "-q:v", "4", str(dst)], check=True)
+
+
+def transcode_av(vsrc, vinfo, vss, vto, dst, asrc=None, ass=None, aspeed=1.0, height=1080, crf=20, preset="medium", gop_seconds=0.5):
+    """Cut [vss, vto) from a video part and, optionally, the matching audio from another part of the same
+    timeline (e.g. 60 fps silent MP4 + 30 fps MKV with sound). aspeed corrects clock drift between parts."""
+    dst = Path(dst); dst.parent.mkdir(parents=True, exist_ok=True)
+    fps = vinfo["video"]["fps"] or 30; g = max(1, round(fps * gop_seconds)); dur = vto - vss
+    level = "5.1" if height > 1080 else "4.2"
+    cmd = [FFMPEG, "-nostdin", "-v", "error", "-y", *decoder_args(vinfo), "-ss", f"{vss:.4f}", "-t", f"{dur:.4f}", "-i", str(vsrc)]
+    if asrc is not None:
+        cmd += ["-ss", f"{max(0.0, ass):.4f}", "-t", f"{dur * aspeed + 0.2:.4f}", "-i", str(asrc)]
+    vf = [f"scale=-2:{height}:flags=lanczos"] if height != vinfo["video"]["height"] else []
+    vf.append("format=yuv420p")
+    cmd += ["-map", "0:v:0", "-vf", ",".join(vf), "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-profile:v", "high", "-level", level,
+            "-g", str(g), "-keyint_min", str(g), "-sc_threshold", "0", "-movflags", "+faststart", "-map_metadata", "-1"]
+    if asrc is not None:
+        af = [f"atempo={1 / aspeed:.6f}"] if abs(aspeed - 1) > 1e-5 else []
+        af += [f"atrim=0:{dur:.4f}", "afade=t=in:d=0.004", f"afade=t=out:st={max(0, dur - 0.004):.4f}:d=0.004"]
+        cmd += ["-map", "1:a:0", "-af", ",".join(af), "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2"]
+    else:
+        cmd += ["-an"]
+    subprocess.run(cmd + [str(dst)], check=True)
+    return {"op": "transcode_av", "codec": "h264", "crf": crf, "gop_frames": g, "video_part_trim": [round(vss, 4), round(vto, 4)],
+            "audio": None if asrc is None else {"part_start": round(ass, 4), "clock_ratio": round(aspeed, 6), "edge_fade_ms": 4},
+            "fps_changed": False, "speed_changed": False, "cropped": False}

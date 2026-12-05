@@ -1,11 +1,11 @@
-// Audio layers with independent gain. The current footage library contains NO audio streams (verified
-// by ffprobe at ingest), so footage layers stay silent until audio assets are ingested; the UI layer is
-// synthesised locally. Ambience, when present, runs on its own element so clip switches never restart it.
+// Audio layers with independent gain. 'footage' carries the recorded game audio that travels inside clips
+// (one mixed track per source: dialogue, ambience and effects cannot be separated without stems). The other
+// layers are for separately ingested audio assets; the UI layer is synthesised locally.
 import { settings } from '../core/settings.js';
 import { bus } from '../core/bus.js';
 
-export const LAYERS = ['dialogue', 'movement', 'ambience', 'music', 'interactions', 'ui'];
-const VOL = { dialogue: 'dialogueVolume', movement: 'effectsVolume', ambience: 'ambienceVolume', music: 'musicVolume', interactions: 'effectsVolume', ui: 'uiVolume' };
+export const LAYERS = ['footage', 'dialogue', 'movement', 'ambience', 'music', 'interactions', 'ui'];
+const VOL = { footage: 'footageVolume', dialogue: 'dialogueVolume', movement: 'effectsVolume', ambience: 'ambienceVolume', music: 'musicVolume', interactions: 'effectsVolume', ui: 'uiVolume' };
 
 class Mixer {
   constructor() { this.ctx = null; this.gains = {}; this.persistent = {}; }

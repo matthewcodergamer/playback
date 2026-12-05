@@ -8,8 +8,8 @@ STATUSES = {"approved", "rejected", "unusable", "needs_fix", "auto_pending_revie
 
 def load():
     if config.REVIEWS.exists():
-        return json.loads(config.REVIEWS.read_text())
-    return {"assets": {}, "transitions": {}, "history": []}
+        r = json.loads(config.REVIEWS.read_text()); r.setdefault("candidates", {}); return r
+    return {"assets": {}, "transitions": {}, "candidates": {}, "history": []}
 
 
 def save(r):
@@ -20,7 +20,7 @@ def save(r):
 def import_file(path):
     inc = json.loads(open(path).read())
     r = load()
-    for kind in ("assets", "transitions"):
+    for kind in ("assets", "transitions", "candidates"):
         for k, v in inc.get(kind, {}).items():
             if v.get("status") not in STATUSES: continue
             old = r[kind].get(k)
@@ -28,7 +28,20 @@ def import_file(path):
                 r[kind][k] = v
                 r["history"].append({"kind": kind, "key": k, "decision": v, "imported": time.time()})
     save(r); apply(r)
-    print("imported", sum(len(inc.get(k, {})) for k in ("assets", "transitions")), "decisions")
+    print("imported", sum(len(inc.get(k, {})) for k in ("assets", "transitions", "candidates")), "decisions")
+
+
+def promote():
+    """Cut every approved discovered candidate into a playable segment asset (timeline-aware, audio verified)."""
+    from .segment import extract, extract_timeline
+    con = db.connect(); r = load(); made = []
+    for cid, v in r["candidates"].items():
+        if v.get("status") != "approved" or v.get("promoted"): continue
+        rec, rng = cid.split("@"); t0, t1 = map(float, rng.split("-"))
+        tl = con.execute("SELECT 1 FROM analysis WHERE asset_id=? AND kind='timeline'", (rec,)).fetchone()
+        aid = extract_timeline(rec, t0, t1, label=v.get("label") or v.get("action", "")) if tl else extract(rec, t0, t1, label=v.get("action", ""))[0]
+        v["promoted"] = aid; made.append(aid)
+    save(r); print("promoted", made); return made
 
 
 def apply(r=None):

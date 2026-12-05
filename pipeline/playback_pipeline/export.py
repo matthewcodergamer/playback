@@ -2,7 +2,7 @@
 import json, shutil, time
 from . import config, db, coverage, reviews
 
-TOP_TRANSITIONS = 14
+TOP_TRANSITIONS = 40
 
 
 def equivalence_groups(con, assets):
@@ -50,7 +50,8 @@ def build(con):
             "source_sha256": a["source_sha"], "source_path": a["stored_path"], "source_bytes": a["src_bytes"],
             "src_start": a["src_start"], "src_end": a["src_end"], "parent": a["parent_asset"],
             "actual": json.loads(a["actual"]), "claimed": json.loads(a["claimed"]), "discrepancies": json.loads(a["discrepancies"]),
-            "review": rv["assets"].get(aid, {}).get("status", a["review_status"]), "library_version": a["library_version"],
+            "review": rv["assets"].get(aid, {}).get("status", a["review_status"]),
+            "candidate_reviews": {k: v for k, v in rv.get("candidates", {}).items() if k.startswith(aid + "@")} or None, "library_version": a["library_version"],
             "variants": vs, "stills": x.get("stills"), "sheet": (x.get("contact_sheet") or {}).get("path"),
             "auto": x.get("auto_labels"), "camera": {k: cam.get(k) for k in ("label", "total_yaw", "total_pitch", "total_zoom", "phases", "confidence", "start_velocity", "end_velocity")} if cam else None,
             "player": (x.get("character") or {}).get("player"), "people": [
@@ -58,6 +59,8 @@ def build(con):
             "scenes": x.get("scenes"), "overlay": (x.get("overlay") or {}).get("regions"),
             "loop_ssim": (x.get("boundary") or {}).get("loop_ssim"), "alignment": x.get("alignment"),
             "segments": x.get("segments"), "history": json.loads(a["history"] or "[]"),
+            "timeline": x.get("timeline"), "overlap": x.get("overlap"),
+            "discovered": ({"candidates": x["discovered"]["candidates"], "windows": x["discovered"]["windows"], "fps": x["discovered"]["fps"]} if x.get("discovered") else None),
         }
     trans = {}
     for r in con.execute("SELECT * FROM transitions WHERE klass!='incompatible' ORDER BY score DESC"):

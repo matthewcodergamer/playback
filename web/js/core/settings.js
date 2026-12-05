@@ -10,7 +10,7 @@ export const DEFAULTS = {
   frameInterpolation: 'off',    // off | experimental (see PERFORMANCE.md)
   brightness: 15,               // 0..30, 15 = neutral
   transitionStyle: 'measured',  // measured (use analysed method) | cuts (never blend)
-  masterVolume: 0.8, uiVolume: 0.7, dialogueVolume: 1, ambienceVolume: 0.8, musicVolume: 0.7, effectsVolume: 0.9,
+  masterVolume: 0.8, footageVolume: 1, uiVolume: 0.7, dialogueVolume: 1, ambienceVolume: 0.8, musicVolume: 0.7, effectsVolume: 0.9,
   muteAll: false,
   textScale: 1, highContrast: false, reduceMotion: false, holdToConfirm: false,
   downloadMode: 'stream',       // stream | scene | full

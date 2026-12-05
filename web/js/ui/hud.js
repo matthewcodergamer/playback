@@ -15,11 +15,12 @@ export function semGlyph(sem) {
 export class Hud {
   constructor(root) {
     this.root = root;
-    root.innerHTML = `<div class="hud-prompt" hidden></div><div class="hud-toasts"></div><div class="hud-skip" hidden></div>
+    root.innerHTML = `<div class="hud-prompt" hidden></div><div class="hud-toasts"></div><button class="hud-skip" hidden></button><div class="hud-hint" hidden></div>
       <div class="hud-buffer" hidden><i></i>Buffering</div><pre class="hud-diag" hidden></pre>`;
     this.p = root.querySelector('.hud-prompt'); this.t = root.querySelector('.hud-toasts');
     this.diag = root.querySelector('.hud-diag'); this.skip = root.querySelector('.hud-skip'); this.buf = root.querySelector('.hud-buffer');
-    this.cur = null;
+    this.cur = null; this.onSkip = null;
+    this.skip.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); this.onSkip?.(); });
     bus.on('device', () => this.prompt(this.cur, true));
     bus.on('settings', ({ key }) => { if (key === 'controllerLayout') this.prompt(this.cur, true); if (key === 'showDiagnostics') this.diag.hidden = !settings.get('showDiagnostics'); });
     bus.on('ui-diag', () => settings.set('showDiagnostics', !settings.get('showDiagnostics')));
@@ -32,6 +33,7 @@ export class Hud {
     if (!p) { this.p.hidden = true; return; }
     this.p.innerHTML = `<span>${p.text}</span>${semGlyph(p.sem)}`; this.p.hidden = false;
   }
+  hint(text) { const el = this.root.querySelector('.hud-hint'); el.hidden = !text; if (text) el.textContent = text; }
   skipHint(on) { this.skip.hidden = !on; if (on) this.skip.innerHTML = `<span>Skip</span>${semGlyph('SKIP')}`; }
   toast(msg, kind = 'info') {
     const el = document.createElement('div'); el.className = `toast ${kind}`; el.textContent = msg; this.t.appendChild(el);

@@ -29,6 +29,8 @@ jobs:
           file incoming/upload
           if [ -n "$SHA" ]; then echo "$SHA  incoming/upload" | sha256sum -c -; fi
           case "$(file -b --mime-type incoming/upload)" in application/zip) mv incoming/upload incoming/upload.zip;; video/*) mv incoming/upload incoming/upload.mp4;; *) echo "unsupported type"; exit 1;; esac
+      - name: Reassemble large originals (stored as 90 MB parts)
+        run: python scripts/originals.py restore
       - name: Rebuild registry DB and run the pipeline
         run: |
           cd pipeline
@@ -39,6 +41,7 @@ jobs:
       - name: Commit new library version
         run: |
           git config user.name "playback-bot"; git config user.email "playback-bot@users.noreply.github.com"
-          git add assets/originals library web/media web/thumbs web/data assets/analysis
+          python scripts/originals.py split
+          git add assets/originals library web/media web/thumbs web/data assets/analysis config
           git commit -m "Ingest: ${{ inputs.note || 'new footage' }}" || echo "nothing new"
           git push

@@ -1,0 +1,999 @@
+{
+ "extends": "prologue_prison",
+ "generated": true,
+ "generated_at": 1796450490,
+ "review": "auto_pending_review",
+ "method": "freelook.py: camera-motion runs + pose clustering (corr >= 0.93)",
+ "poses": [
+  "center",
+  "center_wide",
+  "fl10",
+  "fl11",
+  "fl12",
+  "fl13",
+  "fl14",
+  "fl15",
+  "fl16",
+  "fl17",
+  "fl18",
+  "fl3",
+  "fl4",
+  "fl5",
+  "fl6",
+  "fl7",
+  "fl8",
+  "fl9",
+  "left",
+  "right",
+  "up",
+  "up_right"
+ ],
+ "conditional_joins": [
+  {
+   "pose": "fl1",
+   "joined_to": "center_wide",
+   "corr": 0.979
+  },
+  {
+   "pose": "fl19",
+   "joined_to": "up",
+   "corr": 0.877
+  },
+  {
+   "pose": "fl2",
+   "joined_to": "fl17",
+   "corr": 0.92
+  },
+  {
+   "pose": "fl20",
+   "joined_to": "fl15",
+   "corr": 0.899
+  },
+  {
+   "pose": "fl21",
+   "joined_to": "fl11",
+   "corr": 0.871
+  }
+ ],
+ "edges": [
+  {
+   "id": "fl_75524336_0006983_0007983",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_75524336_0006983_0007983"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_755243360d",
+    "t0": 6.9833,
+    "t1": 7.9833
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_75524336_0007983_0008983",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_75524336_0007983_0008983"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_755243360d",
+    "t0": 7.9833,
+    "t1": 8.9833
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_75524336_0008983_0009983",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_75524336_0008983_0009983"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_755243360d",
+    "t0": 8.9833,
+    "t1": 9.9833
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_75524336_0009983_0010983",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_75524336_0009983_0010983"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_755243360d",
+    "t0": 9.9833,
+    "t1": 10.9833
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_75524336_0010983_0011983",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_75524336_0010983_0011983"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_755243360d",
+    "t0": 10.9833,
+    "t1": 11.9833
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_75524336_0011983_0012983",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "fl3",
+   "assets": [
+    "pb_75524336_0011983_0012983"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_755243360d",
+    "t0": 11.9833,
+    "t1": 12.9833
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_75524336_0012983_0014183",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_DOWN_RIGHT",
+   "cam_from": "fl3",
+   "cam_to": "fl4",
+   "assets": [
+    "pb_75524336_0012983_0014183"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_755243360d",
+    "t0": 12.9833,
+    "t1": 14.1833
+   },
+   "accepts": [
+    "CAM_LOOK_RIGHT"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "fl_75524336_0014183_0015383",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_DOWN_RIGHT",
+   "cam_from": "fl4",
+   "cam_to": "fl5",
+   "assets": [
+    "pb_75524336_0014183_0015383"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_755243360d",
+    "t0": 14.1833,
+    "t1": 15.3833
+   },
+   "accepts": [
+    "CAM_LOOK_RIGHT"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "fl_75524336_0015383_0016183",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_LEFT",
+   "cam_from": "fl5",
+   "cam_to": "center",
+   "assets": [
+    "pb_75524336_0015383_0016183"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_755243360d",
+    "t0": 15.3833,
+    "t1": 16.1833
+   },
+   "interruptible": false
+  },
+  {
+   "id": "fl_75524336_0016183_0017383",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_UP",
+   "cam_from": "center",
+   "cam_to": "fl17",
+   "assets": [
+    "pb_75524336_0016183_0017383"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_755243360d",
+    "t0": 16.1833,
+    "t1": 17.3833
+   },
+   "interruptible": false
+  },
+  {
+   "id": "fl_75524336_0017383_0017783",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "fl17",
+   "cam_to": "fl17",
+   "assets": [
+    "pb_75524336_0017383_0017783"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_755243360d",
+    "t0": 17.3833,
+    "t1": 17.7833
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_3b5f166c_0000000_0001133",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_3b5f166c_0000000_0001133"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_3b5f166c75",
+    "t0": 0.0,
+    "t1": 1.1333
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_3b5f166c_0001133_0002266",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_3b5f166c_0001133_0002266"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_3b5f166c75",
+    "t0": 1.1333,
+    "t1": 2.2667
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_3b5f166c_0002266_0003400",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_3b5f166c_0002266_0003400"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_3b5f166c75",
+    "t0": 2.2667,
+    "t1": 3.4
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_3b5f166c_0003400_0004533",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_3b5f166c_0003400_0004533"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_3b5f166c75",
+    "t0": 3.4,
+    "t1": 4.5333
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_3b5f166c_0004533_0005666",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_3b5f166c_0004533_0005666"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_3b5f166c75",
+    "t0": 4.5333,
+    "t1": 5.6667
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_3b5f166c_0005666_0006800",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "fl6",
+   "assets": [
+    "pb_3b5f166c_0005666_0006800"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_3b5f166c75",
+    "t0": 5.6667,
+    "t1": 6.8
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_3b5f166c_0006800_0007200",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_RIGHT",
+   "cam_from": "fl6",
+   "cam_to": "up",
+   "assets": [
+    "pb_3b5f166c_0006800_0007200"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_3b5f166c75",
+    "t0": 6.8,
+    "t1": 7.2
+   },
+   "interruptible": false
+  },
+  {
+   "id": "fl_d4895557_0004016_0004416",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_UP_LEFT",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_d4895557_0004016_0004416"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_d489555736",
+    "t0": 4.0167,
+    "t1": 4.4167
+   },
+   "accepts": [
+    "CAM_LOOK_UP"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "fl_d4895557_0004416_0005483",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_d4895557_0004416_0005483"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_d489555736",
+    "t0": 4.4167,
+    "t1": 5.4833
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_d4895557_0005483_0006550",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_d4895557_0005483_0006550"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_d489555736",
+    "t0": 5.4833,
+    "t1": 6.55
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_d4895557_0006550_0007616",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_d4895557_0006550_0007616"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_d489555736",
+    "t0": 6.55,
+    "t1": 7.6167
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_d4895557_0007616_0008716",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_DOWN_RIGHT",
+   "cam_from": "center_wide",
+   "cam_to": "fl7",
+   "assets": [
+    "pb_d4895557_0007616_0008716"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_d489555736",
+    "t0": 7.6167,
+    "t1": 8.7167
+   },
+   "accepts": [
+    "CAM_LOOK_RIGHT"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "fl_d4895557_0008716_0009816",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_DOWN_RIGHT",
+   "cam_from": "fl7",
+   "cam_to": "right",
+   "assets": [
+    "pb_d4895557_0008716_0009816"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_d489555736",
+    "t0": 8.7167,
+    "t1": 9.8167
+   },
+   "accepts": [
+    "CAM_LOOK_RIGHT"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "fl_d4895557_0009816_0010916",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_DOWN_RIGHT",
+   "cam_from": "right",
+   "cam_to": "fl8",
+   "assets": [
+    "pb_d4895557_0009816_0010916"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_d489555736",
+    "t0": 9.8167,
+    "t1": 10.9167
+   },
+   "accepts": [
+    "CAM_LOOK_RIGHT"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "fl_d4895557_0010916_0012016",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_DOWN_RIGHT",
+   "cam_from": "fl8",
+   "cam_to": "fl9",
+   "assets": [
+    "pb_d4895557_0010916_0012016"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_d489555736",
+    "t0": 10.9167,
+    "t1": 12.0167
+   },
+   "accepts": [
+    "CAM_LOOK_RIGHT"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "fl_d4895557_0012016_0012400",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_RIGHT",
+   "cam_from": "fl9",
+   "cam_to": "fl15",
+   "assets": [
+    "pb_d4895557_0012016_0012400"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_d489555736",
+    "t0": 12.0167,
+    "t1": 12.4
+   },
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0000666_0001866",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_ea42f7e8_0000666_0001866"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 0.6667,
+    "t1": 1.8667
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_ea42f7e8_0001866_0003066",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_ea42f7e8_0001866_0003066"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 1.8667,
+    "t1": 3.0667
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_ea42f7e8_0003066_0004266",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_ea42f7e8_0003066_0004266"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 3.0667,
+    "t1": 4.2667
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_ea42f7e8_0004266_0005466",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_ea42f7e8_0004266_0005466"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 4.2667,
+    "t1": 5.4667
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_ea42f7e8_0005466_0006666",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "center_wide",
+   "cam_to": "center_wide",
+   "assets": [
+    "pb_ea42f7e8_0005466_0006666"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 5.4667,
+    "t1": 6.6667
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_ea42f7e8_0006666_0007466",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_RIGHT",
+   "cam_from": "center_wide",
+   "cam_to": "fl10",
+   "assets": [
+    "pb_ea42f7e8_0006666_0007466"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 6.6667,
+    "t1": 7.4667
+   },
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0007466_0008266",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_RIGHT",
+   "cam_from": "fl10",
+   "cam_to": "fl11",
+   "assets": [
+    "pb_ea42f7e8_0007466_0008266"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 7.4667,
+    "t1": 8.2667
+   },
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0008266_0009266",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_DOWN_RIGHT",
+   "cam_from": "fl11",
+   "cam_to": "fl12",
+   "assets": [
+    "pb_ea42f7e8_0008266_0009266"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 8.2667,
+    "t1": 9.2667
+   },
+   "accepts": [
+    "CAM_LOOK_RIGHT"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0009266_0010266",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_DOWN_RIGHT",
+   "cam_from": "fl12",
+   "cam_to": "right",
+   "assets": [
+    "pb_ea42f7e8_0009266_0010266"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 9.2667,
+    "t1": 10.2667
+   },
+   "accepts": [
+    "CAM_LOOK_RIGHT"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0010266_0011466",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_DOWN",
+   "cam_from": "right",
+   "cam_to": "right",
+   "assets": [
+    "pb_ea42f7e8_0010266_0011466"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 10.2667,
+    "t1": 11.4667
+   },
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0011466_0012266",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_LEFT",
+   "cam_from": "right",
+   "cam_to": "fl13",
+   "assets": [
+    "pb_ea42f7e8_0011466_0012266"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 11.4667,
+    "t1": 12.2667
+   },
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0012266_0013466",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_UP_LEFT",
+   "cam_from": "fl13",
+   "cam_to": "fl14",
+   "assets": [
+    "pb_ea42f7e8_0012266_0013466"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 12.2667,
+    "t1": 13.4667
+   },
+   "accepts": [
+    "CAM_LOOK_LEFT"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0013466_0014666",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_UP_LEFT",
+   "cam_from": "fl14",
+   "cam_to": "fl15",
+   "assets": [
+    "pb_ea42f7e8_0013466_0014666"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 13.4667,
+    "t1": 14.6667
+   },
+   "accepts": [
+    "CAM_LOOK_LEFT"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0014666_0015866",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_UP_LEFT",
+   "cam_from": "fl15",
+   "cam_to": "left",
+   "assets": [
+    "pb_ea42f7e8_0014666_0015866"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 14.6667,
+    "t1": 15.8667
+   },
+   "accepts": [
+    "CAM_LOOK_LEFT"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0015866_0017066",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_UP_LEFT",
+   "cam_from": "left",
+   "cam_to": "fl16",
+   "assets": [
+    "pb_ea42f7e8_0015866_0017066"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 15.8667,
+    "t1": 17.0667
+   },
+   "accepts": [
+    "CAM_LOOK_LEFT"
+   ],
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0017066_0017866",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_UP",
+   "cam_from": "fl16",
+   "cam_to": "up",
+   "assets": [
+    "pb_ea42f7e8_0017066_0017866"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 17.0667,
+    "t1": 17.8667
+   },
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0017866_0018666",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "up",
+   "cam_to": "up",
+   "assets": [
+    "pb_ea42f7e8_0017866_0018666"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 17.8667,
+    "t1": 18.6667
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_ea42f7e8_0018666_0019466",
+   "from": "window",
+   "kind": "idle",
+   "action": "IDLE",
+   "cam_from": "up",
+   "cam_to": "up",
+   "assets": [
+    "pb_ea42f7e8_0018666_0019466"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 18.6667,
+    "t1": 19.4667
+   },
+   "idle_class": "IDLE_VARIATION"
+  },
+  {
+   "id": "fl_ea42f7e8_0019466_0020566",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_DOWN",
+   "cam_from": "up",
+   "cam_to": "fl17",
+   "assets": [
+    "pb_ea42f7e8_0019466_0020566"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 19.4667,
+    "t1": 20.5667
+   },
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0020566_0021666",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_DOWN",
+   "cam_from": "fl17",
+   "cam_to": "up_right",
+   "assets": [
+    "pb_ea42f7e8_0020566_0021666"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 20.5667,
+    "t1": 21.6667
+   },
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0021666_0022766",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_DOWN",
+   "cam_from": "up_right",
+   "cam_to": "center",
+   "assets": [
+    "pb_ea42f7e8_0021666_0022766"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 21.6667,
+    "t1": 22.7667
+   },
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0022766_0023866",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_DOWN",
+   "cam_from": "center",
+   "cam_to": "fl18",
+   "assets": [
+    "pb_ea42f7e8_0022766_0023866"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 22.7667,
+    "t1": 23.8667
+   },
+   "interruptible": false
+  },
+  {
+   "id": "fl_ea42f7e8_0023866_0024266",
+   "from": "window",
+   "kind": "camera",
+   "action": "CAM_LOOK_UP",
+   "cam_from": "fl18",
+   "cam_to": "fl11",
+   "assets": [
+    "pb_ea42f7e8_0023866_0024266"
+   ],
+   "generated": true,
+   "source": {
+    "asset": "pb_ea42f7e807",
+    "t0": 23.8667,
+    "t1": 24.2667
+   },
+   "interruptible": false
+  }
+ ]
+}

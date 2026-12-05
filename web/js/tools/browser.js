@@ -5,7 +5,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const fmtB = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1024).toFixed(0) + ' KB';
 const RKEY = 'playback.reviews.local';
 let M, COV, view = 'library', filters = { q: '', kind: 'clip', review: '', cam: '', flag: '' };
-const reviews = () => { try { return JSON.parse(localStorage.getItem(RKEY) || '{"assets":{},"transitions":{}}'); } catch { return { assets: {}, transitions: {} }; } };
+const reviews = () => { let r; try { r = JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch { r = {}; } r.assets ||= {}; r.transitions ||= {}; r.candidates ||= {}; return r; };
 const saveReviews = r => localStorage.setItem(RKEY, JSON.stringify(r));
 const reviewOf = a => reviews().assets[a.id]?.status || a.review;
 const chipFor = s => ({ approved: 'ok', rejected: 'bad', unusable: 'bad', needs_fix: 'warn' }[s] || 'info');
@@ -15,7 +15,7 @@ async function load() {
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { view = b.dataset.tab; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); render(); });
   const h = location.hash.slice(1); if (h) { const [t, id] = h.split(':'); if (t) { view = t; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === t)); } render(); if (id) openAsset(id); } else render();
 }
-function render() { ({ library, compare, timeline, coverage, missing, versions, diagnostics, reviews: reviewsView, ingest })[view](); }
+function render() { ({ library, segments, compare, timeline, coverage, missing, versions, diagnostics, reviews: reviewsView, ingest })[view](); }
 
 function flags(a) {
   const f = [];
@@ -142,6 +142,44 @@ function overlay(video, canvas, track) {
   draw();
 }
 
+// ---------- detected segments in long recordings ----------
+const ACOL = { IDLE: '#5b5d78', MOVE_FORWARD: '#7fd46b', MOVE_BACKWARD: '#f2b45c', MOVE_LATERAL: '#f2d45c', CUT: '#000', BLACK: '#000' };
+const acol = l => ACOL[l] || (l.startsWith('CAM_LOOK') ? (l.includes('LEFT') || l.includes('RIGHT') ? '#ef8fbc' : '#8ab4ff') : '#888');
+let segRec = null, segAction = '';
+function segments() {
+  const recs = Object.values(M.assets).filter(a => a.kind === 'recording' && a.discovered);
+  if (!recs.length) { $('#view').innerHTML = '<p class="note">No recordings have been scanned yet (pipeline: <code>discover</code>).</p>'; return; }
+  segRec ||= recs[0].id; const a = M.assets[segRec]; const D = a.discovered; const dur = a.actual.duration;
+  const tl = a.timeline; const rv = reviews();
+  const acts = [...new Set(D.candidates.map(c => c.action))].sort();
+  const proxy = a.variants.p540?.url;
+  const audioParts = tl ? tl.parts.filter(p => p.real_audio) : [];
+  $('#view').innerHTML = `<div class="bar">Recording <select id="sr">${recs.map(r => `<option value="${r.id}" ${r.id === segRec ? 'selected' : ''}>${r.id} — ${esc(r.original_name)}</option>`).join('')}</select>
+      Action <select id="sa"><option value="">all</option>${acts.map(x => `<option ${x === segAction ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      <span class="note">${D.candidates.length} detected segments · scanned at ${D.fps} fps</span></div>
+    <div class="cols"><div><div class="player"><video id="sv" controls muted playsinline src="${proxy || ''}"></video></div>
+      <div class="tl" id="stl" title="click to seek"></div><div class="note">Colour = measured action per 0.5 s: <span style="color:#7fd46b">forward</span> · <span style="color:#f2b45c">backward</span> · <span style="color:#f2d45c">lateral</span> · <span style="color:#ef8fbc">look left/right</span> · <span style="color:#8ab4ff">look up/down</span> · grey idle · black cut</div></div>
+    <div><table>
+      <tr><th>source file</th><td>${esc(a.original_name)}</td></tr><tr><th>actual</th><td>${a.actual.codec} ${a.actual.width}×${a.actual.height} @ <b>${a.actual.fps} fps</b> · ${dur.toFixed(1)} s</td></tr>
+      <tr><th>audio</th><td>${a.actual.audio ? (audioParts.length ? 'real audio available via timeline part ' + audioParts.map(p => p.asset).join(', ') : esc(a.actual.audio.codec) + ' track (check: may be silent)') : (audioParts.length ? 'none in this file; real audio from ' + audioParts.map(p => p.asset).join(', ') : 'none')}</td></tr>
+      ${tl ? `<tr><th>timeline</th><td>${tl.id}: ${tl.parts.map(p => `${p.asset} ${p.range[0]}–${p.range[1]} s @${p.video_fps}fps${p.real_audio ? ' +audio' : ''}`).join('<br>')}</td></tr>` : ''}
+      ${a.overlap ? `<tr><th>relations</th><td>${Object.entries(a.overlap).map(([k, v]) => `${k}: ${v.relation}`).join('<br>')}</td></tr>` : ''}</table></div></div>
+    <div class="sec"><h3>Detected segments</h3><table><tr><th>t0</th><th>t1</th><th>len</th><th>measured action</th><th>yaw/s</th><th>pitch/s</th><th>push/s</th><th>parallax</th><th>conf</th><th>review</th><th></th></tr>
+    ${D.candidates.filter(c => !segAction || c.action === segAction).map(c => { const st = rv.candidates[c.id]?.status || a.candidate_reviews?.[c.id]?.status || 'pending'; const promoted = a.candidate_reviews?.[c.id]?.promoted;
+      return `<tr><td><a href="#" data-play="${c.t0}|${c.t1}">${c.t0}</a></td><td>${c.t1}</td><td>${(c.t1 - c.t0).toFixed(1)}</td><td><span class="chip" style="border-color:${acol(c.action)};color:${acol(c.action)}">${c.action}</span></td>
+      <td>${c.yaw}</td><td>${c.pitch}</td><td>${c.zoom}</td><td>${c.parallax}</td><td>${c.conf}</td><td><span class="chip ${chipFor(st)}">${st}</span>${promoted ? ` → <a href="#" data-open="${promoted}">${promoted}</a>` : ''}</td>
+      <td><button class="btn ok" data-cr="${c.id}|approved|${c.action}">approve</button> <button class="btn bad" data-cr="${c.id}|rejected|${c.action}">reject</button></td></tr>`; }).join('')}</table>
+    <p class="note">Approvals are stored in this browser. Export from Reviews, then <code>review import reviews.json</code> and <code>review promote</code> cut approved segments (frame-exact, audio sync re-verified) into playable clips.</p></div>`;
+  $('#sr').onchange = e => { segRec = e.target.value; segments(); }; $('#sa').onchange = e => { segAction = e.target.value; segments(); };
+  const v = $('#sv'), bar = $('#stl'); let stopAt = null;
+  bar.innerHTML = D.windows.map(w => `<i style="position:absolute;top:0;bottom:0;left:${w.t / dur * 100}%;width:${0.5 / dur * 100 + 0.02}%;background:${acol(w.label)}"></i>`).join('') + '<div class="ph"></div>';
+  bar.onclick = e => { const b = bar.getBoundingClientRect(); v.currentTime = (e.clientX - b.left) / b.width * dur; };
+  v.ontimeupdate = () => { $('.ph', bar).style.left = (v.currentTime / dur * 100) + '%'; if (stopAt && v.currentTime >= stopAt) { v.pause(); stopAt = null; } };
+  document.querySelectorAll('[data-play]').forEach(x => x.onclick = e => { e.preventDefault(); const [t0, t1] = x.dataset.play.split('|').map(Number); v.currentTime = t0; stopAt = t1; v.play(); });
+  document.querySelectorAll('[data-open]').forEach(x => x.onclick = e => { e.preventDefault(); openAsset(x.dataset.open); });
+  document.querySelectorAll('[data-cr]').forEach(x => x.onclick = () => { const [id, status, action] = x.dataset.cr.split('|'); const r = reviews(); r.candidates[id] = { status, action, ts: Date.now() / 1000, by: 'asset-browser' }; saveReviews(r); segments(); });
+}
+
 // ---------- compare ----------
 let cmpA = null, cmpB = null;
 function compare() {
@@ -232,7 +270,7 @@ function diagnostics() {
 }
 function reviewsView() {
   const r = reviews(); const n = Object.keys(r.assets).length;
-  $('#view').innerHTML = `<p>${n} asset decisions stored in this browser.</p><div class="bar"><button class="btn ok" id="exp">Export reviews.json</button><button class="btn bad" id="clr">Clear local decisions</button></div>
+  $('#view').innerHTML = `<p>${n} asset decisions and ${Object.keys(r.candidates).length} segment decisions stored in this browser.</p><div class="bar"><button class="btn ok" id="exp">Export reviews.json</button><button class="btn bad" id="clr">Clear local decisions</button></div>
     <p class="note">Commit them with: <code>python -m playback_pipeline review import reviews.json</code> then <code>python -m playback_pipeline export</code>. Auto-analysis never approves anything.</p>
     <table><tr><th>asset</th><th>decision</th><th>note</th></tr>${Object.entries(r.assets).map(([id, v]) => `<tr><td><a href="#" data-open="${id}">${id}</a></td><td><span class="chip ${chipFor(v.status)}">${v.status}</span></td><td>${esc(v.note)}</td></tr>`).join('')}</table>`;
   $('#exp').onclick = () => download('reviews.json', r); $('#clr').onclick = () => { if (confirm('Clear local review decisions?')) { localStorage.removeItem(RKEY); reviewsView(); } };

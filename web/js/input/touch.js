@@ -13,8 +13,8 @@ const PIECES = [
   { id: 'face', cls: 'face', pos: { right: '2%', top: '42%' } },
   { id: 'ls', stick: 'ls', cls: 'stick', pos: { left: '4.6%', bottom: '4%' } },
   { id: 'rs', stick: 'rs', cls: 'stick', pos: { right: '1.4%', bottom: '4%' } },
-  { id: 'view', btn: BTN.VIEW, cls: 'mini view', pos: { left: '16.2%', bottom: '4%' } },
-  { id: 'menu', btn: BTN.MENU, cls: 'mini menu', pos: { right: '13%', bottom: '4%' } },
+  { id: 'view', btn: BTN.VIEW, cls: 'mini view', pos: { left: 'calc(5% + min(11vw, 23vh) + 18px)', bottom: '4%' } },
+  { id: 'menu', btn: BTN.MENU, cls: 'mini menu', pos: { right: 'calc(2% + min(11vw, 23vh) + 18px)', bottom: '4%' } },
 ];
 
 export class TouchController {
@@ -46,7 +46,8 @@ export class TouchController {
     for (const p of PIECES) {
       const el = document.createElement('div');
       el.className = `tc ${p.cls}`; el.dataset.id = p.id;
-      Object.assign(el.style, saved[p.id] || p.pos);
+      const pos = saved[p.id] || p.pos; Object.assign(el.style, pos);
+      el.style.transformOrigin = `${pos.right && pos.right !== 'auto' ? 'right' : 'left'} ${pos.bottom && pos.bottom !== 'auto' ? 'bottom' : 'top'}`;
       if (p.btn !== undefined) {
         el.dataset.btn = p.btn;
         el.innerHTML = p.cls.includes('view') ? '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="11" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="10" width="11" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
@@ -70,13 +71,24 @@ export class TouchController {
   }
   press(btn, on, el) {
     const set = input.touch.buttons;
-    if (on) { set.add(btn); el?.classList.add('down'); input.setDevice('touch'); navigator.vibrate?.(8); }
-    else { set.delete(btn); el?.classList.remove('down'); }
+    // 'pressed' (not 'down'): the D-pad's down arrow already uses the class 'down' for its grid position,
+    // so toggling 'down' used to break the D-pad layout after the first press of that arrow.
+    if (on) { set.add(btn); input.touchTap(btn); el?.classList.add('pressed'); input.setDevice('touch'); try { navigator.vibrate?.(8); } catch { /* no activation yet */ } }
+    else { set.delete(btn); el?.classList.remove('pressed'); }
   }
   bindButton(el, btn) {
-    el.addEventListener('pointerdown', e => { if (this.editing) return this.dragStart(e, el.closest('.tc')); e.preventDefault(); el.setPointerCapture(e.pointerId); this.press(btn, true, el); });
-    const up = () => this.press(btn, false, el);
+    // Each control tracks only the pointers that started on it, so a second finger on another control
+    // never releases or re-triggers this one.
+    const ptrs = new Set();
+    el.addEventListener('pointerdown', e => {
+      if (this.editing) return this.dragStart(e, el.closest('.tc'));
+      e.preventDefault(); e.stopPropagation();
+      try { el.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+      ptrs.add(e.pointerId); if (ptrs.size === 1) this.press(btn, true, el);
+    });
+    const up = e => { if (!ptrs.delete(e.pointerId)) return; if (!ptrs.size) this.press(btn, false, el); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+    el.addEventListener('contextmenu', e => e.preventDefault());
   }
   bindStick(el, which) {
     const ring = el.querySelector('.ring'), knob = el.querySelector('.knob');
@@ -87,9 +99,10 @@ export class TouchController {
     };
     ring.addEventListener('pointerdown', e => {
       if (this.editing) return this.dragStart(e, el);
-      e.preventDefault(); ring.setPointerCapture(e.pointerId); id = e.pointerId;
+      if (id !== null) return;                     // a second finger on the same stick is ignored
+      e.preventDefault(); e.stopPropagation(); try { ring.setPointerCapture(e.pointerId); } catch { /* synthetic */ } id = e.pointerId;
       const b = ring.getBoundingClientRect(); cx = b.left + b.width / 2; cy = b.top + b.height / 2; r = b.width / 2;
-      input.setDevice('touch'); el.classList.add('down'); move(e);
+      input.setDevice('touch'); el.classList.add('pressed'); move(e);
     });
     const move = e => {
       if (e.pointerId !== id) return;
@@ -97,7 +110,7 @@ export class TouchController {
       if (m > 1) { x /= m; y /= m; }
       set(x, y);
     };
-    const end = e => { if (e.pointerId !== id) return; id = null; el.classList.remove('down'); set(0, 0); };
+    const end = e => { if (e.pointerId !== id) return; id = null; el.classList.remove('pressed'); set(0, 0); };
     ring.addEventListener('pointermove', move); ring.addEventListener('pointerup', end); ring.addEventListener('pointercancel', end);
   }
   // Layout editing: drag any control, saved as percentages.

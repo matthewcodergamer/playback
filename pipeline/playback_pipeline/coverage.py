@@ -9,7 +9,22 @@ from . import config, db, reviews
 
 
 def load_scenes():
-    return [json.loads(p.read_text()) for p in sorted((config.CONFIG / "scenes").glob("*.json"))]
+    """Base scenes plus any '<scene>.*.json' extension files (e.g. generated free-look edges) merged in."""
+    files = sorted((config.CONFIG / "scenes").glob("*.json"))
+    base = {}; ext = []
+    for p in files:
+        d = json.loads(p.read_text())
+        if d.get("extends"): ext.append(d)
+        else: base[d["id"]] = d
+    for d in ext:
+        b = base.get(d["extends"])
+        if not b: continue
+        known = {e["id"] for e in b["edges"]}
+        b["edges"] += [e for e in d["edges"] if e["id"] not in known]
+        b.setdefault("camera_positions", [])
+        b["camera_positions"] += [p for p in d.get("poses", []) if p not in b["camera_positions"]]
+        b.setdefault("extensions", []).append({"method": d.get("method"), "edges": len(d["edges"]), "review": d.get("review")})
+    return list(base.values())
 
 
 def load_requirements():

@@ -47,6 +47,9 @@ def build(only=None, force=False):
         ss, to = (r["src_start"], r["src_end"]) if seg else (None, None)
         with db.tx(con):
             if r["kind"] == "recording" and not seg:
+                tl = con.execute("SELECT data FROM analysis WHERE asset_id=? AND kind='timeline'", (aid,)).fetchone()
+                if tl and max(json.loads(tl[0])["parts"], key=lambda p: (p["video_fps"], -p["offset"]))["asset"] != aid and "p540" not in have:
+                    print("variants", aid, "skipped: secondary part of", json.loads(tl[0])["id"], flush=True); continue
                 if force or "p540" not in have:
                     dst = config.WEB_MEDIA / "p540" / f"{aid}.mp4"
                     t = media.transcode(src, dst, info, height=540, crf=30, preset="veryfast", gop_seconds=1.0)

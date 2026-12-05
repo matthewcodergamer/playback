@@ -49,7 +49,7 @@ export class Engine {
       const url = await this.loader.get(choice.variant, { priority: true });
       await this.stage.prepare(choice.id, url);
       const method = settings.get('transitionStyle') === 'cuts' ? 'cut' : (edge.method || choice.transition?.method || 'cut');
-      const shown = await this.stage.show(choice.id, { method: method === 'short_crossfade' ? 'short_crossfade' : 'cut', loop: false });
+      const shown = await this.stage.show(choice.id, { method: method === 'short_crossfade' ? 'short_crossfade' : 'cut', loop: false, audio: !!choice.asset.actual?.audio });
       if (action) metrics.inputVisible(choice.id, shown);
       if (before) this.recordSeam(edge, prevKey, choice, before);
     } catch (e) {
@@ -64,7 +64,7 @@ export class Engine {
     if (edge.char_state) S.character.state = edge.char_state;
     S.camera.moving = edge.kind === 'camera';
     input.enabled.gameplay = !edge.lock_input;
-    this.hud?.prompt(null);
+    this.hud?.prompt(null); this.hud?.hint?.(null);
     this.currentEdge = edge; this.busy = false;
     bus.emit('edge', { edge, asset: choice.id, reason });
     this.emitState();
@@ -107,11 +107,12 @@ export class Engine {
     }
     this.updatePrompt();
     if (idles.length) {
-      const e = idles[Math.floor(Math.random() * idles.length)];
+      const pool = idles.filter(x => !this.sel.recent.includes(x.assets[0])); const e = this.bestEdge(pool.length ? pool : idles);
       return this.play(e, { reason: 'idle' });
     }
     // No idle footage for this state: freeze on the last presented frame instead of going black.
     this.stage.hold(); this.state.playback.holding = true; this.state.character.state = 'idle';
+    const hint = this.availableHint(); if (hint) this.hud?.hint?.(hint);
     this.emitState(); this.preload();
   }
   updatePrompt() {
@@ -127,12 +128,33 @@ export class Engine {
       const hit = edges.filter(e => (e.action === a || e.accepts?.includes(a)) && this.camOk(e));
       if (hit.length) return hit;
     }
-    return [];
+    return this.measuredJoins(edges, list);
+  }
+  // Motion-matching fallback: no edge starts at this exact pose, but another clip with the requested action
+  // may start on (nearly) the frame now on screen. Allowed only when the offline score says the join is
+  // exact or strong — never to hide a bad join.
+  measuredJoins(edges, actions) {
+    const cur = this.state.playback.asset; if (!cur) return [];
+    const ok = new Set(['exact_continuation', 'strong']);   // 'acceptable' joins measured up to MAD 33 in Chrome: too visible for a fallback
+    const out = [];
+    for (const e of edges) {
+      if (!actions.some(a => e.action === a || e.accepts?.includes(a)) || e.kind === 'idle' || e.action === 'AUTO') continue;
+      for (const id of e.assets) { const t = this.sel.score(cur, this.sel.resolve(id)); if (t && typeof t === 'object' && ok.has(t.class)) { out.push(e); break; } }
+    }
+    return out;
+  }
+  // Several recorded moves may answer the same input from this pose (different takes): take the one whose
+  // footage joins best with what is on screen (offline transition score), so seams stay as clean as possible.
+  bestEdge(edges) {
+    if (edges.length < 2) return edges[0];
+    const cur = this.state.playback.asset; let best = edges[0], bs = -1;
+    for (const e of edges) { const p = this.sel.pick(e, cur); const sc = p ? (p.transition?.score ?? 0.5) : -1; if (sc > bs) { bs = sc; best = e; } }
+    return best;
   }
   tryAction(action, detail) {
     const c = this.candidates(action);
     if (!c.length) return false;
-    this.play(c[0], { reason: detail?.held ? 'held' : 'input', action });
+    this.play(this.bestEdge(c), { reason: detail?.held ? 'held' : 'input', action });
     return true;
   }
   onAction(a) {
@@ -140,19 +162,33 @@ export class Engine {
     const { action } = a;
     if (action.endsWith('_RELEASE')) return;          // recorded clips play to completion
     if (action === 'CANCEL') return;
+    if (action.startsWith('BUTTON_')) return this.unsupported(action, 'button has no gameplay action in this scene');
     metrics.markInput(action);
     const cur = this.currentEdge;
     const interruptible = !cur || this.state.playback.holding || cur.interruptible !== false;
     const c = this.candidates(action);
     if (!c.length) { metrics.pendingInput = null; return this.unsupported(action); }
     if (this.busy || !interruptible) { this.buffered = { action, t: performance.now() }; return; }
-    this.play(c[0], { reason: 'input', action });
+    this.play(this.bestEdge(c), { reason: 'input', action });
   }
   unsupported(action, why) {
     const rec = { action, beat: this.state.scene.beat, cam: this.state.camera.pos, why: why || 'no footage for this action in this state' };
     metrics.push('unsupported', rec);
     try { const all = JSON.parse(localStorage.getItem(MISSING_KEY) || '{}'); const k = `${rec.beat}|${rec.cam}|${action}`; all[k] = (all[k] || 0) + 1; localStorage.setItem(MISSING_KEY, JSON.stringify(all)); } catch { /* ignore */ }
-    if (settings.get('devUnsupportedToasts')) this.hud?.toast(`No footage yet: ${action.replace(/_/g, ' ').toLowerCase()} (${rec.beat}, camera ${rec.cam})`, 'info');
+    if (settings.get('devUnsupportedToasts')) this.hud?.toast(`No footage yet: ${action.replace(/_/g, ' ').toLowerCase()} here. ${this.availableHint()}`, 'info');
+  }
+  // What the player CAN do from here, so a missing clip never feels like being stuck.
+  available() {
+    const out = new Set(); const edges = this.edgesFrom(this.state.scene.beat);
+    for (const e of edges) if (e.action !== 'IDLE' && e.action !== 'AUTO' && this.camOk(e)) out.add(e.action);
+    for (const e of this.measuredJoins(edges, [...new Set(edges.map(x => x.action))])) out.add(e.action);
+    return [...out];
+  }
+  availableHint() {
+    const NAMES = { CAM_LOOK_LEFT: 'look left', CAM_LOOK_RIGHT: 'look right', CAM_LOOK_UP: 'look up', CAM_LOOK_DOWN: 'look down', CAM_LOOK_UP_RIGHT: 'look up-right',
+      CAM_LOOK_DOWN_LEFT: 'look down-left', MOVE_FORWARD: 'walk forward', MOVE_BACKWARD: 'turn around / walk back', MOVE_FORWARD_LEFT: 'walk forward-left',
+      MOVE_LEFT: 'walk left', MOVE_RIGHT: 'walk right', INTERACT: 'interact' };
+    const a = this.available(); return a.length ? 'Available: ' + a.map(x => NAMES[x] || x.toLowerCase().replace(/_/g, ' ')).join(', ') + '.' : '';
   }
   // Preload likely next clips: auto-chain first, then actions possible from the next state, ordered by
   // what the player is currently holding.

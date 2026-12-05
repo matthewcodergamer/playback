@@ -26,8 +26,9 @@ export const CATEGORIES = [
   ] },
   { id: 'audio', label: 'Audio', items: [
     { key: 'masterVolume', label: 'Master Volume', type: 'slider', min: 0, max: 1, step: 0.05, fmt: v => Math.round(v * 10), desc: 'Overall output level.' },
+    { key: 'footageVolume', label: 'Game Audio (recorded)', type: 'slider', min: 0, max: 1, step: 0.05, fmt: v => Math.round(v * 10), desc: 'Sound recorded with the footage. Only clips cut from a recording with a real audio track have it; others are silent.' },
     { key: 'uiVolume', label: 'Interface Sounds', type: 'slider', min: 0, max: 1, step: 0.05, fmt: v => Math.round(v * 10), desc: 'Menu navigation and prompt sounds.' },
-    { key: 'dialogueVolume', label: 'Dialogue', type: 'slider', min: 0, max: 1, step: 0.05, fmt: v => Math.round(v * 10), desc: 'The current footage library contains no audio tracks; this layer activates when audio is ingested.' },
+    { key: 'dialogueVolume', label: 'Dialogue', type: 'slider', min: 0, max: 1, step: 0.05, fmt: v => Math.round(v * 10), desc: 'Separately ingested dialogue assets (none yet; recorded dialogue is part of Game Audio).' },
     { key: 'ambienceVolume', label: 'Ambience', type: 'slider', min: 0, max: 1, step: 0.05, fmt: v => Math.round(v * 10), desc: 'Continuous environment layer (inactive until audio assets exist).' },
     { key: 'musicVolume', label: 'Music', type: 'slider', min: 0, max: 1, step: 0.05, fmt: v => Math.round(v * 10), desc: 'Score layer (inactive until audio assets exist).' },
     { key: 'effectsVolume', label: 'Effects', type: 'slider', min: 0, max: 1, step: 0.05, fmt: v => Math.round(v * 10), desc: 'Footsteps / movement / interaction sounds (inactive until audio assets exist).' },

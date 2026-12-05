@@ -9,6 +9,11 @@ def main(argv=None):
     p = sub.add_parser("variants"); p.add_argument("--force", action="store_true"); p.add_argument("--only", nargs="*")
     p = sub.add_parser("analyze"); p.add_argument("--force", action="store_true"); p.add_argument("--only", nargs="*")
     sub.add_parser("align")
+    sub.add_parser("overlap")
+    sub.add_parser("timeline")
+    sub.add_parser("discover")
+    sub.add_parser("freelook")
+    p = sub.add_parser("extract-tl"); p.add_argument("asset"); p.add_argument("start", type=float); p.add_argument("end", type=float); p.add_argument("--label", default="")
     sub.add_parser("segment")
     p = sub.add_parser("extract", help="cut segment assets from a recording"); p.add_argument("recording"); p.add_argument("start", type=float); p.add_argument("end", type=float)
     p.add_argument("--label", default=""); p.add_argument("--chunk", type=float); p.add_argument("--note", default="")
@@ -19,7 +24,7 @@ def main(argv=None):
     p.add_argument("paths", nargs="*"); p.add_argument("--note", default="")
     p = sub.add_parser("db"); p.add_argument("action", choices=["dump", "restore", "status"])
     p = sub.add_parser("rollback"); p.add_argument("version", type=int)
-    p = sub.add_parser("review"); p.add_argument("action", choices=["import"]); p.add_argument("file")
+    p = sub.add_parser("review"); p.add_argument("action", choices=["import", "promote"]); p.add_argument("file", nargs="?")
     a = ap.parse_args(argv)
 
     if a.cmd == "ingest":
@@ -31,6 +36,16 @@ def main(argv=None):
         from .analyze import run; run(a.only, a.force)
     elif a.cmd == "align":
         from .analyze.align import run; run()
+    elif a.cmd == "overlap":
+        from .analyze.overlap import run; run()
+    elif a.cmd == "timeline":
+        from .analyze.timeline import run; run()
+    elif a.cmd == "freelook":
+        from .freelook import build; build()
+    elif a.cmd == "discover":
+        from .analyze.discover import run; run()
+    elif a.cmd == "extract-tl":
+        from .segment import extract_timeline; extract_timeline(a.asset, a.start, a.end, a.label)
     elif a.cmd == "segment":
         from .segment import run; run()
     elif a.cmd == "extract":
@@ -52,7 +67,8 @@ def main(argv=None):
     elif a.cmd == "rollback":
         from .export import rollback; rollback(a.version)
     elif a.cmd == "review":
-        from .reviews import import_file; import_file(a.file)
+        from .reviews import import_file, promote
+        import_file(a.file) if a.action == "import" else promote()
 
 
 if __name__ == "__main__":

@@ -26,6 +26,13 @@ unofficial fan project, not affiliated with Rockstar Games).
 * The second Yolanda take (6 clips) comes from a different recording and has no compatible join into the main take,
   so it is kept in the library but not linked (linking it would teleport Lucia).
 
+## Library v3 (uploads 2 and 3)
+* Playthrough 02 arrived as an MP4 (60 fps, silent) and an MKV (30 fps, real audio) of **the same take**, offset by 143 s;
+  they are joined into one timeline. A YouCut export is a third take with a silent track.
+* The four `gamecontrols`/`gamedirections` takes were segmented automatically into **50 free-look pieces with sound**
+  and linked into the window as extra camera moves and idles (see [FREELOOK](docs/FREELOOK.md)).
+* Mobile controls: root causes found and fixed, with real multi-touch tests.
+
 ## Quick start
 ```bash
 # play locally
@@ -40,4 +47,4 @@ python3 scripts/validate.py --sha
 Documentation: [ARCHITECTURE](docs/ARCHITECTURE.md) · [ASSET_PIPELINE](docs/ASSET_PIPELINE.md) ·
 [MOTION_TRACKING](docs/MOTION_TRACKING.md) · [TRANSITIONS](docs/TRANSITIONS.md) · [CONTROLS](docs/CONTROLS.md) ·
 [PERFORMANCE](docs/PERFORMANCE.md) · [GITHUB_ACTIONS](docs/GITHUB_ACTIONS.md) · [ASSET_NAMING](docs/ASSET_NAMING.md) ·
-[SCENE_TIMELINE](docs/SCENE_TIMELINE.md) · [COVERAGE_REPORT](docs/COVERAGE_REPORT.md) · [KNOWN_LIMITATIONS](docs/KNOWN_LIMITATIONS.md)
+[SCENE_TIMELINE](docs/SCENE_TIMELINE.md) · [FREELOOK](docs/FREELOOK.md) · [COVERAGE_REPORT](docs/COVERAGE_REPORT.md) · [KNOWN_LIMITATIONS](docs/KNOWN_LIMITATIONS.md)

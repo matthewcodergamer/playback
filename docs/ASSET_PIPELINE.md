@@ -9,6 +9,11 @@ python -m playback_pipeline segment                              # shot list for
 python -m playback_pipeline extract <recording> <start> <end> [--chunk 55] --label "..."
 python -m playback_pipeline transitions                          # pairwise compatibility graph
 python -m playback_pipeline export                               # manifest, coverage, registry dump, version snapshot
+python -m playback_pipeline overlap / timeline                   # relate recordings, join multipart takes
+python -m playback_pipeline discover                             # measured actions inside long recordings
+python -m playback_pipeline extract-tl <part> <T0> <T1>          # cut from a timeline (best video + verified audio)
+python -m playback_pipeline freelook                             # build the window free-look graph
+python -m playback_pipeline review promote                       # cut approved discovered segments
 python -m playback_pipeline run <paths...>                       # all of the above, incremental
 python -m playback_pipeline db dump|restore|status · rollback <version> · review import <file>
 ```
@@ -47,3 +52,6 @@ what the source file presents. The native ffmpeg AV1 decoder also asserts on the
 ## Processing history
 Every variant stores its transform (codec, CRF, GOP, scaling, trim window, decoder) and every asset an operation
 history. No speed changes, crops or frame-rate changes are made.
+
+## Large originals
+Files over 95 MB are stored as byte-exact 90 MB parts (`<sha>.<ext>.partNNN` + `.parts.json`); `python scripts/originals.py restore` reassembles and verifies them. GitHub refuses single files over 100 MB.

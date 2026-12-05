@@ -20,8 +20,14 @@ Legend: **Implemented** (built and exercised by tests) · **Partial** · **Exper
 | Streaming / scene download / full library | Implemented | Cache Storage; browsers may evict it |
 | Asset browser, compare, timeline, coverage dashboard, reviews, versions | Implemented | static site: reviews export as JSON for `review import` |
 | Human approvals | Needs manual review | none yet, so **verified coverage is 0 %** by definition |
-| Audio pipeline | Blocked by footage | **no uploaded file has an audio track** (ffprobe). Mixer layers, autoplay unlock and persistent ambience exist; UI sounds are synthesised. Footage audio extraction/classification code is not written yet because there is nothing to test it on |
-| Idle footage at the control framing, camera left/right/up holds | Blocked by footage | engine holds the last frame |
+| Recorded game audio | Partial | Real audio arrived in v2–v3 (playthrough-02 MKV, the four control takes). Segments carry it (AAC), sync re-verified per segment, played through a 'Game Audio' layer with 12 ms anti-click ramps. Clips from silent sources (playthrough 01, YouCut) stay silent, so sound drops out when they play. No speech/music/footstep classification yet (single mixed track, no stems) |
+| Free look at the window | Implemented (pending review) | 50 generated segments, 22 poses; 15/16 stick inputs answered in the test; 4/16 seams flagged for review. See FREELOOK.md |
+| Multipart / overlapping uploads | Implemented | frame-matched timelines; piecewise offsets; audio from the part that has it |
+| Discovery in long recordings | Implemented (measurements, pending review) | 520 detected segments across 4 recordings; approve/reject in Asset browser → Segments; `review promote` cuts approved ones |
+| Mobile controls | Implemented + tested | root causes fixed: D-pad 'down' class clash, sub-frame taps lost, phantom non-standard gamepad axes, tap-anywhere skip, per-control multi-pointer tracking, unbound buttons now give feedback; 11 real multi-touch tests at 6 screen sizes |
+| Walking backward / sideways at the window, in the cell | Blocked by footage | the uploads contain forward walking and camera moves only; discovery found 'backward' only as camera pull-back |
+| Hosting size | Watch | web/media is ~680 MB; GitHub Pages allows 1 GB. The next large upload needs external media storage (e.g. Cloudflare R2) |
+| Idle at some window poses | Blocked by footage | engine holds the last frame and lists available moves |
 | Camera left → centre at the window, look down from centre, up-left, down-right | Blocked by footage | reported as unsupported |
 | Backward / strafing / running inside the cell | Blocked by footage | |
 | Yolanda take 2 | Blocked by footage | needs a bridge clip from the main take |

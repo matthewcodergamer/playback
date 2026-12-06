@@ -16,7 +16,8 @@ class Ads {
     window.adsbygoogle = window.adsbygoogle || [];
     window.adBreak = window.adBreak || (o => window.adsbygoogle.push(o));
     window.adConfig = window.adConfig || (o => window.adsbygoogle.push(o));
-    if (location.protocol === 'file:' || navigator.webdriver) { this.diag.config = 'off (local/test)'; return; }   // never request ads from tests
+    this.preview = !!window.__adsPreview;            // tests: build the ad units without contacting Google
+    if (location.protocol === 'file:' || navigator.webdriver) { this.diag.config = this.preview ? 'preview' : 'off (local/test)'; return; }   // never request ads from tests
     const s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous';
     s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${CLIENT}`;
     s.dataset.adFrequencyHint = '60s';
@@ -24,10 +25,10 @@ class Ads {
     document.head.appendChild(s);
     window.adConfig({ preloadAdBreaks: 'on', sound: 'on', onReady: () => { this.ready = true; this.diag.config = 'ready'; } });
   }
-  enabled() { return this.diag.config !== 'blocked' && !this.diag.config.startsWith('off'); }
+  enabled() { return this.preview || (this.diag.config !== 'blocked' && !this.diag.config.startsWith('off')); }
   // Interstitial at a natural break. type: 'start' | 'pause' | 'next' | 'browse'. Resolves when play may go on.
   interstitial(type, name) {
-    if (!this.enabled()) return Promise.resolve('off');
+    if (!this.enabled() || this.preview) return Promise.resolve('off');
     if (this.inGame && type !== 'start' && performance.now() - this.lastBreak < GAMEPLAY_GAP_MS) return Promise.resolve('spaced');
     return new Promise(res => {
       let done = false, started = false; const fin = r => { if (done) return; done = true; this.diag.breaks.push({ type, name, r, t: Date.now() }); res(r); };
@@ -62,7 +63,7 @@ class Ads {
       const fill = () => {
         if (el.dataset.adDone || !el.getClientRects().length) return; el.dataset.adDone = '1';
         el.innerHTML = `<ins class="adsbygoogle" style="display:block" data-ad-format="${u.format}"${u.layoutKey ? ` data-ad-layout-key="${u.layoutKey}"` : ''} data-ad-client="${CLIENT}" data-ad-slot="${u.slot}"></ins>`;
-        try { window.adsbygoogle.push({}); } catch { /* blocked */ }
+        if (!this.preview) try { window.adsbygoogle.push({}); } catch { /* blocked */ }
       };
       if ('IntersectionObserver' in window) new IntersectionObserver((es, io) => { if (es.some(e => e.isIntersecting)) { io.disconnect(); fill(); } }).observe(el); else fill();
     }

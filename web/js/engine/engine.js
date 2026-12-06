@@ -190,7 +190,11 @@ export class Engine {
     const cur = this.state.playback.asset; if (!cur) return [];
     // during the living-world idle the picture stands in for the whole idle edge (any of its recorded takes,
     // all the same pose), so joins measured from any of those takes apply
-    const curs = this.compositor?.active && this.currentEdge?.assets ? this.currentEdge.assets : [cur];
+    // during the living-world idle the picture stands in for every recorded idle take at this spot (all the same
+    // pose, and the exit blends anyway), so a join measured from any of them applies
+    const curs = this.compositor?.active
+      ? [...new Set(this.edgesFrom(this.state.scene.beat).filter(e => e.action === 'IDLE' && this.camOk(e)).flatMap(e => e.assets).concat(this.currentEdge?.assets || [cur]))]
+      : [cur];
     const ok = new Set(['exact_continuation', 'strong']);   // 'acceptable' joins measured up to MAD 33 in Chrome: too visible for a fallback
     const out = [];
     for (const e of edges) {

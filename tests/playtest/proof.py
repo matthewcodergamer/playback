@@ -48,7 +48,10 @@ def main():
         ads_shots.append(grab(page, "LOADING - ad place (right) while game data downloads"))
         page.wait_for_selector(".ld-start:not([hidden])", timeout=120000); page.click(".ld-start")
         page.wait_for_function("() => __playback.engine.state.scene.beat === 'window'", timeout=60000)
-        t = Touch(page); W, H = 896, 350; look = (W * 0.62, H * 0.62); move = (W * 0.28, H * 0.62)
+        t = Touch(page)
+        def ring(sid):
+            b_ = page.locator(f"#touch .tc[data-id={sid}] .ring").bounding_box(); return (b_["x"] + b_["width"] / 2, b_["y"] + b_["height"] / 2), b_["width"] / 2
+        (look, rr), (move, rl) = ring("rs"), ring("ls")      # the fixed on-screen sticks
 
         def st():
             return page.evaluate("() => { const e = __playback.engine; return { edge: e.state.playback.edge, cam: e.state.camera.pos, beat: e.state.scene.beat, comp: e.state.playback.composite, h: e.state.scene.history.length }; }")
@@ -59,25 +62,26 @@ def main():
             time.sleep(hold); t.up(1)
 
         time.sleep(3)
-        s = st(); play_shots.append(grab(page, f"STAY AT THE WINDOW  t=0s   ({'living-world idle' if s['comp'] else s['edge']})"))
-        time.sleep(1.6); play_shots.append(grab(page, "STAY AT THE WINDOW  t=1.6s  (world keeps moving, no input)"))
-        for name, pt, dx, dy in [("LOOK LEFT", look, -90, 0), ("LOOK RIGHT", look, 90, 0), ("LOOK UP", look, 0, -90), ("LOOK DOWN", look, 0, 90)]:
+        s = st(); play_shots.append(grab(page, "STAY AT THE WINDOW, no input (t = 0 s)"))
+        time.sleep(1.6); play_shots.append(grab(page, "STAY AT THE WINDOW, no input (t = 1.6 s)"))
+        k = 0.75
+        for name, pt, dx, dy in [("RS stick LEFT = look left", look, -rr * k, 0), ("RS stick RIGHT = look right", look, rr * k, 0), ("RS stick UP = look up", look, 0, -rr * k), ("RS stick DOWN = look down", look, 0, rr * k)]:
             s0 = st(); drag(pt, dx, dy, 0.25)
             try: page.wait_for_function("h => __playback.engine.state.scene.history.length > h", arg=s0["h"], timeout=4000); ok = True
             except Exception: ok = False
             time.sleep(0.9); s1 = st()
             log.append({"input": name, "answered": ok, "from": s0["cam"], "to": s1["cam"], "edge": s1["edge"]})
-            play_shots.append(grab(page, f"{name}: {'answered' if ok else 'NO ANSWER'}  camera {s0['cam']} -> {s1['cam']}"))
+            play_shots.append(grab(page, f"{name}: {'MOVED' if ok else 'NO ANSWER'} ({s0['cam']} -> {s1['cam']})"))
             page.wait_for_function("() => { const e = __playback.engine, v = __playback.stage.cur && __playback.stage.cur.v; return !e.busy && (!v || v.ended || v.paused || (e.currentEdge && e.currentEdge.kind === 'idle') || e.state.playback.composite); }", timeout=15000)
         # walk: turn from the window, then forward, then let go (stop)
-        s0 = st(); drag(move, 0, 85, 0.3); page.wait_for_function("() => __playback.engine.state.scene.beat === 'turned'", timeout=20000)
-        time.sleep(1.0); play_shots.append(grab(page, "WALK (pull back): Lucia turns away from the window"))
+        s0 = st(); drag(move, 0, rl * k, 0.3); page.wait_for_function("() => __playback.engine.state.scene.beat === 'turned'", timeout=20000)
+        time.sleep(1.0); play_shots.append(grab(page, "LS stick DOWN = walk back: Lucia turns from the window"))
         page.wait_for_function("() => { const e = __playback.engine; return !e.busy && e.state.scene.beat === 'turned' && (!__playback.stage.cur.v || __playback.stage.cur.v.ended || __playback.stage.cur.v.paused); }", timeout=20000)
-        s0 = st(); drag(move, 0, -85, 0.4)
+        s0 = st(); drag(move, 0, -rl * k, 0.4)
         page.wait_for_function("h => __playback.engine.state.scene.history.length > h", arg=s0["h"], timeout=6000)
-        time.sleep(1.2); play_shots.append(grab(page, f"WALK FORWARD: {st()['edge']}"))
+        time.sleep(1.2); play_shots.append(grab(page, "LS stick UP = walk forward"))
         page.wait_for_function("() => { const e = __playback.engine; return !e.busy && e.state.scene.beat !== 'turned'; }", timeout=30000)
-        time.sleep(2.0); play_shots.append(grab(page, f"STOP (thumb released): she stops at {st()['beat']}"))
+        time.sleep(2.0); play_shots.append(grab(page, f"thumb off the stick = STOP (at {st()['beat']})"))
         log.append({"input": "walk + stop", "beat_after": st()["beat"]})
         # pause menu with its ad place
         t.down(3, *(lambda b_: (b_["x"] + b_["width"] / 2, b_["y"] + b_["height"] / 2))(page.locator("#touch .tc[data-id=menu]").bounding_box())); time.sleep(0.1); t.up(3)

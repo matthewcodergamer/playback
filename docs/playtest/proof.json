@@ -1,0 +1,62 @@
+[
+ {
+  "input": "RS stick LEFT = look left",
+  "answered": true,
+  "from": "center_wide",
+  "to": "center_wide",
+  "edge": "fl_ea42f7e8_0015866_0017066"
+ },
+ {
+  "input": "RS stick RIGHT = look right",
+  "answered": true,
+  "from": "fl16",
+  "to": "left",
+  "edge": "flr_ea42f7e8_0015866_0017066"
+ },
+ {
+  "input": "RS stick UP = look up",
+  "answered": true,
+  "from": "left",
+  "to": "left",
+  "edge": "window_center_to_up"
+ },
+ {
+  "input": "RS stick DOWN = look down",
+  "answered": true,
+  "from": "up",
+  "to": "center",
+  "edge": "fl_53e70325_0031600_0032400"
+ },
+ {
+  "input": "walk + stop",
+  "beat_after": "curtain"
+ },
+ {
+  "ad_units_built": [
+   {
+    "slot": "2048798319",
+    "client": "ca-pub-5025566183652379",
+    "format": "fluid",
+    "w": 0,
+    "h": 0,
+    "place": "menu"
+   },
+   {
+    "slot": "2048798319",
+    "client": "ca-pub-5025566183652379",
+    "format": "fluid",
+    "w": 287,
+    "h": 96,
+    "place": "pause"
+   },
+   {
+    "slot": "2048798319",
+    "client": "ca-pub-5025566183652379",
+    "format": "fluid",
+    "w": 0,
+    "h": 0,
+    "place": "loading"
+   }
+  ]
+ }
+]

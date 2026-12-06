@@ -7,8 +7,8 @@ import { bus } from '../core/bus.js';
 const CLIENT = 'ca-pub-5025566183652379';
 // The account's approved in-feed (fluid) unit, used in every place
 const UNIT = { slot: '2048798319', format: 'fluid', layoutKey: '-5x+c5+s-27+gr' };
-export const AD_SLOTS = { menu: UNIT, loading: UNIT, pause: UNIT, results: UNIT };
-const GAMEPLAY_GAP_MS = 4 * 60 * 1000;            // interstitials while playing: never closer than this
+export const AD_SLOTS = new Proxy({}, { get: () => UNIT });    // every ad place uses the approved unit
+const GAMEPLAY_GAP_MS = 2 * 60 * 1000;            // interstitials while playing: never closer than this
 
 class Ads {
   constructor() {
@@ -20,7 +20,7 @@ class Ads {
     if (location.protocol === 'file:' || navigator.webdriver) { this.diag.config = this.preview ? 'preview' : 'off (local/test)'; return; }   // never request ads from tests
     const s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous';
     s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${CLIENT}`;
-    s.dataset.adFrequencyHint = '60s';
+    s.dataset.adFrequencyHint = '30s';                // the shortest gap Google allows between ad breaks
     s.onerror = () => { this.diag.config = 'blocked'; };
     document.head.appendChild(s);
     window.adConfig({ preloadAdBreaks: 'on', sound: 'on', onReady: () => { this.ready = true; this.diag.config = 'ready'; } });

@@ -36,6 +36,7 @@ export class StartGate extends Screen {
     this.root.innerHTML = `<div class="bg" style="background-image:url('${background}')"></div><div class="shade"></div>
       <div class="gate-brand"><div class="wordmark">PLAYBACK</div><div class="sub">Prologue · Prison</div></div>
       <button class="gate-btn" data-nav>Press to Start <span class="gb"></span></button>
+      <div class="ad-box gate-ad" data-ad="gate"></div>
       <div class="gate-foot"><span>Unofficial fan project · not affiliated with Rockstar Games</span><span class="ver"></span></div>`;
     this.onSelect = () => onStart();
     this.reprompt();
@@ -121,7 +122,7 @@ export class SettingsScreen extends Screen {
     super(root, 'settings');
     this.onActionCb = onAction; this.onClose = onClose; this.cat = 0;
     this.root.innerHTML = `<div class="set-head"><h1>Settings</h1><div class="tabs"></div></div>
-      <div class="set-body"><div class="set-list"></div><aside class="set-desc"><h3></h3><p></p></aside></div><div class="foot"></div>`;
+      <div class="set-body"><div class="set-list"></div><aside class="set-desc"><h3></h3><p></p><div class="ad-box set-ad" data-ad="settings"></div></aside></div><div class="foot"></div>`;
     this.onTab = d => { this.cat = (this.cat + d + CATEGORIES.length) % CATEGORIES.length; sfx('move'); this.render(); nav.refresh(); };
     this.onBack = () => this.onClose();
     this.onAdjust = (el, d) => this.adjust(el, d);
@@ -181,7 +182,7 @@ export class PauseMenu extends Screen {
     super(root, 'pause');
     this.root.innerHTML = `<div class="pause-panel"><div class="wordmark sm">PAUSED</div><div class="pause-sub"></div>
       <nav class="menu-list">${[['resume', 'Resume'], ['settings', 'Settings'], ['controls', 'Controller Layout'], ['restart', 'Restart Scene'], ['quit', 'Quit to Main Menu']]
-        .map(([id, l]) => `<button class="mi" data-nav data-id="${id}"><span>${l}</span></button>`).join('')}</nav></div><div class="ad-box pause-ad" data-ad="pause"></div><div class="foot"></div>`;
+        .map(([id, l]) => `<button class="mi" data-nav data-id="${id}"><span>${l}</span></button>`).join('')}</nav></div><div class="ad-box pause-ad" data-ad="pause"></div><div class="ad-box pause-ad2" data-ad="pause2"></div><div class="foot"></div>`;
     this.onSelect = el => onSelect(el.dataset.id); this.onBack = onBack; this.reprompt();
   }
   setSub(t) { $('.pause-sub', this.root).textContent = t; }
@@ -196,7 +197,7 @@ export class LoadingScreen extends Screen {
       <button class="fs" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
       <div class="ld"><div class="ld-title"><i class="spin"></i><span class="pct">LOADING (0%)</span></div><div class="ld-stage">Preparing…</div><div class="ld-meta"></div></div>
       <button class="ld-start" data-nav hidden>START <span class="gb"></span></button><div class="ld-ready" hidden>READY TO START</div>
-      <button class="ld-retry" data-nav hidden>RETRY</button><div class="bar"><i></i></div><div class="ad-box loading-ad" data-ad="loading"></div>`;
+      <button class="ld-retry" data-nav hidden>RETRY</button><div class="bar"><i></i></div><div class="ad-box loading-ad" data-ad="loading"></div><div class="ad-box loading-ad2" data-ad="loading2"></div>`;
     this.onSelect = el => el.classList.contains('ld-retry') ? onRetry() : onStart();
     $('.fs', this.root).onclick = onFullscreen;
     this.reprompt();
@@ -220,7 +221,7 @@ export class Downloads extends Screen {
   constructor(root, { loader, sets, onClose }) {
     super(root, 'downloads');
     this.loader = loader; this.sets = sets;
-    this.root.innerHTML = `<div class="dl-panel"><h1>Downloads &amp; Storage</h1><div class="dl-storage"></div><div class="dl-list"></div><div class="dl-prog"></div></div><div class="foot"></div>`;
+    this.root.innerHTML = `<div class="dl-panel"><h1>Downloads &amp; Storage</h1><div class="dl-storage"></div><div class="dl-list"></div><div class="dl-prog"></div><div class="ad-box dl-ad" data-ad="downloads"></div></div><div class="foot"></div>`;
     this.onBack = onClose; this.onSelect = el => this.run(el.dataset.id);
     this.reprompt();
   }

@@ -237,3 +237,12 @@ body:has(#touch:not([hidden])) .hud-toasts { max-width: 46vw; }
 #touch .tpad .o { border: 2px solid rgba(255,255,255,.45); background: rgba(16,17,24,.25); }
 #touch .tpad .k { width: 46px; height: 46px; margin: -23px 0 0 -23px; transform: none; background: rgba(255,255,255,.55); }
 #touch.editing .tpad { display: none; }
+.main-info .ad-box + .ad-box { margin-top: .6em; }
+.loading-ad2 { position: absolute; right: calc(var(--safe-r) + 3%); bottom: 12%; width: min(336px, 30vw); min-height: 90px; }
+.loading-ad { top: 14%; }
+.pause-ad2 { position: absolute; right: calc(var(--safe-r) + 4%); bottom: 16%; width: min(336px, 32vw); min-height: 80px; }   /* right column: never on top of a menu button */
+.pause-ad { top: 30%; }
+.gate-ad { position: absolute; right: calc(var(--safe-r) + 5%); top: 12%; width: min(336px, 32vw); min-height: 90px; }
+.set-ad { margin-top: 1em; min-height: 90px; }
+.dl-ad { margin-top: 1em; min-height: 90px; }
+.end-ad { margin-top: 1em; min-height: 90px; }

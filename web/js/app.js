@@ -153,12 +153,15 @@ async function boot() {
   const save = () => { const S = engine.state; if (scene.beats.find(b => b.id === S.scene.beat)?.type === 'interactive') localStorage.setItem(SAVE, JSON.stringify({ scene: scene.id, beat: S.scene.beat, cam: S.camera.pos, at: Date.now() })); };
   bus.on('edge', ({ edge }) => {
     hud.skipHint(!!edge.skippable);
+    // chapter break: the opening cinematic hands over to play (spaced by GAMEPLAY_GAP_MS)
+    if (app.lastKind === 'cutscene' && edge.kind !== 'cutscene') ads.interstitial('next', 'chapter');
+    app.lastKind = edge.kind;
     if (edge.kind === 'cutscene' && edge.from === scene.start) settings.set('introSeen', true);
   });
   bus.on('state', () => { save(); });
   bus.on('clip-ended', () => {   // reaching the end of supplied footage: say so instead of freezing silently
     const b = scene.beats.find(x => x.id === (engine.currentEdge?.to || engine.state.scene.beat));
-    if (b?.type === 'end' && !engine.edgesFrom(b.id).length) { $('#endcard').hidden = false; app.ended = true; }
+    if (b?.type === 'end' && !engine.edgesFrom(b.id).length) { $('#endcard').hidden = false; app.ended = true; ads.display($('#endcard')); ads.interstitial('next', 'end_of_build'); }
   });
 
   // --- screens ---
@@ -192,8 +195,8 @@ async function boot() {
       if (id === 'start') startScene(scene.start);
       else if (id === 'window') startScene(scene.hub || 'window', scene.hub_cam);
       else if (id === 'continue') { const s = hasSave(); startScene(s?.beat || scene.hub || 'window', s?.cam); }
-      else if (id === 'settings') { main.hide(); settingsScr.show(); }
-      else if (id === 'downloads') { main.hide(); downloads.show(); }
+      else if (id === 'settings') { main.hide(); ads.interstitial('browse', 'menu_settings').then(() => { settingsScr.show(); ads.display(settingsScr.root); }); }
+      else if (id === 'downloads') { main.hide(); ads.interstitial('browse', 'menu_downloads').then(() => { downloads.show().then(() => ads.display(downloads.root)); }); }
       else if (id === 'layout') { main.hide(); chooser.show(); }
       else if (id === 'ultra') unlockUltra();
     } });
@@ -210,7 +213,7 @@ async function boot() {
   if (quality.phone()) main.root.querySelector('[data-id="ultra"]').hidden = true;   // phones stay on 1080p
   const cov = manifest.coverage_summary;
   main.setInfo(`<div class="mi-k">Build v${manifest.library_version}</div><div>${Object.values(manifest.assets).length} game assets installed</div>` +
-    `<div class="mi-build" id="buildStamp"></div><div class="ad-box" data-ad="menu"></div>`);
+    `<div class="mi-build" id="buildStamp"></div><div class="ad-box" data-ad="menu"></div><div class="ad-box" data-ad="menu2"></div>`);
   ads.display(main.root);
   fetch('data/build.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(b => {   // written by the Pages deploy
     const el = $('#buildStamp'); if (el && b) el.textContent = `Live build ${b.short} · ${b.deployed}`;
@@ -303,7 +306,7 @@ async function boot() {
     if (!settings.get('calibrated')) calib.show(); else main.show();
   } });
   gate.root.querySelector('.ver').textContent = `library v${manifest.library_version}`;
-  gate.show();
+  gate.show(); ads.display(gate.root);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   app.mode = 'menu'; app.ready = true; bus.emit('app-ready');
 }

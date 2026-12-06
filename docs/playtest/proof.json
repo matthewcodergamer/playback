@@ -45,6 +45,14 @@
     "slot": "2048798319",
     "client": "ca-pub-5025566183652379",
     "format": "fluid",
+    "w": 0,
+    "h": 0,
+    "place": "menu2"
+   },
+   {
+    "slot": "2048798319",
+    "client": "ca-pub-5025566183652379",
+    "format": "fluid",
     "w": 287,
     "h": 96,
     "place": "pause"
@@ -53,9 +61,33 @@
     "slot": "2048798319",
     "client": "ca-pub-5025566183652379",
     "format": "fluid",
+    "w": 287,
+    "h": 96,
+    "place": "pause2"
+   },
+   {
+    "slot": "2048798319",
+    "client": "ca-pub-5025566183652379",
+    "format": "fluid",
     "w": 0,
     "h": 0,
     "place": "loading"
+   },
+   {
+    "slot": "2048798319",
+    "client": "ca-pub-5025566183652379",
+    "format": "fluid",
+    "w": 0,
+    "h": 0,
+    "place": "loading2"
+   },
+   {
+    "slot": "2048798319",
+    "client": "ca-pub-5025566183652379",
+    "format": "fluid",
+    "w": 0,
+    "h": 0,
+    "place": "gate"
    }
   ]
  }

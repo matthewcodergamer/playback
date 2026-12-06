@@ -88,7 +88,8 @@ ${(cov.summary.unsupported || cs.unsupported || []).length ? `<p style="color:va
 
 html += `<section class="block" id="shots"><h2>Screenshots from the automated browser tests</h2>
 <div class="gal">${(files.screenshots || []).filter(n => /\.(png|jpg)$/.test(n)).map(n => img('screenshots', n)).join('') || '<p class="missing">No screenshots published.</p>'}</div></section>`;
-$('#main').innerHTML = html.replace('<section class="block" id="library">', '<div class="ad-box" data-ad="results" style="margin:0 0 1rem"></div><section class="block" id="library">');
+let adN = 0;   // an in-feed ad before every section
+$('#main').innerHTML = html.replace(/<section class="block"/g, m => `<div class="ad-box" data-ad="results${adN++}" style="margin:0 0 1rem"></div>` + m);
 ads.display();
 
 function lcm(a, b) { const g = (x, y) => (y ? g(y, x % y) : x); return a / g(a, b) * b; }

@@ -99,7 +99,7 @@ export class TouchController {
           .map(([c, b]) => `<div class="fb ${c}" data-btn="${b}">${glyph(L, b, { size: 34 })}</div>`).join('');
         el.querySelectorAll('[data-btn]').forEach(d => this.bindButton(d, +d.dataset.btn));
       } else if (p.stick) {
-        el.innerHTML = `<div class="ring"><i class="tick t"></i><i class="tick b"></i><i class="tick l"></i><i class="tick r"></i><div class="knob"><span>${p.stick === 'ls' ? lab[BTN.LS] : lab[BTN.RS]}</span></div></div>`;
+        el.innerHTML = `<div class="ring"><i class="tick t"></i><i class="tick b"></i><i class="tick l"></i><i class="tick r"></i><div class="knob"><span>${p.stick === 'ls' ? 'MOVE' : 'LOOK'}</span></div></div>`;
         this.bindStick(el, p.stick);
       }
       this.root.appendChild(el);

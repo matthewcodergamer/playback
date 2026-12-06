@@ -246,3 +246,6 @@ body:has(#touch:not([hidden])) .hud-toasts { max-width: 46vw; }
 .set-ad { margin-top: 1em; min-height: 90px; }
 .dl-ad { margin-top: 1em; min-height: 90px; }
 .end-ad { margin-top: 1em; min-height: 90px; }
+
+/* sticks say what they do */
+#touch .tc.stick .knob span { font-size: 11px; letter-spacing: .08em; font-weight: 700; }

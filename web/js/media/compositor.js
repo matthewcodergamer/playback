@@ -14,12 +14,18 @@ in vec2 p; out vec2 uv; uniform vec4 view;
 void main(){ uv = vec2(p.x, 1.0 - p.y); vec2 s = view.xy + p * view.zw; gl_Position = vec4(s * 2.0 - 1.0, 0.0, 1.0); }`;
 const FS = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o;
-uniform sampler2D envT, charT, zoneT; uniform mat3 toRef; uniform vec4 crect; uniform vec2 size, bars, band; uniform int subs;
+uniform sampler2D envT, charT, zoneT; uniform mat3 toRef, fromRef; uniform vec4 crect; uniform vec2 size, bars, band; uniform int subs, lockCam; uniform float zoom;
 float white(vec2 u){ vec3 b = texture(envT, u).rgb; float mn = min(b.r, min(b.g, b.b)), mx = max(b.r, max(b.g, b.b));
   return clamp((mn - 0.72) / 0.12, 0.0, 1.0) * step(mx - mn, 0.2); }
 void main(){
-  vec3 e = texture(envT, uv).rgb; vec2 p = uv * size;
-  vec3 q = toRef * vec3(p, 1.0); vec2 cu = (q.xy / q.z - crect.xy) / crect.zw;
+  vec2 p = uv * size, euv = uv, cu;
+  if (lockCam == 1) {
+    // locked camera: draw in the reference camera (the recording's slow drift removed) with a tiny zoom
+    // that hides the edges; the world frame is pulled into that camera instead of Lucia into the world's
+    vec2 pr = size * 0.5 + (p - size * 0.5) / zoom; vec3 pe = fromRef * vec3(pr, 1.0);
+    euv = (pe.xy / pe.z) / size; cu = (pr - crect.xy) / crect.zw;
+  } else { vec3 q = toRef * vec3(p, 1.0); cu = (q.xy / q.z - crect.xy) / crect.zw; }
+  vec3 e = texture(envT, euv).rgb;
   vec3 c = e; float z = 0.0;
   if (cu.x >= 0.0 && cu.y >= 0.0 && cu.x <= 1.0 && cu.y <= 1.0) { z = texture(zoneT, cu).r; c = texture(charT, cu).rgb; }
   vec3 outc = mix(e, c, z);
@@ -32,6 +38,11 @@ void main(){
   o = vec4(outc, 1.0);
 }`;
 
+function inv3(m) {
+  const [a, b, c, d, e, f, g, h, i] = m, A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g, det = a * A + b * B + c * C || 1;
+  return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
+}
+
 export class Compositor {
   constructor(root) {
     this.canvas = document.createElement('canvas'); this.canvas.className = 'composite';
@@ -42,7 +53,7 @@ export class Compositor {
     // keep the decoders in the document (tiny, invisible): detached videos may not present new frames while
     // paused or seeking, and iOS Safari throttles detached media
     for (const v of [this.env, this.char]) { v.className = 'composite-src'; root.appendChild(v); }
-    this.active = null; this.envFrame = 0;
+    this.active = null; this.envFrame = 0; this.lock = true;
     if (!gl) return;
     const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
     const pr = this.prog = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
@@ -54,7 +65,7 @@ export class Compositor {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; });
     const U = n => gl.getUniformLocation(pr, n);
-    this.u = { view: U('view'), toRef: U('toRef'), crect: U('crect'), size: U('size'), bars: U('bars'), band: U('band'), subs: U('subs') };
+    this.u = { view: U('view'), toRef: U('toRef'), fromRef: U('fromRef'), crect: U('crect'), size: U('size'), bars: U('bars'), band: U('band'), subs: U('subs'), lockCam: U('lockCam'), zoom: U('zoom') };
     gl.uniform1i(U('envT'), 0); gl.uniform1i(U('charT'), 1); gl.uniform1i(U('zoneT'), 2);
   }
   mkVideo() { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = true; v.preload = 'auto'; v.setAttribute('playsinline', ''); v.crossOrigin = 'anonymous'; return v; }
@@ -112,6 +123,9 @@ export class Compositor {
     if (this.envClock) this.envFrame = Math.floor(this.env.currentTime * d.fps) % d.env.frames;
     const h = d.env.to_ref[Math.min(this.envFrame, d.env.to_ref.length - 1)];
     gl.uniformMatrix3fv(this.u.toRef, false, [h[0], h[3], h[6], h[1], h[4], h[7], h[2], h[5], h[8]]);   // row-major -> column-major
+    const iv = inv3(h); gl.uniformMatrix3fv(this.u.fromRef, false, [iv[0], iv[3], iv[6], iv[1], iv[4], iv[7], iv[2], iv[5], iv[8]]);
+    const drift = d.quality?.camera?.window_drift_px_max ?? 14;
+    gl.uniform1i(this.u.lockCam, this.lock ? 1 : 0); gl.uniform1f(this.u.zoom, 1 + 2 * (drift + 4) / fw);
     const px = d.char.px; gl.uniform4f(this.u.crect, px[0], px[1], px[2], px[3]);
     gl.uniform2f(this.u.size, fw, fh);
     const lb = d.env.letterbox || [0, fh]; gl.uniform2f(this.u.bars, lb[0], lb[1]);

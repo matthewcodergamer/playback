@@ -10,7 +10,7 @@ export const DEFAULTS = {
   frameInterpolation: 'off',    // off | experimental (see PERFORMANCE.md)
   brightness: 15,               // 0..30, 15 = neutral
   transitionStyle: 'measured',
-  directControl: true,         // the stick drives the camera/walk frame by frame, recentre after release
+  directControl: true, autoRecenter: false, lockIdleCamera: true,         // the stick drives the camera/walk frame by frame, recentre after release
   ultraUntil: 0,                // time until which the rewarded 4K unlock lasts
   compositeIdle: true,          // living-world idle (pre-rendered composite, see docs/COMPOSITING.md); off = recorded idle clips only
   allowSynthetic: true,         // reversed camera moves (labelled synthetic, see FREELOOK.md)  // measured (use analysed method) | cuts (never blend)

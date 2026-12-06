@@ -17,6 +17,12 @@ export class Engine {
   constructor({ manifest, scene, stage, loader, quality, hud, compositor = null, composites = {} }) {
     Object.assign(this, { m: manifest, scene, stage, loader, quality, hud, compositor, composites });
     this.sel = new Selector(manifest, quality);
+    // An idle must not move the camera on its own: keep only idle takes analysed as a held camera with no
+    // real pan (some pieces cut from free-look recordings drift, pull out or twitch). Where none is left the
+    // engine holds the frame instead.
+    const still = id => { const c = manifest.assets[id]?.camera; return !c || (c.label === 'CAM_HOLD' && Math.abs(c.total_yaw || 0) < 0.03 && Math.abs(c.total_pitch || 0) < 0.03); };
+    for (const e of scene.edges) if (e.action === 'IDLE') { const k = e.assets.filter(still); e.assets_all = e.assets; e.assets = k; }
+    scene.edges = scene.edges.filter(e => e.action !== 'IDLE' || e.assets.length);
     this.beats = Object.fromEntries(scene.beats.map(b => [b.id, b]));
     this.state = {
       scene: { id: scene.id, beat: null, history: [] },
@@ -172,6 +178,7 @@ export class Engine {
     try {
       const v = x => ({ url: x.url, sha256: x.sha256, bytes: x.bytes });
       const [env, char] = await Promise.all([this.loader.get(v(def.env), { priority: true }), this.loader.get(v(def.char), { priority: true })]);
+      this.compositor.lock = settings.get('lockIdleCamera') !== false;   // idle camera perfectly still
       await this.compositor.prepare(def, { env, char }); this.stage.hold(); await this.compositor.start(def);
     }
     catch (err) {

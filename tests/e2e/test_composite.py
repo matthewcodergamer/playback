@@ -48,7 +48,9 @@ def test_living_world_idle(server, browser):
     d = next(iter(LIVE.values()))
     ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1); page = ctx.new_page(); errs = []
     page.on("pageerror", lambda e: errs.append(str(e)))
-    boot_to_menu(page, server); start_from(page, "window")
+    boot_to_menu(page, server)
+    page.evaluate("() => __playback.settings.set('lockIdleCamera', false)")   # the pixel check below uses the world camera math
+    start_from(page, "window")
     page.wait_for_function("() => __playback.engine.state.playback.composite", timeout=60000)
     assert page.evaluate("() => __playback.compositor.active && __playback.compositor.canvas.style.opacity") == "1"
     # both clocks run, frames are drawn

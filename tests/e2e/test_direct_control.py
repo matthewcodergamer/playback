@@ -23,8 +23,8 @@ def test_stick_drives_camera(server, browser):
         t.down(1, *c)
         for k in range(1, 6): t.move(1, c[0] + dx * R * k / 5, c[1]); time.sleep(0.016)
 
-    push(-1); time.sleep(0.7); moving = page.evaluate(STATE)
-    assert not moving["comp"] and not moving["paused"], moving
+    push(-1); page.wait_for_function("() => !__playback.engine.state.playback.composite", timeout=3000); time.sleep(0.2); moving = page.evaluate(STATE)
+    assert not moving["comp"] and "idle" not in moving["edge"], moving              # the push took over the camera
     t.up(1); time.sleep(0.5); a = page.evaluate(STATE); time.sleep(0.5); b = page.evaluate(STATE)
     assert a["paused"] and abs(a["t"] - b["t"]) < 0.01 and a["edge"] == b["edge"], (a, b)          # stopped where it was
     push(1)
@@ -33,8 +33,10 @@ def test_stick_drives_camera(server, browser):
         first = page.evaluate("() => __playback.engine.state.scene.history.slice(-1)[0]")
         assert first["reason"] == "reverse", first
         assert abs((first["at"] / 1000) - (a["dur"] - a["t"])) < 0.1, (first, a)                  # same frame, mirrored time
-    t.up(1)
-    page.wait_for_function("() => __playback.engine.state.playback.composite", timeout=8000)          # recentred home
+    t.up(1); time.sleep(0.4); x = page.evaluate(STATE); time.sleep(2.5); y = page.evaluate(STATE)
+    assert x["edge"] == y["edge"] and abs(x["t"] - y["t"]) < 0.01, (x, y)      # hands off: nothing moves on its own
+    page.evaluate("() => __playback.settings.set('autoRecenter', true)")        # opt-in recentre still works
+    page.wait_for_function("() => __playback.engine.state.playback.composite", timeout=8000)
     assert page.evaluate("() => !!(__playback.mixer && __playback.mixer.bed)"), "room bed not playing"
     m = page.evaluate("() => __playback.metrics.session")
     assert any(x.get("kind", "").startswith("recenter") for x in m["transitions"]), m["transitions"][-5:]

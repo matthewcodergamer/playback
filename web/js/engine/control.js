@@ -62,9 +62,9 @@ export class DirectControl {
       const r = Math.max(0.5, Math.min(2, this.rate)); if (Math.abs(v.playbackRate - r) > 0.02) v.playbackRate = r;
       if (v.paused) { v.play().catch(() => {}); this.stoppedAt = 0; }
     }
-    if (v.paused && this.stoppedAt && performance.now() - this.lastTouch > 1500) {
-      if (k === 'walk') this.settling = true;                               // walk on to her next standing spot
-      else this.recenter();
+    // nothing moves without the player: auto-recentre and walk-settle exist only as opt-in settings
+    if (v.paused && this.stoppedAt && performance.now() - this.lastTouch > 1500 && settings.get('autoRecenter')) {
+      if (k === 'walk') this.settling = true; else this.recenter();
     }
   }
   // Same footage played backwards, entered at the mirrored time: the picture does not change, the motion does.
@@ -99,6 +99,7 @@ export class DirectControl {
   maybeRecenter() {
     const e = this.e, S = e.state; if (settings.get('directControl') === false) return;
     if (this.recentering || e.compositor?.active || S.scene.beat !== this.hubBeat || S.camera.pos === this.hubCam) return;
+    if (!settings.get('autoRecenter')) return;
     if (!S.playback.holding && e.currentEdge?.action === 'IDLE') return;   // a living idle here: stay, like a real camera
     if (performance.now() - this.lastTouch > 1500 && !e.busy) this.recenter();
   }

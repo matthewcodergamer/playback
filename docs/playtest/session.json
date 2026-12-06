@@ -1,0 +1,88 @@
+{
+ "marks": [
+  {
+   "t": 3.43,
+   "label": "stay at the window (no input)"
+  },
+  {
+   "t": 6.94,
+   "label": "RS held LEFT: keep looking left"
+  },
+  {
+   "t": 12.67,
+   "label": "RS held RIGHT: look back right"
+  },
+  {
+   "t": 17.4,
+   "label": "RS UP: look up"
+  },
+  {
+   "t": 19.34,
+   "label": "RS DOWN: look down"
+  },
+  {
+   "t": 22.32,
+   "label": "stay (no input)"
+  },
+  {
+   "t": 24.82,
+   "label": "LS DOWN: turn from the window"
+  },
+  {
+   "t": 27.63,
+   "label": "LS UP: walk forward"
+  },
+  {
+   "t": 30.89,
+   "label": "thumb off: she stops"
+  }
+ ],
+ "fps": 25.0,
+ "frames": 847,
+ "median_frame_change": 2.16,
+ "hard_jumps": [
+  [
+   19.72,
+   16.0
+  ],
+  [
+   19.8,
+   22.9
+  ],
+  [
+   20.76,
+   17.8
+  ],
+  [
+   21.6,
+   17.6
+  ],
+  [
+   22.44,
+   17.5
+  ],
+  [
+   23.36,
+   17.6
+  ],
+  [
+   24.24,
+   17.6
+  ],
+  [
+   25.04,
+   16.8
+  ]
+ ],
+ "black_frames_s": [],
+ "latency_ms": [
+  526,
+  1361,
+  182,
+  132,
+  115,
+  33
+ ],
+ "refused_inputs": 0,
+ "decoder_errors": 0
+}

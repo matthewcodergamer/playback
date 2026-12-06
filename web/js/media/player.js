@@ -99,13 +99,22 @@ export class VideoStage {
     try { await this.start(v, key); } catch (e) { metrics.push('decoderErrors', { kind: 'play', asset: key, msg: String(e) }); throw e; }
     const shownAt = await firstFrame;
     const fade = method === 'short_crossfade' && prev ? crossfadeMs : 0;
-    v.style.transition = fade ? `opacity ${fade}ms linear` : 'none';
-    v.style.zIndex = 2; v.style.opacity = 1;
-    this.ramp(s, audio ? 1 : 0); if (prev && prev !== s) this.ramp(prev, 0);   // micro-ramps only: no audible fade
+    // Every clip element stays opaque and already composited; switching only changes the stacking order.
+    // (Showing an element that was transparent made the browser build its layer at that moment, which
+    // showed as a black frame between clips in recordings of real play.)
     if (prev && prev !== s) {
-      prev.v.style.zIndex = 1;
-      setTimeout(() => { prev.v.style.transition = 'none'; prev.v.style.opacity = 0; prev.v.pause(); prev.locked = false; }, fade + 34);
-    }
+      if (fade) {                                    // new clip directly underneath, the old one fades out on top
+        v.style.transition = 'none'; v.style.zIndex = 2; prev.v.style.zIndex = 3;
+        prev.v.style.transition = `opacity ${fade}ms linear`; prev.v.style.opacity = 0;
+      } else { v.style.zIndex = 3; prev.v.style.zIndex = 1; }
+      this.ramp(s, audio ? 1 : 0); this.ramp(prev, 0);   // micro-ramps only: no audible fade
+      setTimeout(() => {
+        if (this.cur === s) v.style.zIndex = 3;              // a newer switch may already have happened
+        prev.v.style.transition = 'none'; prev.v.style.opacity = 1;
+        if (prev !== this.cur) { prev.v.style.zIndex = 1; prev.v.pause(); prev.locked = false; }
+      }, fade + 34);
+    } else { v.style.zIndex = 3; this.ramp(s, audio ? 1 : 0); }
+    for (const o of this.slots) if (o !== s && o !== prev && o.v.style.zIndex !== '1') { o.v.style.transition = 'none'; o.v.style.opacity = 1; o.v.style.zIndex = 1; }
     this.cur = s; s.used = performance.now();
     metrics.push('transitions', { to: key, from: prev?.key || null, method, ms: Math.round(shownAt - t0) });
     this.trackFrames(s);

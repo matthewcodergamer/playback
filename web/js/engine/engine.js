@@ -224,7 +224,11 @@ export class Engine {
     const ang = Math.hypot(x, y) > 0.2 ? Math.atan2(x, -y) : null;          // stick angle, 0 = up/forward, clockwise
     const sector = k => k * Math.PI / 4, d = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     const order = [(i + 1) % 8, (i + 7) % 8].sort((a, b) => ang === null ? 0 : d(sector(a) - ang) - d(sector(b) - ang));
-    for (const k of order) { const alt = `${m[1]}_${ring[k]}`, cc = this.candidates(alt); if (cc.length) return { action: alt, c: cc, snapped: true }; }
+    for (const k of order) {
+      // only footage that really is that neighbouring direction (aliases would widen a 45° snap to 90°)
+      const alt = `${m[1]}_${ring[k]}`, cc = this.candidates(alt).filter(e => e.action === alt || (e.accepts || []).includes(alt));
+      if (cc.length) return { action: alt, c: cc, snapped: true };
+    }
     return { action, c };
   }
   tryAction(action, detail) {

@@ -94,7 +94,7 @@ export class Compositor {
     const shown = new Promise(res => { this.onFirst = res; });
     const loop = () => { if (!this.active) return; this.draw(); this.raf = requestAnimationFrame(loop); };
     loop();
-    await shown; this.canvas.style.transition = 'none'; this.canvas.style.opacity = 1; this.canvas.style.zIndex = 3;
+    await shown; this.canvas.style.transition = 'none'; this.canvas.style.opacity = 1; this.canvas.style.zIndex = 5;
     metrics.push('transitions', { kind: 'composite_start', id: def.id, ms: Math.round(performance.now() - this.t0) });
   }
   draw() {

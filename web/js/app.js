@@ -192,12 +192,14 @@ async function boot() {
             ['window', 'Skip to Gameplay', 'Begin at the prison window'], ['downloads', 'Downloads', 'Offline scenes & storage'],
             ['ultra', 'Unlock 4K Ultra', 'Watch a short ad: 4K picture for 30 minutes'], ['settings', 'Settings'], ['layout', 'Controller Layout']],
     onSelect: id => {
+      // full-screen ad breaks on menu choices (Google shows one at most every 30 s; otherwise this returns at once)
+      if (['start', 'window', 'continue'].includes(id)) ads.interstitial('next', 'menu_' + id);
       if (id === 'start') startScene(scene.start);
       else if (id === 'window') startScene(scene.hub || 'window', scene.hub_cam);
       else if (id === 'continue') { const s = hasSave(); startScene(s?.beat || scene.hub || 'window', s?.cam); }
       else if (id === 'settings') { main.hide(); ads.interstitial('browse', 'menu_settings').then(() => { settingsScr.show(); ads.display(settingsScr.root); }); }
       else if (id === 'downloads') { main.hide(); ads.interstitial('browse', 'menu_downloads').then(() => { downloads.show().then(() => ads.display(downloads.root)); }); }
-      else if (id === 'layout') { main.hide(); chooser.show(); }
+      else if (id === 'layout') { main.hide(); ads.interstitial('browse', 'menu_layout').then(() => chooser.show()); }
       else if (id === 'ultra') unlockUltra();
     } });
   // Rewarded ad: 4K picture for 30 minutes (real: the 2160p copies are only streamed while unlocked).
@@ -224,9 +226,9 @@ async function boot() {
     onBack: () => resumeGame(),
     onSelect: id => {
       if (id === 'resume') resumeGame();
-      else if (id === 'settings') { pause.hide(); settingsScr.show(); }
-      else if (id === 'controls') { pause.hide(); chooser.show(); }
-      else if (id === 'restart') { pause.hide(); $('#endcard').hidden = true; app.mode = 'game'; engine.resume(); engine.state.camera.pos = scene.hub_cam || engine.state.camera.pos; engine.start(scene.hub || 'window'); }
+      else if (id === 'settings') { pause.hide(); ads.interstitial('browse', 'pause_settings').then(() => { settingsScr.show(); ads.display(settingsScr.root); }); }
+      else if (id === 'controls') { pause.hide(); ads.interstitial('browse', 'pause_controls').then(() => chooser.show()); }
+      else if (id === 'restart') { ads.interstitial('next', 'restart'); pause.hide(); $('#endcard').hidden = true; app.mode = 'game'; engine.resume(); engine.state.camera.pos = scene.hub_cam || engine.state.camera.pos; engine.start(scene.hub || 'window'); }
       else if (id === 'quit') { pause.hide(); stopGame(); main.root.querySelector('[data-id="continue"]').hidden = !hasSave(); ads.interstitial('browse', 'quit_to_menu').then(() => main.show()); }
     } });
 
@@ -280,7 +282,7 @@ async function boot() {
   });
   // Skipping requires the explicit Skip control (or confirm button): a touch that misses a controller button
   // used to land on the stage and skip the cinematic by accident.
-  hud.onSkip = () => { if (app.mode === 'game' && engine.currentEdge?.skippable && engine.skipCutscene()) hud.skipHint(false); };
+  hud.onSkip = () => { if (app.mode === 'game' && engine.currentEdge?.skippable && engine.skipCutscene()) { hud.skipHint(false); ads.interstitial('next', 'skip_cinematic'); } };
   // Portrait on phones: pause gameplay and show the rotate guidance.
   const mq = matchMedia('(orientation: portrait) and (pointer: coarse)');
   const orient = () => { $('#rotate').hidden = !mq.matches; if (mq.matches && app.mode === 'game') pauseGame(); };

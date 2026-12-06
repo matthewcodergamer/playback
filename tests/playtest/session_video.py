@@ -59,18 +59,18 @@ def main():
             except Exception: pass
 
         mark("stay at the window (no input)"); time.sleep(3.0)
-        stick(rs, rr, -1, 0, 0.9, "RS held LEFT: camera turns left"); mark("let go: camera stops on that frame"); time.sleep(0.9)
-        stick(rs, rr, 1, 0, 0.5, "RS RIGHT: turns back from the same frame"); mark("let go again"); time.sleep(0.4)
+        stick(rs, rr, -1, 0, 0.9, "LOOK held LEFT: camera turns left"); mark("let go: camera stops on that frame"); time.sleep(0.9)
+        stick(rs, rr, 1, 0, 0.5, "LOOK RIGHT: turns back from the same frame"); mark("let go again"); time.sleep(0.4)
         mark("hands off: camera stays exactly where you left it"); time.sleep(2.5)
-        stick(rs, rr, 1, 0, 1.6, "RS held RIGHT: look right"); mark("let go"); time.sleep(0.6)
+        stick(rs, rr, 1, 0, 1.6, "LOOK held RIGHT"); mark("let go"); time.sleep(0.6)
         mark("hands off: stays put"); time.sleep(2.0)
-        stick(rs, rr, 0, -1, 0.9, "RS UP: look up"); time.sleep(2.6)
-        stick(rs, rr, 0, 1, 0.9, "RS DOWN: look down"); time.sleep(2.6)
+        stick(rs, rr, 0, -1, 0.9, "LOOK UP"); time.sleep(2.6)
+        stick(rs, rr, 0, 1, 0.9, "LOOK DOWN"); time.sleep(2.6)
         mark("stay (no input): world keeps moving"); time.sleep(2.5)
-        stick(ls, rl, 0, 1, 1.4, "LS held DOWN: Lucia turns from the window")
+        stick(ls, rl, 0, 1, 2.6, "MOVE held DOWN: Lucia turns from the window (only while held)")
         page.wait_for_function("() => __playback.engine.state.scene.beat === 'turned'", timeout=20000); idle_wait(20); time.sleep(0.5)
-        stick(ls, rl, 0, -1, 1.2, "LS held UP: walk"); mark("let go: she stops"); time.sleep(1.0)
-        stick(ls, rl, 0, -1, 2.5, "LS held UP: walk on")
+        stick(ls, rl, 0, -1, 1.2, "MOVE held UP: walk"); mark("let go: she stops"); time.sleep(1.0)
+        stick(ls, rl, 0, -1, 2.5, "MOVE held UP: walk on")
         mark("thumb off"); time.sleep(3.0)
         m = page.evaluate("() => ({ lat: __playback.metrics.session.latency.map(x => x.ms), unsup: __playback.metrics.session.unsupported.length, dec: __playback.metrics.session.decoderErrors.length })")
         vid = page.video.path()
@@ -95,7 +95,7 @@ def main():
            "latency_ms": m["lat"], "refused_inputs": m["unsup"], "decoder_errors": m["dec"]}
     (OUT / "session.json").write_text(json.dumps(res, indent=1)); print(json.dumps({k: v for k, v in res.items() if k != "marks"}))
     # filmstrip of the held left turn
-    tl = next(x["t"] for x in marks if x["label"].startswith("RS held LEFT"))
+    tl = next(x["t"] for x in marks if x["label"].startswith("LOOK held LEFT"))
     idx = [int((tl + 0.1 + k * 0.12) * fps) for k in range(16)]
     tiles = [cv2.resize(frames[min(i, len(frames) - 1)], (448, 175)) for i in idx]
     for k, im in enumerate(tiles): cv2.putText(im, f"+{k * 120} ms", (8, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2)

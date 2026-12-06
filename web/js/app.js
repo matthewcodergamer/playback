@@ -10,6 +10,7 @@ import { AssetLoader } from './media/loader.js';
 import { Quality } from './media/quality.js';
 import { Engine } from './engine/engine.js';
 import { Compositor } from './media/compositor.js';
+import { ads } from './ads/ads.js';
 import { mixer } from './audio/mixer.js';
 import { sfx } from './audio/ui-audio.js';
 import { Hud } from './ui/hud.js';
@@ -35,11 +36,33 @@ function applyVisualSettings() {
   document.body.classList.toggle('rm', settings.get('reduceMotion'));
 }
 
-async function fullscreen() {
+// iPhone Safari has no fullscreen for web pages (requestFullscreen does not exist there; iPad has it).
+// The real fullscreen on iPhone is the home-screen app (app.webmanifest display: fullscreen), so the button
+// explains that instead of silently doing nothing. Auto-fullscreen on start stays silent.
+const IS_STANDALONE = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+async function fullscreen(explicit = true) {
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  const cur = document.fullscreenElement || document.webkitFullscreenElement;
+  if (!req) { if (explicit && !IS_STANDALONE) fullscreenHelp(); return; }
   try {
-    if (!document.fullscreenElement) { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape').catch(() => {}); }
-    else await document.exitFullscreen();
-  } catch { /* iOS Safari: no element fullscreen; landscape guidance overlay still applies */ }
+    if (!cur) { await req.call(el, { navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape').catch(() => {}); }
+    else await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } catch { if (explicit) fullscreenHelp(); }
+}
+function fullscreenHelp() {
+  let d = $('#fs-help');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'fs-help'; d.setAttribute('role', 'dialog');
+    d.innerHTML = `<div class="box"><h3>Fullscreen on iPhone</h3>
+      <p>Safari on iPhone doesn't let web pages go fullscreen. Two ways to get the whole screen:</p>
+      <ol><li><b>Install it:</b> tap <b>Share</b> <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2"/></svg> → <b>Add to Home Screen</b>, then open <b>Playback</b> from your home screen. It runs fullscreen with no Safari bars.</li>
+      <li><b>Right now:</b> tap <b>aA</b> (or ☰) in the address bar → <b>Hide Toolbar</b>.</li></ol>
+      <button type="button">Got it</button></div>`;
+    document.body.appendChild(d);
+    const close = e => { e.stopPropagation(); d.hidden = true; };
+    d.querySelector('button').addEventListener('click', close); d.addEventListener('click', e => { if (e.target === d) close(e); });
+  }
+  d.hidden = false;
 }
 
 function sceneSets(m, quality) {
@@ -81,17 +104,17 @@ async function installLibrary(manifest, quality, loader) {
   boot.appendChild(wrap);
   const badge = document.createElement('div'); badge.className = 'install-badge'; badge.hidden = true; document.body.appendChild(badge);
   const fmt = b => b > 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : (b / 1048576).toFixed(0) + ' MB';
-  msg.textContent = `Installing Library v${manifest.library_version} — ${all.length} videos (${fmt(totalMB * 1048576)}) so every move works`;
+  msg.textContent = `Installing game data v${manifest.library_version} — ${fmt(totalMB * 1048576)}`;
   const show = ({ done, total, speed }) => {
     const already = all.length - (total ? all.filter(v => !loader.isCached(v)).length : 0);
     const f = total ? done / total : 1;
     pct.textContent = `${Math.floor(f * 100)}%`; wrap.querySelector('i').style.width = `${f * 100}%`;
     wrap.querySelector('.sub').textContent = `${fmt(done)} of ${fmt(total)}${speed ? ` · ${fmt(speed)}/s` : ''}${already ? ` · ${already} already here` : ''}`;
-    badge.textContent = `Installing library v${manifest.library_version} · ${Math.floor(f * 100)}%`;
+    badge.textContent = `Installing game data · ${Math.floor(f * 100)}%`;
   };
   show({ done: 0, total: 1 });
   const job = loader.downloadSet(all, show).then(() => {
-    LS.set('playback.library.installed', stamp); badge.textContent = `Library v${manifest.library_version} installed`;
+    LS.set('playback.library.installed', stamp); badge.textContent = 'Game data installed';
     setTimeout(() => badge.remove(), 2500); bus.emit('library-installed', { version: manifest.library_version });
   }, e => { badge.textContent = 'Install paused — will resume next launch'; msg.textContent = 'Install failed: ' + e.message; });
   const early = new Promise(res => wrap.querySelector('button').addEventListener('click', res, { once: true }));
@@ -163,7 +186,7 @@ async function boot() {
     background: async () => { const v = firstIdleVariant(); return v ? loader.get(v) : ''; }, poster: bgStill,
     items: [['continue', 'Continue', 'Resume at your last position'], ['start', 'Start Prologue', 'Opening cinematic, then Lucia at the window'],
             ['window', 'Skip to Gameplay', 'Begin at the prison window'], ['downloads', 'Downloads', 'Offline scenes & storage'],
-            ['settings', 'Settings'], ['layout', 'Controller Layout'], ['browser', 'Asset Browser', 'Footage, analysis & coverage'], ['results', 'Results', 'Library v5, living-world idle, playtest & tests']],
+            ['ultra', 'Unlock 4K Ultra', 'Watch a short ad: 4K picture for 30 minutes'], ['settings', 'Settings'], ['layout', 'Controller Layout']],
     onSelect: id => {
       if (id === 'start') startScene(scene.start);
       else if (id === 'window') startScene(scene.hub || 'window', scene.hub_cam);
@@ -171,14 +194,22 @@ async function boot() {
       else if (id === 'settings') { main.hide(); settingsScr.show(); }
       else if (id === 'downloads') { main.hide(); downloads.show(); }
       else if (id === 'layout') { main.hide(); chooser.show(); }
-      else if (id === 'browser') window.open('browser.html', '_blank');
-      else if (id === 'results') window.open('results.html', '_blank');
+      else if (id === 'ultra') unlockUltra();
     } });
+  // Rewarded ad: 4K picture for 30 minutes (real: the 2160p copies are only streamed while unlocked).
+  async function unlockUltra() {
+    const r = await ads.reward('unlock_4k');
+    if (r.ok) { settings.set('ultraUntil', Date.now() + 30 * 60000); hud.toast('4K Ultra unlocked for 30 minutes'); }
+    else hud.toast(r.why === 'dismissed' ? 'Watch the whole ad to unlock 4K Ultra' : 'No ad available right now — try again in a minute', 'warn');
+    ultraLabel();
+  }
+  const ultraLabel = () => { const left = Math.max(0, (settings.get('ultraUntil') || 0) - Date.now()), el = main.root.querySelector('[data-id="ultra"] small');
+    if (el) el.textContent = left ? `Unlocked — ${Math.ceil(left / 60000)} min left` : 'Watch a short ad: 4K picture for 30 minutes'; };
+  setInterval(ultraLabel, 30000); ultraLabel();
   const cov = manifest.coverage_summary;
-  main.setInfo(`<div class="mi-k">Library v${manifest.library_version}</div><div>${Object.values(manifest.assets).filter(a => a.kind === 'clip').length} clips · ${Object.values(manifest.assets).filter(a => a.kind === 'recording').length} full recording</div>` +
-    (cov ? `<div>Coverage: footage ${cov.percent.footage}% · verified ${cov.percent.verified}%</div>` : '') +
-    `<div>${Object.values(manifest.assets).filter(a => a.actual?.audio && a.kind !== 'recording').length} clips with recorded audio</div>` +
-    `<div class="mi-build" id="buildStamp"></div>`);
+  main.setInfo(`<div class="mi-k">Build v${manifest.library_version}</div><div>${Object.values(manifest.assets).length} game assets installed</div>` +
+    `<div class="mi-build" id="buildStamp"></div><div class="ad-box" data-ad="menu"></div>`);
+  ads.display(main.root);
   fetch('data/build.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(b => {   // written by the Pages deploy
     const el = $('#buildStamp'); if (el && b) el.textContent = `Live build ${b.short} · ${b.deployed}`;
   }).catch(() => {});
@@ -191,8 +222,7 @@ async function boot() {
       else if (id === 'settings') { pause.hide(); settingsScr.show(); }
       else if (id === 'controls') { pause.hide(); chooser.show(); }
       else if (id === 'restart') { pause.hide(); $('#endcard').hidden = true; app.mode = 'game'; engine.resume(); engine.state.camera.pos = scene.hub_cam || engine.state.camera.pos; engine.start(scene.hub || 'window'); }
-      else if (id === 'browser') window.open('browser.html', '_blank');
-      else if (id === 'quit') { pause.hide(); stopGame(); main.root.querySelector('[data-id="continue"]').hidden = !hasSave(); main.show(); }
+      else if (id === 'quit') { pause.hide(); stopGame(); main.root.querySelector('[data-id="continue"]').hidden = !hasSave(); ads.interstitial('browse', 'quit_to_menu').then(() => main.show()); }
     } });
 
   const loading = new LoadingScreen(ui, { onStart: () => beginPlay(), onRetry: () => startScene(app.pendingBeat, app.pendingCam), onFullscreen: fullscreen });
@@ -200,7 +230,7 @@ async function boot() {
   // --- game flow ---
   async function startScene(beat, cam) {
     main.hide(); app.pendingBeat = beat; app.pendingCam = cam; app.mode = 'loading'; sfx('load');
-    loading.setBackground(still(hubIdle)); loading.show();
+    loading.setBackground(still(hubIdle)); loading.show(); ads.display(loading.root);
     // required set: the clips needed to start from this beat plus every clip reachable in one step
     const edges = scene.edges.filter(e => e.from === beat || (scene.edges.some(x => x.from === beat && x.action === 'AUTO' && x.to === e.from)));
     const picks = []; for (const e of edges) { const p = engine.sel.pick(e, null); if (p) picks.push(p); }
@@ -210,28 +240,32 @@ async function boot() {
       if (set) vs.push(...set.variants.filter(v => !vs.includes(v)));
     }
     const total = vs.reduce((a, v) => a + v.bytes, 0); const per = new Map(); const t0 = performance.now(); let done = 0;
-    loading.progress({ done: 0, total, label: `Preparing ${scene.title} — ${vs.length} clips`, files: vs.length });
+    loading.progress({ done: 0, total, label: `Preparing ${scene.title}`, files: vs.length });
     try {
       await Promise.all(vs.map(v => loader.get(v, { onProgress: (g) => {
         done += g - (per.get(v.sha256) || 0); per.set(v.sha256, g);
-        loading.progress({ done, total, label: `Downloading ${v.url.split('/').pop()}`, speed: done / ((performance.now() - t0) / 1000), files: vs.length });
+        loading.progress({ done, total, label: 'Downloading game data', speed: done / ((performance.now() - t0) / 1000), files: vs.length });
       } }).then(() => { if (!per.has(v.sha256)) { done += v.bytes; per.set(v.sha256, v.bytes); } })));
-      loading.progress({ done: total, total, label: 'Decoding first clip…', files: vs.length });
+      loading.progress({ done: total, total, label: 'Preparing scene…', files: vs.length });
       const first = edges.find(e => e.from === beat && e.action === 'AUTO') || edges.find(e => e.from === beat && e.action === 'IDLE');
       if (first) { const p = engine.sel.pick(first, null); if (p) await stage.prepare(p.id, await loader.get(p.variant)); }
       metrics.push('startup', { kind: 'scene', ms: Math.round(performance.now() - t0), bytes: total });
       loading.progress({ done: total, total, ready: true, label: `${scene.title} ready`, files: vs.length });
     } catch (e) { loading.error('Download failed: ' + e.message + ' — check your connection and retry.'); }
   }
-  function beginPlay() {
-    $('#endcard').hidden = true; app.ended = false;
+  async function beginPlay() {                        // called from the Start press: the ad request is in that gesture
+    await ads.interstitial('start', 'scene_start');
+    $('#endcard').hidden = true; app.ended = false; ads.inGame = true;
     loading.hide(); app.mode = 'game'; $('#game').classList.add('on'); sfx('confirm');
     engine.state.camera.pos = app.pendingCam || scene.hub_cam || engine.state.camera.pos;
     engine.start(app.pendingBeat);
   }
-  function stopGame() { app.mode = 'menu'; engine.pause(); engine.paused = false; input.enabled.gameplay = false; $('#game').classList.remove('on'); }
-  function pauseGame() { if (app.mode !== 'game') return; app.mode = 'paused'; engine.pause(); sfx('open'); pause.setSub(`${scene.title} · ${engine.state.scene.beat} · ${engine.stage.time().toFixed(2)}s`); pause.show(); }
-  function resumeGame() { pause.hide(); app.mode = 'game'; sfx('close'); engine.resume(); }
+  function stopGame() { ads.inGame = false; app.mode = 'menu'; engine.pause(); engine.paused = false; input.enabled.gameplay = false; $('#game').classList.remove('on'); }
+  function pauseGame() { if (app.mode !== 'game') return; app.mode = 'paused'; engine.pause(); sfx('open'); pause.setSub(`${scene.title} · ${engine.state.scene.beat} · ${engine.stage.time().toFixed(2)}s`); pause.show(); ads.display(pause.root); }
+  async function resumeGame() {                       // break between pause and play (spaced: at most every 4 min in play)
+    pause.hide(); await ads.interstitial('pause', 'resume'); app.mode = 'game'; sfx('close'); engine.resume();
+  }
+  bus.on('ad', ({ showing }) => { if (!mixer.ctx) return; showing ? mixer.ctx.suspend?.() : mixer.ctx.resume?.(); });
   // Keyboard Esc is handled once here (game) or by the menu Nav (paused); pads/touch use the Menu button event.
   bus.on('ui-pause', ({ keyboard } = {}) => { if (keyboard) return; if (app.mode === 'game') pauseGame(); else if (app.mode === 'paused' && nav.top() === pause) resumeGame(); });
   addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat && !e.defaultPrevented && app.mode === 'game' && !nav.top()) { e.preventDefault(); pauseGame(); } });
@@ -248,11 +282,21 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && app.mode === 'game') pauseGame(); });
   bus.on('pad', ({ connected, id }) => { hud.toast(`${connected ? 'Controller connected' : 'Controller disconnected'}: ${id.slice(0, 40)}`); sfx('controller'); if (!connected && app.mode === 'game') pauseGame(); });
   bus.on('quality-change', ({ reason }) => hud.toast('Switched to 1080p: ' + reason, 'warn'));
+  // Every tap re-arms sound: resumes an interrupted/suspended audio context (iOS after a call, lock screen or
+  // app switch) and, if a clip had to start muted, blesses the videos and unmutes them. The picture never waits.
+  bus.on('audio-blocked', () => { if (!app.soundHint) { app.soundHint = true; hud.toast('Tap anywhere for sound'); } });
+  const rearm = () => {
+    if (!mixer.ctx) return;
+    if (mixer.ctx.state !== 'running') mixer.ctx.resume?.().catch(() => {});
+    if (stage.audioBlocked || app.soundHint) { stage.bless(); compositor?.bless(); stage.unmuteAll(); compositor?.unmute(); app.soundHint = false; }
+  };
+  for (const ev of ['touchend', 'pointerup', 'keydown']) document.addEventListener(ev, rearm, { capture: true, passive: true });
   setInterval(() => { hud.renderDiag(engine, stage, loader, quality); const q = stage.quality(); if (q && q.total > 120) quality.report(q.dropped / q.total); }, 250);
 
   const gate = new StartGate(ui, { background: bgStill, onStart: () => {
-    const ctx = mixer.unlock(); stage.attachAudio(ctx, mixer.gains.footage); compositor?.attachAudio(ctx, mixer.gains.footage); sfx('open'); gate.hide();
-    if (matchMedia('(pointer: coarse)').matches) fullscreen();
+    const ctx = mixer.unlock(); stage.attachAudio(ctx, mixer.gains.footage); compositor?.attachAudio(ctx, mixer.gains.footage);
+    stage.bless(); compositor?.bless(); sfx('open'); gate.hide();
+    if (matchMedia('(pointer: coarse)').matches) fullscreen(false);
     if (!settings.get('calibrated')) calib.show(); else main.show();
   } });
   gate.root.querySelector('.ver').textContent = `library v${manifest.library_version}`;

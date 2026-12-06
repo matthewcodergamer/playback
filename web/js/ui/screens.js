@@ -180,8 +180,8 @@ export class PauseMenu extends Screen {
   constructor(root, { onSelect, onBack }) {
     super(root, 'pause');
     this.root.innerHTML = `<div class="pause-panel"><div class="wordmark sm">PAUSED</div><div class="pause-sub"></div>
-      <nav class="menu-list">${[['resume', 'Resume'], ['settings', 'Settings'], ['controls', 'Controller Layout'], ['restart', 'Restart Scene'], ['browser', 'Asset Browser'], ['quit', 'Quit to Main Menu']]
-        .map(([id, l]) => `<button class="mi" data-nav data-id="${id}"><span>${l}</span></button>`).join('')}</nav></div><div class="foot"></div>`;
+      <nav class="menu-list">${[['resume', 'Resume'], ['settings', 'Settings'], ['controls', 'Controller Layout'], ['restart', 'Restart Scene'], ['quit', 'Quit to Main Menu']]
+        .map(([id, l]) => `<button class="mi" data-nav data-id="${id}"><span>${l}</span></button>`).join('')}</nav></div><div class="ad-box pause-ad" data-ad="pause"></div><div class="foot"></div>`;
     this.onSelect = el => onSelect(el.dataset.id); this.onBack = onBack; this.reprompt();
   }
   setSub(t) { $('.pause-sub', this.root).textContent = t; }
@@ -196,7 +196,7 @@ export class LoadingScreen extends Screen {
       <button class="fs" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
       <div class="ld"><div class="ld-title"><i class="spin"></i><span class="pct">LOADING (0%)</span></div><div class="ld-stage">Preparing…</div><div class="ld-meta"></div></div>
       <button class="ld-start" data-nav hidden>START <span class="gb"></span></button><div class="ld-ready" hidden>READY TO START</div>
-      <button class="ld-retry" data-nav hidden>RETRY</button><div class="bar"><i></i></div>`;
+      <button class="ld-retry" data-nav hidden>RETRY</button><div class="bar"><i></i></div><div class="ad-box loading-ad" data-ad="loading"></div>`;
     this.onSelect = el => el.classList.contains('ld-retry') ? onRetry() : onStart();
     $('.fs', this.root).onclick = onFullscreen;
     this.reprompt();
@@ -206,7 +206,7 @@ export class LoadingScreen extends Screen {
     const p = total ? Math.min(100, Math.floor(done / total * 100)) : 0;
     $('.pct', this.root).textContent = ready ? 'LOADED (100%)' : `LOADING (${p}%)`;
     if (label) $('.ld-stage', this.root).textContent = label;
-    $('.ld-meta', this.root).textContent = total ? `${fmtBytes(done)} / ${fmtBytes(total)}${speed ? ` · ${fmtBytes(speed)}/s` : ''}${files ? ` · ${files} clip${files > 1 ? 's' : ''}` : ''}` : '';
+    $('.ld-meta', this.root).textContent = total ? `${fmtBytes(done)} / ${fmtBytes(total)}${speed ? ` · ${fmtBytes(speed)}/s` : ''}${files ? ` · ${files} file${files > 1 ? 's' : ''}` : ''}` : '';
     $('.bar i', this.root).style.width = (ready ? 100 : p) + '%';
     $('.ld-start', this.root).hidden = !ready; $('.ld-ready', this.root).hidden = !ready; $('.spin', this.root).hidden = !!ready;
     if (ready) nav.refresh();
@@ -231,8 +231,8 @@ export class Downloads extends Screen {
       (est ? `<div>Browser storage used ${fmtBytes(est.usage || 0)} of ${fmtBytes(est.quota || 0)} available to this site</div>` : '<div>Storage estimate unavailable in this browser</div>') +
       '<div class="note">Browser storage can be cleared by the browser under pressure; downloads are requested as persistent where supported.</div>';
     $('.dl-list', this.root).innerHTML = this.sets().map(s => { const left = s.variants.filter(v => !this.loader.isCached(v)); const need = left.reduce((a, v) => a + v.bytes, 0);
-      return `<button class="mi dl" data-nav data-id="${s.id}"><span>${s.label}</span><small>${s.variants.length} clips · ${fmtBytes(s.variants.reduce((a, v) => a + v.bytes, 0))} total · ${left.length ? fmtBytes(need) + ' to download' : 'downloaded'}</small></button>`; }).join('') +
-      `<button class="mi dl" data-nav data-id="_clear"><span>Clear Cached Footage</span><small>Removes all downloaded clips from this browser</small></button>`;
+      return `<button class="mi dl" data-nav data-id="${s.id}"><span>${s.label}</span><small>${s.variants.length} files · ${fmtBytes(s.variants.reduce((a, v) => a + v.bytes, 0))} total · ${left.length ? fmtBytes(need) + ' to download' : 'downloaded'}</small></button>`; }).join('') +
+      `<button class="mi dl" data-nav data-id="_clear"><span>Clear Downloaded Data</span><small>Removes all downloaded game data from this browser</small></button>`;
   }
   async run(id) {
     if (id === '_clear') { await caches.delete('playback-media-v1'); localStorage.removeItem('playback.cache.index'); this.loader.index = {}; this.loader.urls.clear(); return this.render(); }

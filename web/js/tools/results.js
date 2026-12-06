@@ -2,6 +2,7 @@
 // (manifest.json, composites.json, coverage.json) and from results/ (evidence images, screenshots and playtest
 // sheets copied from docs/ by the Pages workflow; listed in results/index.json).
 import { Compositor } from '../media/compositor.js';
+import { ads } from '../ads/ads.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -87,7 +88,8 @@ ${(cov.summary.unsupported || cs.unsupported || []).length ? `<p style="color:va
 
 html += `<section class="block" id="shots"><h2>Screenshots from the automated browser tests</h2>
 <div class="gal">${(files.screenshots || []).filter(n => /\.(png|jpg)$/.test(n)).map(n => img('screenshots', n)).join('') || '<p class="missing">No screenshots published.</p>'}</div></section>`;
-$('#main').innerHTML = html;
+$('#main').innerHTML = html.replace('<section class="block" id="library">', '<div class="ad-box" data-ad="results" style="margin:0 0 1rem"></div><section class="block" id="library">');
+ads.display();
 
 function lcm(a, b) { const g = (x, y) => (y ? g(y, x % y) : x); return a / g(a, b) * b; }
 

@@ -20,7 +20,7 @@ def test_new_version_wipes_and_installs_everything(server, browser):
     page.reload()
     page.wait_for_selector(".boot-install", timeout=20000)
     msg = page.text_content("#boot .msg")
-    assert "Installing Library v" in msg and "videos" in msg, msg
+    assert "Installing game data" in msg, msg
     gone = page.evaluate("""async () => [!!(await (await caches.open('playback-media-v1')).match('media/old/v4_clip.mp4?sha=deadbeef')),
         (await caches.keys()).includes('playback-shell-v1'), JSON.parse(localStorage.getItem('playback.cache.index') || '{}').deadbeef || null,
         localStorage.getItem('playback.library.installing')]""")

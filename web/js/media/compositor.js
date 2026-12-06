@@ -60,7 +60,11 @@ export class Compositor {
   mkVideo() { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = true; v.preload = 'auto'; v.setAttribute('playsinline', ''); v.crossOrigin = 'anonymous'; return v; }
   async prepare(def, urls = {}) {     // urls: blob URLs from the asset loader (seekable, cached offline); falls back to the file paths
     if (this.preparedId === def.id) return;
-    const ld = v => new Promise((res, rej) => { v.addEventListener('loadeddata', res, { once: true }); v.addEventListener('error', () => rej(new Error('composite decode failed')), { once: true }); v.load(); });
+    const ld = v => new Promise((res, rej) => {
+      v.addEventListener('loadeddata', res, { once: true }); v.addEventListener('error', () => rej(new Error('composite decode failed')), { once: true }); v.load();
+      setTimeout(() => { if (v.readyState < 2) { v.muted = true; v.play().then(() => { v.pause(); v.currentTime = 0; }, () => {}); } }, 250);   // iOS: decode only after play()
+      setTimeout(() => rej(new Error('composite decode timed out')), 10000);
+    });
     const img = new Image(); img.crossOrigin = 'anonymous';
     const zone = new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('composite zone failed')); });
     this.env.src = urls.env || def.env.url; this.char.src = urls.char || def.char.url; img.src = def.char.zone;
@@ -83,7 +87,8 @@ export class Compositor {
   async start(def) {
     this.active = def; this.frames = 0; this.t0 = performance.now();
     this.env.currentTime = 0; this.char.currentTime = 0;
-    await Promise.all([this.env.play(), this.char.play()]);
+    const go = async v => { try { await v.play(); } catch (e) { if (e?.name !== 'NotAllowedError') throw e; v.muted = true; await v.play(); } };
+    await Promise.all([go(this.env), go(this.char)]);
     this.trackEnv();
     if (this.gain) this.gain.gain.setTargetAtTime(1, this.gain.context.currentTime, 0.004);
     const shown = new Promise(res => { this.onFirst = res; });
@@ -129,7 +134,11 @@ export class Compositor {
     if (this.gain) this.gain.gain.setTargetAtTime(0, this.gain.context.currentTime, 0.004);
     setTimeout(() => { this.canvas.style.opacity = 0; this.canvas.style.zIndex = 0; this.env.pause(); this.char.pause(); }, hideAfterMs);
   }
+  bless() {                          // see VideoStage.bless: lift iOS's per-element gesture rule inside a tap
+    for (const v of [this.env, this.char]) { try { const p = v.play(); if (p) p.then(() => { if (!this.active) v.pause(); }, () => {}); } catch { /* fine */ } }
+  }
+  unmute() { if (this.audioNode) this.env.muted = false; }
   pause() { if (this.active) { this.env.pause(); this.char.pause(); } }
-  resume() { if (this.active) { this.env.play().catch(() => {}); this.char.play().catch(() => {}); } }
+  resume() { if (this.active) { for (const v of [this.env, this.char]) v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } }
   times() { return { env: this.env.currentTime, char: this.char.currentTime, envFrame: this.envFrame, frames: this.frames }; }
 }

@@ -7,7 +7,9 @@ from test_gameplay import server, browser, boot_to_menu, start_from, SHOTS  # no
 
 # (name, css width, css height, left/right inset, bottom inset) in landscape
 IPHONES = [("iPhone SE", 667, 375, 0, 0), ("iPhone 11", 896, 414, 48, 21), ("iPhone 13 mini", 812, 375, 50, 21),
-           ("iPhone 14 Pro", 852, 393, 59, 21), ("iPhone 15 Pro Max", 932, 430, 59, 21), ("iPad mini", 1133, 744, 0, 20)]
+           ("iPhone 14 Pro", 852, 393, 59, 21), ("iPhone 15 Pro Max", 932, 430, 59, 21), ("iPad mini", 1133, 744, 0, 20),
+           # Safari's toolbar showing in landscape (the reported iPhone 11 case: ~350 px of page height)
+           ("iPhone 11 Safari bar", 896, 350, 48, 21), ("iPhone 14 Pro Safari bar", 852, 330, 59, 21), ("iPhone SE Safari bar", 667, 300, 0, 0)]
 
 SHAPES = """() => {
   const R = e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };

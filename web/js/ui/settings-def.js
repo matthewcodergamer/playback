@@ -22,7 +22,7 @@ export const CATEGORIES = [
     { key: 'quality', label: 'Footage Resolution', type: 'choice', options: [['auto', 'Automatic'], ['v1080', '1080p'], ['v2160', '4K (2160p)']], desc: '4K is used only for clips recorded in 4K; 1080p footage is never upscaled and labelled 4K.' },
     { key: 'adaptiveQuality', label: 'Adaptive Quality', type: 'toggle', desc: 'Drop from 4K to 1080p once if this device drops too many frames. Never switches back and forth.' },
     { key: 'transitionStyle', label: 'Clip Transitions', type: 'choice', options: [['measured', 'Measured'], ['cuts', 'Hard Cuts Only']], desc: 'Measured uses the method chosen by transition analysis (short blends only where scored safe).' },
-    { key: 'compositeIdle', label: 'Living-World Idle', type: 'toggle', desc: 'While Lucia stands at the window, the yard and room keep running on their own recorded loop while she idles on hers (two recordings joined around her, nothing invented). Off = the plain recorded idle clips.' },
+    { key: 'compositeIdle', label: 'Living-World Idle', type: 'toggle', desc: 'While Lucia stands at the window, the world around her keeps living on its own while she idles. Off = classic idle.' },
     { key: 'allowSynthetic', label: 'Reversed Camera Moves', type: 'toggle', desc: 'Lets a recorded camera pan play backwards as the opposite look direction where no real footage exists. Synthetic: no sound, background motion runs backwards. Off = recorded footage only.' },
     { key: 'frameInterpolation', label: 'Frame Interpolation', type: 'choice', options: [['off', 'Off'], ['experimental', 'Experimental']], desc: 'Not implemented in this build: no benchmarked interpolation path yet. Kept Off. See PERFORMANCE.md.' },
   ] },

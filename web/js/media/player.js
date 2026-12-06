@@ -30,13 +30,21 @@ export class VideoStage {
     if (s) return s.ready;
     s = this.slots.filter(x => x !== this.cur && !x.locked).sort((a, b) => a.used - b.used)[0];
     s.key = key; s.used = performance.now(); s.url = url;
-    const v = s.v; v.pause();
+    const v = s.v; v.pause(); const token = s.token = {};          // a later prepare/show of this slot cancels our nudge
+    const idle = () => s.token === token && !s.locked && s !== this.cur;
     s.ready = new Promise((resolve, reject) => {
       const ok = () => { cleanup(); resolve(s); };
       const bad = () => { cleanup(); reject(new Error(`decode failed: ${key}`)); };
-      const cleanup = () => { v.removeEventListener('loadeddata', ok); v.removeEventListener('error', bad); };
-      v.addEventListener('loadeddata', ok, { once: true }); v.addEventListener('error', bad, { once: true });
+      const cleanup = () => { clearTimeout(kick); clearTimeout(limit); v.removeEventListener('loadeddata', ok); v.removeEventListener('canplay', ok); v.removeEventListener('error', bad); };
+      v.addEventListener('loadeddata', ok, { once: true }); v.addEventListener('canplay', ok, { once: true }); v.addEventListener('error', bad, { once: true });
       v.src = url; v.currentTime = 0; v.load();
+      // iOS Safari ignores preload and may never decode a frame until play() is called: nudge it with a muted
+      // play/pause so 'loadeddata' arrives; and never let a stalled decode hang the engine
+      const kick = setTimeout(() => {
+        if (v.readyState >= 2 || !idle()) return; const m = v.muted; v.muted = true;
+        v.play().then(() => { if (idle()) { v.pause(); v.currentTime = 0; } v.muted = m; }, () => { v.muted = m; });
+      }, 250);
+      const limit = setTimeout(() => (v.readyState >= 1 ? ok() : bad()), 10000);
     });
     return s.ready;
   }
@@ -53,6 +61,30 @@ export class VideoStage {
     if (!s?.gain || !this.audio) return; const t = this.audio.ctx.currentTime;
     s.gain.gain.cancelScheduledValues(t); s.gain.gain.setValueAtTime(s.gain.gain.value, t); s.gain.gain.linearRampToValueAtTime(to, t + ms / 1000);
   }
+  // iOS Safari lets an element play with sound only if that element was started inside a user gesture once.
+  // Call from a tap/click handler: every pooled element is started+paused there, which lifts the restriction.
+  bless() {
+    for (const s of this.slots) {
+      const v = s.v;
+      if (s.locked || s === this.cur) continue;                    // never touch the clip on screen or one being shown
+      try { const p = v.play(); if (p) p.then(() => { if (!s.locked && s !== this.cur) v.pause(); }, () => {}); } catch { /* no source yet: still counts */ }
+    }
+    this.blessed = true;
+  }
+  // Start a video so the picture always appears: if the browser refuses sound (autoplay rules, an
+  // interrupted audio session), play muted at once and report it; sound returns on the next tap.
+  async start(v, key) {
+    try { await v.play(); return true; }
+    catch (e) {
+      if (e?.name !== 'NotAllowedError') throw e;
+      v.muted = true; this.audioBlocked = true; bus.emit('audio-blocked', { key });
+      await v.play(); return false;
+    }
+  }
+  unmuteAll() {                         // after a tap: give the footage its sound back
+    if (!this.audio) return; this.audioBlocked = false;
+    for (const s of this.slots) if (s.gain) s.v.muted = false;
+  }
   isPrepared(key) { return this.slots.some(x => x.key === key); }
   // Show a prepared clip. method: 'cut' | 'short_crossfade' ...; resolves on first presented frame.
   async show(key, { method = 'cut', crossfadeMs = 160, loop = false, startAt = 0, audio = false } = {}) {
@@ -64,7 +96,7 @@ export class VideoStage {
     const firstFrame = new Promise(res => {
       if (HAS_RVFC) v.requestVideoFrameCallback((now) => res(now)); else v.addEventListener('playing', () => res(performance.now()), { once: true });
     });
-    try { await v.play(); } catch (e) { metrics.push('decoderErrors', { kind: 'play', asset: key, msg: String(e) }); throw e; }
+    try { await this.start(v, key); } catch (e) { metrics.push('decoderErrors', { kind: 'play', asset: key, msg: String(e) }); throw e; }
     const shownAt = await firstFrame;
     const fade = method === 'short_crossfade' && prev ? crossfadeMs : 0;
     v.style.transition = fade ? `opacity ${fade}ms linear` : 'none';
@@ -94,7 +126,7 @@ export class VideoStage {
   quality() { const q = this.cur?.v.getVideoPlaybackQuality?.(); return q ? { dropped: q.droppedVideoFrames, total: q.totalVideoFrames } : null; }
   pause() { if (!this.cur) return; this.pausedAt = this.cur.v.currentTime; this.cur.v.pause(); }
   hasAudioOut() { return !!(this.cur?.gain && this.cur.gain.gain.value > 0); }
-  resume() { if (!this.cur) return; const v = this.cur.v; if (Math.abs(v.currentTime - this.pausedAt) > 0.02) v.currentTime = this.pausedAt; if (!v.ended) v.play().catch(() => {}); }
+  resume() { if (!this.cur) return; const v = this.cur.v; if (Math.abs(v.currentTime - this.pausedAt) > 0.02) v.currentTime = this.pausedAt; if (!v.ended) this.start(v, this.cur.key).catch(() => {}); }
   hold() { this.cur?.v.pause(); }      // freeze on the current (last) frame: safest fallback
   time() { return this.cur?.v.currentTime || 0; }
   duration() { return this.cur?.v.duration || 0; }

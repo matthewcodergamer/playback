@@ -21,6 +21,9 @@ export class TouchController {
   constructor(root) {
     this.root = root; this.editing = false;
     this.build();
+    const refit = () => requestAnimationFrame(() => this.fit());
+    addEventListener('resize', refit); addEventListener('orientationchange', refit); window.visualViewport?.addEventListener('resize', refit);
+    if ('ResizeObserver' in window) new ResizeObserver(refit).observe(this.root);   // safe-area / toolbar changes resize the box itself
     bus.on('settings', ({ key }) => {
       if (['controllerLayout', 'touchOpacity', 'touchScale', 'touchVisible'].includes(key)) this.apply();
       if (key === 'controllerLayout') this.build();
@@ -39,6 +42,40 @@ export class TouchController {
     this.root.style.setProperty('--tc-opacity', settings.get('touchOpacity'));
     this.root.style.setProperty('--tc-scale', settings.get('touchScale'));
     this.root.dataset.layout = this.layout();
+    this.fit();
+  }
+  // Fit the controller to the space actually available (Safari's toolbar can take a fifth of a landscape
+  // iPhone screen): two columns, top to bottom shoulder / trigger / d-pad or face / stick, scaled down
+  // together until they fit with gaps, so no control ever overlaps another. Controls the player dragged
+  // to their own spots (Settings > Edit layout) keep those spots.
+  fit() {
+    if (this.root.hidden || this.editing) return;
+    const W = this.root.clientWidth, H = this.root.clientHeight; if (!W || !H) return;
+    const saved = settings.get('touchPositions') || {}, el = id => this.root.querySelector(`.tc[data-id="${id}"]`);
+    const size = id => { const e = el(id); const t = e.classList.contains('stick') ? e.querySelector('.ring') : e; return { w: t.offsetWidth, h: t.offsetHeight }; };
+    const user = settings.get('touchScale') || 1, m = Math.max(8, H * 0.035), g = Math.max(6, H * 0.022), side = Math.max(10, W * 0.03);
+    const col = ids => ids.map(size);
+    const L = col(['lb', 'lt', 'dpad', 'ls']), R = col(['rb', 'rt', 'face', 'rs']);
+    const need = c => c.reduce((a, x) => a + x.h, 0);
+    const fH = Math.min((H - 2 * m - 3 * g) / (need(L) * user), (H - 2 * m - 3 * g) / (need(R) * user));
+    const wide = c => Math.max(...c.map(x => x.w));
+    const fW = (W * 0.30) / (Math.max(wide(L) + size('view').w, wide(R) + size('menu').w) * user + g);   // leave the centre for the picture and HUD
+    const S = user * Math.min(1, fH, fW);
+    this.root.style.setProperty('--tc-fit', (S / user).toFixed(4));
+    const put = (id, x, y, right) => {
+      if (saved[id]) return; const e = el(id);
+      Object.assign(e.style, right ? { right: `${x}px`, left: 'auto' } : { left: `${x}px`, right: 'auto' }, { top: `${y}px`, bottom: 'auto' });
+      e.style.transformOrigin = `${right ? 'right' : 'left'} top`; e.style.transform = `scale(${S})`;
+    };
+    for (const [ids, right, extra] of [[['lb', 'lt', 'dpad', 'ls'], false, 'view'], [['rb', 'rt', 'face', 'rs'], true, 'menu']]) {
+      const [sh, tr, mid, st] = ids.map(size);
+      const yTr = m + sh.h * S + g, trBottom = yTr + tr.h * S, yStick = H - m - st.h * S;
+      const yMid = trBottom + Math.max(g, (yStick - trBottom - mid.h * S) / 2);
+      const stickX = side, midX = side + Math.max(0, (st.w - mid.w) * S / 2);
+      put(ids[0], side, m, right); put(ids[1], side, yTr, right);
+      put(ids[2], midX, yMid, right); put(ids[3], stickX, yStick, right);
+      const ex = size(extra); put(extra, side + st.w * S + g * 1.5, H - m - ex.h * S, right);
+    }
   }
   build() {
     const L = this.layout(), lab = LAYOUTS[L].label, saved = settings.get('touchPositions') || {};

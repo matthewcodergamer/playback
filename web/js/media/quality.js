@@ -21,8 +21,10 @@ export class Quality {
       details: { hd, uhd, displayPixels: px, deviceMemory: mem, effectiveType: conn?.effectiveType, saveData: conn?.saveData } };
     return this.cap;
   }
+  ultra() { return Date.now() < (settings.get('ultraUntil') || 0); }   // 4K is unlocked by a rewarded ad (30 min)
   preferred() {
     const s = settings.get('quality');
+    if (!this.ultra()) return 'v1080';
     if (s === 'v2160') return 'v2160';
     if (s === 'v1080') return 'v1080';
     return this.cap.v2160 && !this.downgraded ? 'v2160' : 'v1080';

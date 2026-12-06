@@ -48,11 +48,15 @@ export class Engine {
     const before = prevKey && !fromComposite ? this.stage.frameCanvas() : null;
     try {
       const url = await this.loader.get(choice.variant, { priority: true });
-      await this.stage.prepare(choice.id, url);
-      if (fromComposite) await this.compositor.bestExit(edge.id);   // leave where Lucia best matches the next clip
-      const method = settings.get('transitionStyle') === 'cuts' ? 'cut' : (edge.method || choice.transition?.method || 'cut');
-      const shown = await this.stage.show(choice.id, { method: method === 'short_crossfade' ? 'short_crossfade' : 'cut', loop: false, audio: !!choice.asset.actual?.audio });
-      if (fromComposite) this.compositor.stop();
+      // decode the next clip and wait for Lucia's best exit frame at the same time, not one after the other
+      await Promise.all([this.stage.prepare(choice.id, url), fromComposite ? this.compositor.bestExit(edge.id) : null]);
+      let method = settings.get('transitionStyle') === 'cuts' ? 'cut' : (edge.method || choice.transition?.method || 'cut');
+      // a camera turn that does not join frame-exactly gets a 110 ms blend, so the view swings instead of jumping
+      // (an exact continuation stays a hard cut: blending identical frames only softens the picture)
+      const exact = choice.transition?.class === 'exact_continuation';
+      if (method === 'cut' && settings.get('transitionStyle') !== 'cuts' && !exact && (String(edge.action).startsWith('CAM_') || fromComposite)) method = 'short_crossfade';
+      const shown = await this.stage.show(choice.id, { method: method === 'short_crossfade' ? 'short_crossfade' : 'cut', crossfadeMs: 110, loop: false, audio: !!choice.asset.actual?.audio });
+      if (fromComposite) this.compositor.stop(110);
       if (action) metrics.inputVisible(choice.id, shown);
       if (before) this.recordSeam(edge, prevKey, choice, before);
     } catch (e) {
@@ -123,7 +127,12 @@ export class Engine {
     }
     // No idle footage for this state: freeze on the last presented frame instead of going black.
     this.stage.hold(); this.state.playback.holding = true; this.state.character.state = 'idle';
-    const hint = this.availableHint(); if (hint) this.hud?.hint?.(hint);
+    // a brief hint the first time at each spot (or after 15 s without input), never a permanent caption
+    const spot = `${this.state.scene.beat}|${this.state.camera.pos}`, quiet = performance.now() - (this.lastInputAt || 0) > 15000;
+    this.hinted ||= new Set();
+    const hint = (!this.hinted.has(spot) || quiet) && this.availableHint();
+    if (hint) { this.hinted.add(spot); this.hud?.hint?.(hint); clearTimeout(this.hintT); this.hintT = setTimeout(() => this.hud?.hint?.(null), 4000); }
+    else this.hud?.hint?.(null);
     this.emitState(); this.preload();
   }
   // Living-world idle (see media/compositor.js): used when a pre-rendered composite exists for one of this
@@ -199,8 +208,24 @@ export class Engine {
     for (const e of edges) { const p = this.sel.pick(e, cur); const sc = p ? (p.transition?.score ?? 0.5) : -1; if (sc > bs) { bs = sc; best = e; } }
     return best;
   }
+  // A real game camera turns whichever way you push. Footage exists for some of the 8 directions at each
+  // spot, so a push that has none snaps to the neighbouring direction (45° either side) nearest the stick's
+  // actual angle, instead of refusing. Never further: pushing down never plays a look up.
+  snapCandidates(action, x = 0, y = 0) {
+    const c = this.candidates(action); if (c.length) return { action, c };
+    const m = /^(CAM_LOOK|MOVE)_(.+)$/.exec(action); if (!m) return { action, c };
+    const ring = m[1] === 'CAM_LOOK' ? ['UP', 'UP_RIGHT', 'RIGHT', 'DOWN_RIGHT', 'DOWN', 'DOWN_LEFT', 'LEFT', 'UP_LEFT']
+      : ['FORWARD', 'FORWARD_RIGHT', 'RIGHT', 'BACKWARD_RIGHT', 'BACKWARD', 'BACKWARD_LEFT', 'LEFT', 'FORWARD_LEFT'];
+    const i = ring.indexOf(m[2]); if (i < 0) return { action, c };
+    const ang = Math.hypot(x, y) > 0.2 ? Math.atan2(x, -y) : null;          // stick angle, 0 = up/forward, clockwise
+    const sector = k => k * Math.PI / 4, d = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+    const order = [(i + 1) % 8, (i + 7) % 8].sort((a, b) => ang === null ? 0 : d(sector(a) - ang) - d(sector(b) - ang));
+    for (const k of order) { const alt = `${m[1]}_${ring[k]}`, cc = this.candidates(alt); if (cc.length) return { action: alt, c: cc, snapped: true }; }
+    return { action, c };
+  }
   tryAction(action, detail) {
-    const c = this.candidates(action);
+    const st = action.startsWith('MOVE_') ? input.state?.ls : input.state?.rs;
+    const c = this.snapCandidates(action, st?.x, st?.y).c;
     if (!c.length) return false;
     this.play(this.bestEdge(c), { reason: detail?.held ? 'held' : 'input', action });
     return true;
@@ -211,10 +236,10 @@ export class Engine {
     if (action.endsWith('_RELEASE')) return;          // recorded clips play to completion
     if (action === 'CANCEL') return;
     if (action.startsWith('BUTTON_')) return this.unsupported(action, 'button has no gameplay action in this scene');
-    metrics.markInput(action);
+    metrics.markInput(action); this.lastInputAt = performance.now();
     const cur = this.currentEdge;
     const interruptible = !cur || this.state.playback.holding || cur.interruptible !== false;
-    const c = this.candidates(action);
+    const c = this.snapCandidates(action, a.x, a.y).c;
     if (!c.length) { metrics.pendingInput = null; return this.unsupported(action); }
     if (this.busy || !interruptible) { this.buffered = { action, t: performance.now() }; return; }
     this.play(this.bestEdge(c), { reason: 'input', action });
@@ -246,8 +271,13 @@ export class Engine {
     const beatAfter = e?.to || S.scene.beat; const camAfter = e?.cam_to || S.camera.pos;
     const next = this.scene.edges.filter(x => x.from === beatAfter && this.camOk(x, camAfter));
     const heldDir = input.lastCam || input.lastMove;
-    next.sort((a, b) => (b.action === 'AUTO') - (a.action === 'AUTO') || (b.action === heldDir) - (a.action === heldDir) || (b.action === 'IDLE') - (a.action === 'IDLE'));
-    const picks = next.map(x => this.sel.pick(x, S.playback.asset)).filter(Boolean);
+    // what a thumb is most likely to do next gets the decoded slots: a forced continuation, the direction being
+    // held, then the main look/walk moves; idles last while the living-world idle is covering the wait
+    const first = ['CAM_LOOK_RIGHT', 'CAM_LOOK_LEFT', 'MOVE_BACKWARD', 'MOVE_FORWARD', 'CAM_LOOK_UP_LEFT', 'CAM_LOOK_DOWN_RIGHT'];
+    for (const j of this.measuredJoins(next, first)) if (!next.includes(j)) next.push(j);
+    const rank = x => x.action === 'AUTO' ? 0 : x.action === heldDir ? 1 : first.includes(x.action) ? 2 + first.indexOf(x.action) / 10 : x.action === 'IDLE' ? (this.compositor?.active ? 9 : 3) : 5;
+    next.sort((a, b) => rank(a) - rank(b));
+    const seen = new Set(), picks = next.map(x => this.sel.pick(x, S.playback.asset)).filter(p => p && !seen.has(p.id) && seen.add(p.id));
     S.playback.next = picks.map(p => p.id);
     picks.forEach((p, i) => this.loader.get(p.variant, { priority: i < 2 }).then(url => { if (i < this.stage.slots.length - 1) return this.stage.prepare(p.id, url); }).catch(() => {}));
   }

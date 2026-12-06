@@ -104,7 +104,33 @@ export class TouchController {
       }
       this.root.appendChild(el);
     }
+    // Floating sticks, like mobile action games: drag anywhere on the free left side to walk, anywhere on the
+    // free right side to look. The drag start is the stick centre. They sit under the buttons, so a touch on
+    // a button is always the button.
+    for (const [cls, which] of [['move', 'ls'], ['look', 'rs']]) {
+      const pad = document.createElement('div'); pad.className = `tpad ${cls}`; pad.innerHTML = '<i class="o"></i><i class="k"></i>';
+      this.root.prepend(pad); this.bindPad(pad, which);
+    }
     this.apply();
+  }
+  bindPad(pad, which) {
+    const o = pad.querySelector('.o'), k = pad.querySelector('.k'); let id = null, ox = 0, oy = 0;
+    const R = () => Math.max(44, Math.min(innerWidth, innerHeight) * 0.13);
+    const set = (x, y) => { input.touch[which] = { x, y }; k.style.transform = `translate(${x * R()}px, ${y * R()}px)`; };
+    pad.addEventListener('pointerdown', e => {
+      if (this.editing || id !== null) return;
+      e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+      id = e.pointerId; const b = pad.getBoundingClientRect(); ox = e.clientX; oy = e.clientY;
+      for (const n of [o, k]) { n.style.left = `${ox - b.left}px`; n.style.top = `${oy - b.top}px`; }
+      o.style.width = o.style.height = `${R() * 2}px`; pad.classList.add('on'); input.setDevice('touch'); set(0, 0);
+    });
+    pad.addEventListener('pointermove', e => {
+      if (e.pointerId !== id) return;
+      let x = (e.clientX - ox) / R(), y = (e.clientY - oy) / R(); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+      set(x, y);
+    });
+    const end = e => { if (e.pointerId !== id) return; id = null; pad.classList.remove('on'); set(0, 0); };
+    pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('lostpointercapture', end);
   }
   press(btn, on, el) {
     const set = input.touch.buttons;

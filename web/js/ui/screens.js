@@ -34,9 +34,9 @@ export class StartGate extends Screen {
   constructor(root, { background, onStart }) {
     super(root, 'gate');
     this.root.innerHTML = `<div class="bg" style="background-image:url('${background}')"></div><div class="shade"></div>
-      <div class="gate-brand"><div class="wordmark">PLAYBACK</div><div class="sub">Footage-driven interactive engine</div></div>
+      <div class="gate-brand"><div class="wordmark">PLAYBACK</div><div class="sub">Prologue · Prison</div></div>
       <button class="gate-btn" data-nav>Press to Start <span class="gb"></span></button>
-      <div class="gate-foot"><span>Unofficial fan project · footage supplied by the project owner</span><span class="ver"></span></div>`;
+      <div class="gate-foot"><span>Unofficial fan project · not affiliated with Rockstar Games</span><span class="ver"></span></div>`;
     this.onSelect = () => onStart();
     this.reprompt();
   }

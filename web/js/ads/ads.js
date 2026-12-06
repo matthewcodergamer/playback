@@ -5,10 +5,9 @@
 import { bus } from '../core/bus.js';
 
 const CLIENT = 'ca-pub-5025566183652379';
-// Display ad units: paste each unit's numeric data-ad-slot from AdSense > Ads > By ad unit. While a slot is ''
-// the place stays empty and the page relies on Auto ads (no broken unit is requested).
-export const AD_SLOTS = { menu: '', loading: '', pause: '', results: '' };
-const FORMAT = { menu: 'rectangle', loading: 'rectangle', pause: 'rectangle', results: 'auto' };
+// The account's approved in-feed (fluid) unit, used in every place
+const UNIT = { slot: '2048798319', format: 'fluid', layoutKey: '-5x+c5+s-27+gr' };
+export const AD_SLOTS = { menu: UNIT, loading: UNIT, pause: UNIT, results: UNIT };
 const GAMEPLAY_GAP_MS = 4 * 60 * 1000;            // interstitials while playing: never closer than this
 
 class Ads {
@@ -59,10 +58,10 @@ class Ads {
   display(root = document) {
     if (!this.enabled()) return;
     for (const el of root.querySelectorAll('[data-ad]')) {
-      const key = el.dataset.ad, slot = AD_SLOTS[key]; if (!slot || el.dataset.adDone) continue;
+      const key = el.dataset.ad, u = AD_SLOTS[key]; if (!u?.slot || el.dataset.adDone) continue;
       const fill = () => {
         if (el.dataset.adDone || !el.getClientRects().length) return; el.dataset.adDone = '1';
-        el.innerHTML = `<ins class="adsbygoogle" style="display:block" data-ad-client="${CLIENT}" data-ad-slot="${slot}" data-ad-format="${FORMAT[key] || 'auto'}" data-full-width-responsive="true"></ins>`;
+        el.innerHTML = `<ins class="adsbygoogle" style="display:block" data-ad-format="${u.format}"${u.layoutKey ? ` data-ad-layout-key="${u.layoutKey}"` : ''} data-ad-client="${CLIENT}" data-ad-slot="${u.slot}"></ins>`;
         try { window.adsbygoogle.push({}); } catch { /* blocked */ }
       };
       if ('IntersectionObserver' in window) new IntersectionObserver((es, io) => { if (es.some(e => e.isIntersecting)) { io.disconnect(); fill(); } }).observe(el); else fill();

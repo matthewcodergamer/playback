@@ -94,7 +94,7 @@ export class Compositor {
     const shown = new Promise(res => { this.onFirst = res; });
     const loop = () => { if (!this.active) return; this.draw(); this.raf = requestAnimationFrame(loop); };
     loop();
-    await shown; this.canvas.style.opacity = 1; this.canvas.style.zIndex = 3;
+    await shown; this.canvas.style.transition = 'none'; this.canvas.style.opacity = 1; this.canvas.style.zIndex = 3;
     metrics.push('transitions', { kind: 'composite_start', id: def.id, ms: Math.round(performance.now() - this.t0) });
   }
   draw() {
@@ -119,7 +119,7 @@ export class Compositor {
   }
   charFrame() { return Math.floor(this.char.currentTime * (this.def?.fps || 30)); }
   // Leave at the loop frame where Lucia best matches the next clip's first frame, waiting at most maxWait ms.
-  async bestExit(edgeId, maxWait = 450) {
+  async bestExit(edgeId, maxWait = 90) {     // responsiveness first: a 90 ms look-ahead at most
     const ex = this.def?.exits?.[edgeId]; if (!ex || !this.active) return { waited: 0, dist: null };
     const fps = this.def.fps, n = ex.dist.length, now = this.charFrame() % n, ahead = Math.round(maxWait / 1000 * fps);
     let bestK = 0, bestD = Infinity;
@@ -132,7 +132,9 @@ export class Compositor {
   stop(hideAfterMs = 34) {
     if (!this.active) return; this.active = null; cancelAnimationFrame(this.raf);
     if (this.gain) this.gain.gain.setTargetAtTime(0, this.gain.context.currentTime, 0.004);
-    setTimeout(() => { this.canvas.style.opacity = 0; this.canvas.style.zIndex = 0; this.env.pause(); this.char.pause(); }, hideAfterMs);
+    // fade the living-world layer out over the new clip (which is already playing underneath)
+    this.canvas.style.transition = hideAfterMs ? `opacity ${hideAfterMs}ms linear` : 'none'; this.canvas.style.opacity = 0;
+    setTimeout(() => { this.canvas.style.transition = 'none'; this.canvas.style.zIndex = 0; this.env.pause(); this.char.pause(); }, hideAfterMs + 20);
   }
   bless() {                          // see VideoStage.bless: lift iOS's per-element gesture rule inside a tap
     for (const v of [this.env, this.char]) { try { const p = v.play(); if (p) p.then(() => { if (!this.active) v.pause(); }, () => {}); } catch { /* fine */ } }

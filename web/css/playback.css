@@ -224,3 +224,13 @@ body:has(#touch:not([hidden])) .hud-toasts { max-width: 46vw; }
 .main-info .ad-box { margin-top: 1em; width: min(336px, 34vw); min-height: 100px; margin-left: auto; }
 .loading-ad { position: absolute; right: calc(var(--safe-r) + 3%); top: 18%; width: min(336px, 30vw); min-height: 100px; }
 .pause-ad { position: absolute; right: calc(var(--safe-r) + 4%); top: 50%; transform: translateY(-50%); width: min(336px, 32vw); min-height: 100px; }
+
+/* floating sticks: drag anywhere on the free side; under every button */
+#touch .tpad { position: absolute; top: 24%; bottom: 0; pointer-events: auto; touch-action: none; z-index: 0; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#touch .tpad.move { left: 0; width: 46%; } #touch .tpad.look { right: 0; width: 54%; }
+#touch .tc { z-index: 1; }
+#touch .tpad i { position: absolute; display: none; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+#touch .tpad.on i { display: block; }
+#touch .tpad .o { border: 2px solid rgba(255,255,255,.45); background: rgba(16,17,24,.25); }
+#touch .tpad .k { width: 46px; height: 46px; margin: -23px 0 0 -23px; transform: none; background: rgba(255,255,255,.55); }
+#touch.editing .tpad { display: none; }

@@ -104,12 +104,13 @@ async function installLibrary(manifest, quality, loader) {
   boot.appendChild(wrap);
   const badge = document.createElement('div'); badge.className = 'install-badge'; badge.hidden = true; document.body.appendChild(badge);
   const fmt = b => b > 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : (b / 1048576).toFixed(0) + ' MB';
-  msg.textContent = `Installing game data v${manifest.library_version} — ${fmt(totalMB * 1048576)}`;
+  msg.textContent = `Downloading game data — ${fmt(totalMB * 1048576)}`;
   const show = ({ done, total, speed }) => {
     const already = all.length - (total ? all.filter(v => !loader.isCached(v)).length : 0);
     const f = total ? done / total : 1;
     pct.textContent = `${Math.floor(f * 100)}%`; wrap.querySelector('i').style.width = `${f * 100}%`;
-    wrap.querySelector('.sub').textContent = `${fmt(done)} of ${fmt(total)}${speed ? ` · ${fmt(speed)}/s` : ''}${already ? ` · ${already} already here` : ''}`;
+    wrap.querySelector('.sub').textContent = `${f < 1 ? 'Downloading game data' : 'Unpacking textures'} · ${fmt(done)} of ${fmt(total)}${speed ? ` · ${fmt(speed)}/s` : ''}`;
+    msg.textContent = f < 1 ? `Downloading game data — ${fmt(total)}` : 'Unpacking textures…';
     badge.textContent = `Installing game data · ${Math.floor(f * 100)}%`;
   };
   show({ done: 0, total: 1 });
@@ -206,6 +207,7 @@ async function boot() {
   const ultraLabel = () => { const left = Math.max(0, (settings.get('ultraUntil') || 0) - Date.now()), el = main.root.querySelector('[data-id="ultra"] small');
     if (el) el.textContent = left ? `Unlocked — ${Math.ceil(left / 60000)} min left` : 'Watch a short ad: 4K picture for 30 minutes'; };
   setInterval(ultraLabel, 30000); ultraLabel();
+  if (quality.phone()) main.root.querySelector('[data-id="ultra"]').hidden = true;   // phones stay on 1080p
   const cov = manifest.coverage_summary;
   main.setInfo(`<div class="mi-k">Build v${manifest.library_version}</div><div>${Object.values(manifest.assets).length} game assets installed</div>` +
     `<div class="mi-build" id="buildStamp"></div><div class="ad-box" data-ad="menu"></div>`);
@@ -246,9 +248,10 @@ async function boot() {
         done += g - (per.get(v.sha256) || 0); per.set(v.sha256, g);
         loading.progress({ done, total, label: 'Downloading game data', speed: done / ((performance.now() - t0) / 1000), files: vs.length });
       } }).then(() => { if (!per.has(v.sha256)) { done += v.bytes; per.set(v.sha256, v.bytes); } })));
-      loading.progress({ done: total, total, label: 'Preparing scene…', files: vs.length });
+      loading.progress({ done: total, total, label: 'Unpacking textures…', files: vs.length });
       const first = edges.find(e => e.from === beat && e.action === 'AUTO') || edges.find(e => e.from === beat && e.action === 'IDLE');
       if (first) { const p = engine.sel.pick(first, null); if (p) await stage.prepare(p.id, await loader.get(p.variant)); }
+      loading.progress({ done: total, total, label: 'Preparing scene…', files: vs.length });
       metrics.push('startup', { kind: 'scene', ms: Math.round(performance.now() - t0), bytes: total });
       loading.progress({ done: total, total, ready: true, label: `${scene.title} ready`, files: vs.length });
     } catch (e) { loading.error('Download failed: ' + e.message + ' — check your connection and retry.'); }

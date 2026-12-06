@@ -22,9 +22,11 @@ export class Quality {
     return this.cap;
   }
   ultra() { return Date.now() < (settings.get('ultraUntil') || 0); }   // 4K is unlocked by a rewarded ad (30 min)
+  phone() { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; }
   preferred() {
     const s = settings.get('quality');
-    if (!this.ultra()) return 'v1080';
+    // phones always take 1080p (fast to fetch and decode); a 4K copy plays only when a spot has no 1080p one
+    if (this.phone() || !this.ultra()) return 'v1080';
     if (s === 'v2160') return 'v2160';
     if (s === 'v1080') return 'v1080';
     return this.cap.v2160 && !this.downgraded ? 'v2160' : 'v1080';

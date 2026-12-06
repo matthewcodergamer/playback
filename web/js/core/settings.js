@@ -18,7 +18,7 @@ export const DEFAULTS = {
   textScale: 1, highContrast: false, reduceMotion: false, holdToConfirm: false,
   downloadMode: 'stream',       // stream | scene | full
   cacheLimitMB: 400,
-  showDiagnostics: false, devUnsupportedToasts: true,
+  showDiagnostics: false, devUnsupportedToasts: false,   // players never see 'no footage' messages; tests switch it on
   introSeen: false, calibrated: false,
 };
 

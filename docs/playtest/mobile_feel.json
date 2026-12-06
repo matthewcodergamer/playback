@@ -1,0 +1,145 @@
+[
+ {
+  "input": "flick look right (floating area)",
+  "from": "window/center_wide",
+  "to": "window/center_wide",
+  "edge": "window_look_right",
+  "answered": true,
+  "refused": 0,
+  "latency_ms": 105,
+  "seam_mad": null
+ },
+ {
+  "input": "flick look left",
+  "from": "window/center_wide",
+  "to": "window/fl13",
+  "edge": "fl_ea42f7e8_0011466_0012266",
+  "answered": true,
+  "refused": 0,
+  "latency_ms": 49,
+  "seam_mad": 42.8
+ },
+ {
+  "input": "flick look up (no straight-up footage here: snaps)",
+  "from": "window/fl13",
+  "to": "window/right",
+  "edge": "fl_ea42f7e8_0010266_0011466",
+  "answered": true,
+  "refused": 0,
+  "latency_ms": 49,
+  "seam_mad": 11.9
+ },
+ {
+  "input": "flick look down",
+  "from": "window/right",
+  "to": "window/fl13",
+  "edge": "fl_ea42f7e8_0011466_0012266",
+  "answered": true,
+  "refused": 0,
+  "latency_ms": 32,
+  "seam_mad": 1.9
+ },
+ {
+  "input": "HOLD look left 4 s",
+  "from": "window/fl13",
+  "to": "window/left",
+  "edge": "fl_ea42f7e8_0015866_0017066",
+  "answered": true,
+  "refused": 0,
+  "latency_ms": 31,
+  "seam_mad": 7.9,
+  "pieces": 4,
+  "edges": [
+   "fl_ea42f7e8_0012266_0013466",
+   "fl_ea42f7e8_0013466_0014666",
+   "fl_ea42f7e8_0014666_0015866",
+   "fl_ea42f7e8_0015866_0017066"
+  ],
+  "camera_still_s": 0.15,
+  "held_s": 4.0,
+  "new_history": 4
+ },
+ {
+  "input": "HOLD look right 4 s",
+  "from": "window/left",
+  "to": "window/fl14",
+  "edge": "flr_ea42f7e8_0012266_0013466",
+  "answered": true,
+  "refused": 0,
+  "latency_ms": 83,
+  "seam_mad": 4.3,
+  "pieces": 4,
+  "edges": [
+   "flr_ea42f7e8_0015866_0017066",
+   "flr_ea42f7e8_0014666_0015866",
+   "flr_ea42f7e8_0013466_0014666",
+   "flr_ea42f7e8_0012266_0013466"
+  ],
+  "camera_still_s": 0.25,
+  "held_s": 4.0,
+  "new_history": 4
+ },
+ {
+  "input": "fixed RS right",
+  "from": "window/fl14",
+  "to": "window/right",
+  "edge": "fl_ea42f7e8_0010266_0011466",
+  "answered": true,
+  "refused": 0,
+  "latency_ms": 133,
+  "seam_mad": 11.9
+ },
+ {
+  "input": "menu button -> pause",
+  "from": "window/right",
+  "to": "window/right",
+  "edge": "fl_ea42f7e8_0010266_0011466",
+  "answered": false,
+  "refused": 0,
+  "latency_ms": null,
+  "seam_mad": null
+ },
+ {
+  "input": "pause menu resume",
+  "mode_after_menu_button": "paused",
+  "mode_after_resume": "game"
+ },
+ {
+  "input": "walk: drag left area back (turn from window)",
+  "from": "window/right",
+  "to": "turned/center",
+  "edge": "window_turn_mission_trigger",
+  "answered": true,
+  "refused": 0,
+  "latency_ms": 32,
+  "seam_mad": 33.5
+ },
+ {
+  "input": "walk: drag left area forward",
+  "from": "turned/center",
+  "to": "turned/center",
+  "edge": "turned_walk_forward",
+  "answered": true,
+  "refused": 0,
+  "latency_ms": 33,
+  "seam_mad": 2.4
+ },
+ {
+  "summary": {
+   "errors": [],
+   "decoder_errors": [],
+   "refused_total": 0,
+   "latency_ms": [
+    105,
+    49,
+    49,
+    32,
+    31,
+    83,
+    133,
+    32,
+    33
+   ]
+  }
+ }
+]

@@ -91,7 +91,7 @@ export class VideoStage {
     const s = this.slots.find(x => x.key === key); if (!s) throw new Error('not prepared ' + key);
     await s.ready;
     const prev = this.cur; const v = s.v; s.locked = true;
-    v.loop = loop; if (startAt) v.currentTime = startAt; else if (v.currentTime > 0.05 && v !== prev?.v) v.currentTime = 0;
+    v.loop = loop; v.playbackRate = 1; if (startAt) v.currentTime = startAt; else if (v.currentTime > 0.05 && v !== prev?.v) v.currentTime = 0;
     const t0 = performance.now();
     const firstFrame = new Promise(res => {
       if (HAS_RVFC) v.requestVideoFrameCallback((now) => res(now)); else v.addEventListener('playing', () => res(performance.now()), { once: true });

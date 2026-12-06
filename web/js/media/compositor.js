@@ -84,7 +84,7 @@ export class Compositor {
       this.env.requestVideoFrameCallback(cb);
     } else this.envClock = true;
   }
-  async start(def) {
+  async start(def, fadeMs = 220) {
     this.active = def; this.frames = 0; this.t0 = performance.now();
     this.env.currentTime = 0; this.char.currentTime = 0;
     const go = async v => { try { await v.play(); } catch (e) { if (e?.name !== 'NotAllowedError') throw e; v.muted = true; await v.play(); } };
@@ -94,7 +94,9 @@ export class Compositor {
     const shown = new Promise(res => { this.onFirst = res; });
     const loop = () => { if (!this.active) return; this.draw(); this.raf = requestAnimationFrame(loop); };
     loop();
-    await shown; this.canvas.style.transition = 'none'; this.canvas.style.opacity = 1; this.canvas.style.zIndex = 5;
+    // fade in over whatever is on screen (a held frame or a finishing move): entering the living idle never pops
+    await shown; this.canvas.style.transition = 'none'; this.canvas.style.opacity = 0; this.canvas.style.zIndex = 5;
+    void this.canvas.offsetWidth; this.canvas.style.transition = `opacity ${fadeMs}ms linear`; this.canvas.style.opacity = 1;
     metrics.push('transitions', { kind: 'composite_start', id: def.id, ms: Math.round(performance.now() - this.t0) });
   }
   draw() {

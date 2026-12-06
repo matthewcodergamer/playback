@@ -1,0 +1,12 @@
+{
+ "beds": {
+  "prison_room": {
+   "url": "media/audio/window_room.m4a",
+   "sha256": "2332f97f6fca472e6cc6732d8d32e21829f4f196c93637ad6c388c9a3fa9e254",
+   "bytes": 154564,
+   "loop_s": 9.5,
+   "source": "pb_ea42f7e807 12.5-23.5 s (steadiest noise-like stretch of the window recording, no voices)",
+   "beats": "all"
+  }
+ }
+}

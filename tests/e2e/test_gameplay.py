@@ -62,12 +62,13 @@ def library_stamp():
     return f"v{m['library_version']}:{m['generated']}"
 
 
-def boot_to_menu(page, url, installed=True):
+def boot_to_menu(page, url, installed=True, direct=False):
     # gameplay tests start with the library already installed; test_install.py covers the fresh install itself
     if installed: page.add_init_script(f"try {{ localStorage.setItem('playback.library.installed', '{library_stamp()}') }} catch (e) {{}}")
     page.goto(url + "/index.html")
     page.wait_for_function("() => window.__playback && __playback.ready", timeout=30000)
-    page.evaluate("() => { __playback.settings.set('calibrated', true); __playback.settings.set('devUnsupportedToasts', true); }")
+    # graph/sequence tests drive whole moves; test_direct_control.py covers the stick-driven camera itself
+    page.evaluate(f"() => {{ __playback.settings.set('calibrated', true); __playback.settings.set('devUnsupportedToasts', true); __playback.settings.set('directControl', {'true' if direct else 'false'}); }}")
     page.keyboard.press("Enter")                       # start gate (user gesture)
     page.wait_for_selector(".screen.main.in", timeout=10000)
 

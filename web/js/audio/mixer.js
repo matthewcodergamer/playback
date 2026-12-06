@@ -34,6 +34,20 @@ class Mixer {
     if (cur) { cur.g.gain.setTargetAtTime(0, t, 0.25); setTimeout(() => cur.el.pause(), 1500); }
     this.persistent[layer] = { url, el, g };
   }
+  // Continuous room-tone bed under all gameplay (WebAudio buffer loop: no media element, so no iOS gesture rules
+  // and no gap at the loop point). Clip audio is muted for moves, so the sound never cuts with the picture.
+  async setBed(url) {
+    if (!this.ctx || this.bedUrl === url) return; this.bedUrl = url;
+    try {
+      const buf = await this.ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+      const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = buf; src.loop = true;
+      g.gain.value = 0; src.connect(g); g.connect(this.gains.ambience); src.start();
+      g.gain.setTargetAtTime(1, this.ctx.currentTime, 0.4);
+      if (this.bed) { const old = this.bed; old.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4); setTimeout(() => old.src.stop(), 2500); }
+      this.bed = { src, g, url };
+    } catch { this.bedUrl = null; }
+  }
+  duck(on) { if (this.bed) this.bed.g.gain.setTargetAtTime(on ? 0.35 : 1, this.ctx.currentTime, 0.25); }
   hasFootageAudio(manifest) { return Object.values(manifest.assets).some(a => a.actual?.audio); }
 }
 export const mixer = new Mixer();

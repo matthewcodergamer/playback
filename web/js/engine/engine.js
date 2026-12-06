@@ -6,6 +6,7 @@ import { settings } from '../core/settings.js';
 import { metrics } from '../core/metrics.js';
 import { input } from '../input/input.js';
 import { Selector } from './selector.js';
+import { DirectControl } from './control.js';
 
 const CAM_ALIAS = { CAM_LOOK_UP_RIGHT: ['CAM_LOOK_UP_RIGHT', 'CAM_LOOK_RIGHT', 'CAM_LOOK_UP'], CAM_LOOK_UP_LEFT: ['CAM_LOOK_UP_LEFT', 'CAM_LOOK_LEFT', 'CAM_LOOK_UP'],
   CAM_LOOK_DOWN_RIGHT: ['CAM_LOOK_DOWN_RIGHT', 'CAM_LOOK_DOWN', 'CAM_LOOK_RIGHT'], CAM_LOOK_DOWN_LEFT: ['CAM_LOOK_DOWN_LEFT', 'CAM_LOOK_DOWN', 'CAM_LOOK_LEFT'] };
@@ -25,6 +26,7 @@ export class Engine {
       playback: { asset: null, edge: null, next: [], buffering: false, holding: false },
     };
     this.buffered = null; this.busy = false; this.paused = false;
+    this.control = new DirectControl(this, { hubBeat: scene.hub || 'window', hubCam: scene.hub_cam });
     this.unsub = [bus.on('action', a => this.onAction(a)), bus.on('clip-ended', () => this.onEnded()),
       bus.on('buffering', b => { this.state.playback.buffering = b; this.emitState(); })];
   }
@@ -39,7 +41,7 @@ export class Engine {
     if (auto) return this.play(auto, { reason: 'start' });
     return this.idle();
   }
-  async play(edge, { reason = 'auto', action = null } = {}) {
+  async play(edge, { reason = 'auto', action = null, blend = false } = {}) {
     const choice = this.sel.pick(edge, this.state.playback.asset);
     if (!choice) { this.unsupported(action || edge.action, `edge ${edge.id} has no usable footage`); return this.idle(); }
     this.busy = true;
@@ -54,8 +56,11 @@ export class Engine {
       // a camera turn that does not join frame-exactly gets a 110 ms blend, so the view swings instead of jumping
       // (an exact continuation stays a hard cut: blending identical frames only softens the picture)
       const exact = choice.transition?.class === 'exact_continuation';
-      if (method === 'cut' && settings.get('transitionStyle') !== 'cuts' && !exact && (String(edge.action).startsWith('CAM_') || fromComposite)) method = 'short_crossfade';
-      const shown = await this.stage.show(choice.id, { method: method === 'short_crossfade' ? 'short_crossfade' : 'cut', crossfadeMs: 110, loop: false, audio: !!choice.asset.actual?.audio });
+      if (method === 'cut' && settings.get('transitionStyle') !== 'cuts' && !exact && (String(edge.action).startsWith('CAM_') || fromComposite || blend)) method = 'short_crossfade';
+      // recorded sound only where it belongs to a scripted moment; moves and idles sit on the continuous room bed,
+      // so the sound never cuts when the picture changes
+      const keepAudio = !!choice.asset.actual?.audio && (edge.kind === 'cutscene' || edge.kind === 'interact');
+      const shown = await this.stage.show(choice.id, { method: method === 'short_crossfade' ? 'short_crossfade' : 'cut', crossfadeMs: blend ? 300 : 110, loop: false, audio: keepAudio });
       if (fromComposite) this.compositor.stop(110);
       if (action) metrics.inputVisible(choice.id, shown);
       if (before) this.recordSeam(edge, prevKey, choice, before);
@@ -78,6 +83,20 @@ export class Engine {
     this.emitState();
     this.preload();
   }
+  // Switch to `edge` entering its clip at `startAt` seconds (used to reverse a camera move mid-way on the same frame)
+  async playAt(edge, choice, startAt, reason) {
+    this.busy = true;
+    try {
+      const url = await this.loader.get(choice.variant, { priority: true });
+      await this.stage.prepare(choice.id, url);
+      await this.stage.show(choice.id, { method: 'cut', startAt: Math.max(0.001, startAt), loop: false, audio: false });
+    } catch (e) { metrics.push('decoderErrors', { kind: 'engine', edge: edge.id, msg: String(e) }); this.busy = false; return; }
+    const S = this.state; this.sel.played(choice.id);
+    S.playback = { ...S.playback, asset: choice.id, edge: edge.id, holding: false, variant: choice.variant.url, composite: null };
+    S.scene.history.push({ edge: edge.id, asset: choice.id, reason, at: Math.round(startAt * 1000), t: Math.round(performance.now()) });
+    S.camera.moving = true; this.currentEdge = edge; this.busy = false;
+    bus.emit('edge', { edge, asset: choice.id, reason }); this.emitState(); this.preload();
+  }
   recordSeam(edge, fromKey, choice, before) {
     const after = this.stage.frameCanvas();
     let diff = 0; for (let i = 0; i < after.data.length; i += 4) diff += Math.abs(after.data[i] - before.data[i]) + Math.abs(after.data[i + 1] - before.data[i + 1]) + Math.abs(after.data[i + 2] - before.data[i + 2]);
@@ -96,6 +115,7 @@ export class Engine {
     const beat = this.state.scene.beat;
     const auto = this.edgesFrom(beat).find(x => x.action === 'AUTO' && this.camOk(x));
     if (auto) return this.play(auto, { reason: 'auto' });
+    if (this.control.step()) return;                    // recentring the camera: next move back toward Lucia
     // An input pressed during a non-interruptible clip is honoured when the clip ends (up to 2.5 s later),
     // or reported as unsupported — it is never silently dropped.
     const b = this.buffered; this.buffered = null;
@@ -109,7 +129,7 @@ export class Engine {
     this.idle();
   }
   stillHeld(action) { return input.lastCam === action || input.lastMove === action; }
-  idle() {
+  idle({ blend = false } = {}) {
     const beat = this.state.scene.beat;
     let idles = this.edgesFrom(beat).filter(e => e.action === 'IDLE' && this.camOk(e));
     if (!idles.length && !this.stage.currentKey()) {
@@ -123,7 +143,7 @@ export class Engine {
       const pool = idles.filter(x => !this.sel.recent.includes(x.assets[0])); const e = this.bestEdge(pool.length ? pool : idles);
       const comp = this.compositeFor(idles);
       if (comp) return this.playComposite(comp.edge, comp.def);
-      return this.play(e, { reason: 'idle' });
+      return this.play(e, { reason: 'idle', blend });
     }
     // No idle footage for this state: freeze on the last presented frame instead of going black.
     this.stage.hold(); this.state.playback.holding = true; this.state.character.state = 'idle';
@@ -249,6 +269,11 @@ export class Engine {
     const interruptible = !cur || this.state.playback.holding || cur.interruptible !== false;
     const c = this.snapCandidates(action, a.x, a.y).c;
     if (!c.length) { metrics.pendingInput = null; return this.unsupported(action); }
+    // the stick is driving the clip on screen: along/against it is handled by direct control; anything else
+    // waits for this move to finish (sped up) instead of cutting into it mid-way
+    const ctl = this.control.shouldBuffer(action);
+    if (ctl === 'handled') return;
+    if (ctl) { this.buffered = { action, t: performance.now() }; return; }
     if (this.busy || !interruptible) { this.buffered = { action, t: performance.now() }; return; }
     this.play(this.bestEdge(c), { reason: 'input', action });
   }
@@ -283,7 +308,10 @@ export class Engine {
     // held, then the main look/walk moves; idles last while the living-world idle is covering the wait
     const first = ['CAM_LOOK_RIGHT', 'CAM_LOOK_LEFT', 'MOVE_BACKWARD', 'MOVE_FORWARD', 'CAM_LOOK_UP_LEFT', 'CAM_LOOK_DOWN_RIGHT'];
     for (const j of this.measuredJoins(next, first)) if (!next.includes(j)) next.push(j);
-    const rank = x => x.action === 'AUTO' ? 0 : x.action === heldDir ? 1 : first.includes(x.action) ? 2 + first.indexOf(x.action) / 10 : x.action === 'IDLE' ? (this.compositor?.active ? 9 : 3) : 5;
+    // the reversed twin of the camera piece on screen, so pushing back the other way is instant
+    const mid = e && (/^flr_/.test(e.id) ? e.id.replace(/^flr_/, 'fl_') : /^fl_/.test(e.id) ? e.id.replace(/^fl_/, 'flr_') : null);
+    const mirror = mid && this.scene.edges.find(x => x.id === mid); if (mirror) next.unshift(mirror);
+    const rank = x => x === mirror ? 0.5 : x.action === 'AUTO' ? 0 : x.action === heldDir ? 1 : first.includes(x.action) ? 2 + first.indexOf(x.action) / 10 : x.action === 'IDLE' ? (this.compositor?.active ? 9 : 3) : 5;
     next.sort((a, b) => rank(a) - rank(b));
     const seen = new Set(), picks = next.map(x => this.sel.pick(x, S.playback.asset)).filter(p => p && !seen.has(p.id) && seen.add(p.id));
     S.playback.next = picks.map(p => p.id);

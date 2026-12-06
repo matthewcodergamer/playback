@@ -143,7 +143,7 @@ async function boot() {
   try { composites = await (await fetch('data/composites.json', { cache: 'no-cache' })).json(); } catch { /* no composites: plain idles */ }
   const compositor = Object.keys(composites).length ? new Compositor($('#stage')) : null;
   const engine = new Engine({ manifest, scene, stage, loader, quality, hud, compositor, composites });
-  Object.assign(app, { manifest, quality, loader, stage, hud, touch, engine, scene, metrics, input, settings, bus, compositor });
+  Object.assign(app, { manifest, quality, loader, stage, hud, touch, engine, scene, metrics, input, settings, bus, compositor, mixer });
   bootEl.remove();
 
   const still = id => manifest.assets[id]?.stills?.first;
@@ -261,7 +261,9 @@ async function boot() {
       loading.progress({ done: total, total, ready: true, label: `${scene.title} ready`, files: vs.length });
     } catch (e) { loading.error('Download failed: ' + e.message + ' — check your connection and retry.'); }
   }
+  let beds = {}; fetch('data/audio.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(j => { beds = j.beds || {}; }).catch(() => {});
   async function beginPlay() {                        // called from the Start press: the ad request is in that gesture
+    const bed = Object.values(beds)[0]; if (bed) mixer.setBed(bed.url);   // continuous room tone under all play
     await ads.interstitial('start', 'scene_start');
     $('#endcard').hidden = true; app.ended = false; ads.inGame = true;
     loading.hide(); app.mode = 'game'; $('#game').classList.add('on'); sfx('confirm');

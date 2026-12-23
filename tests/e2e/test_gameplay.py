@@ -57,14 +57,19 @@ def press(page, keys, hold=0.25):
     for k in keys: page.keyboard.up(k)
 
 
-def library_stamp():
+def library_stamp(free=True):
     m = json.loads((ROOT / "web" / "data" / "manifest.json").read_text())
-    return f"v{m['library_version']}:{m['generated']}"
+    look = ROOT / "web" / "data" / "lookfield.json"
+    tail = ":" + "".join(f["sha256"][:6] for f in json.loads(look.read_text())["files"].values()) if free and look.exists() else ""
+    return f"v{m['library_version']}:{m['generated']}{tail}"
 
 
-def boot_to_menu(page, url, installed=True, direct=False):
+def boot_to_menu(page, url, installed=True, direct=False, free=False):
+    # free=False exercises the separate recorded moves (the fallback when the free camera cannot run);
+    # test_free_camera.py covers the default experience
+    if not free: page.add_init_script("try { const k = 'playback.settings.v1', s = JSON.parse(localStorage.getItem(k) || '{}'); s.freeCamera = false; localStorage.setItem(k, JSON.stringify(s)); } catch (e) {}")
     # gameplay tests start with the library already installed; test_install.py covers the fresh install itself
-    if installed: page.add_init_script(f"try {{ localStorage.setItem('playback.library.installed', '{library_stamp()}') }} catch (e) {{}}")
+    if installed: page.add_init_script(f"try {{ localStorage.setItem('playback.library.installed', '{library_stamp(free)}') }} catch (e) {{}}")
     page.goto(url + "/index.html")
     page.wait_for_function("() => window.__playback && __playback.ready", timeout=30000)
     # graph/sequence tests drive whole moves; test_direct_control.py covers the stick-driven camera itself

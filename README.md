@@ -23,7 +23,8 @@ by the project owner; not affiliated with Rockstar Games.
 | Unique uploads | 49 originals (byte-identical duplicates stored once; files over 95 MB kept as verified 90 MB parts) |
 | Browser video | ~750 MB of H.264 (1080p, true-4K only where the source was 4K) |
 | Recorded game audio | 72 segments (from the playthrough-02 MKV and the window camera-control takes) |
-| Window free look | 98 camera/idle pieces from six takes, 23 camera angles; 30 of them are **synthetic** reversed pans (labelled, no sound, can be turned off) |
+| Free camera at the window | default: 214 views (92 recorded, 122 computed in-betweens) blended by angle, then one unbroken walk to Zoey; see `pipeline/lookfield/README.md` |
+| Window look pieces (fallback) | 98 camera/idle pieces from six takes, 23 camera angles; 30 of them are **synthetic** reversed pans (labelled, no sound, can be turned off) |
 | Coverage | footage exists for 71.8 % of defined actions, 56.4 % passed the in-browser seam test, **0 % verified** until a person approves footage in the asset browser |
 
 ### What changed across v1 → v5

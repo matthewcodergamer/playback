@@ -8,7 +8,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 })()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/media/')) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || /\/(media|look)\//.test(u.pathname) && !u.pathname.includes('/js/')) return;
   // network-first for app files and data (fresh builds win), cache fallback offline
   // navigations cannot take a RequestInit; every other app file is revalidated so a new build always wins
   const net = e.request.mode === 'navigate' ? fetch(e.request) : fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' });

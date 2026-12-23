@@ -14,8 +14,8 @@ const MOVE_ALIAS = { MOVE_FORWARD_LEFT: ['MOVE_FORWARD_LEFT', 'MOVE_FORWARD'], M
 const MISSING_KEY = 'playback.unsupported';
 
 export class Engine {
-  constructor({ manifest, scene, stage, loader, quality, hud, compositor = null, composites = {} }) {
-    Object.assign(this, { m: manifest, scene, stage, loader, quality, hud, compositor, composites });
+  constructor({ manifest, scene, stage, loader, quality, hud, compositor = null, composites = {}, look = null }) {
+    Object.assign(this, { m: manifest, scene, stage, loader, quality, hud, compositor, composites, look });
     this.sel = new Selector(manifest, quality);
     // An idle must not move the camera on its own: keep only idle takes analysed as a held camera with no
     // real pan (some pieces cut from free-look recordings drift, pull out or twitch). Where none is left the
@@ -34,6 +34,7 @@ export class Engine {
     this.buffered = null; this.busy = false; this.paused = false;
     this.control = new DirectControl(this, { hubBeat: scene.hub || 'window', hubCam: scene.hub_cam });
     this.unsub = [bus.on('action', a => this.onAction(a)), bus.on('clip-ended', () => this.onEnded()),
+      bus.on('look-walk', () => this.onLookWalk()), bus.on('look-arrived', () => this.onLookArrived()),
       bus.on('buffering', b => { this.state.playback.buffering = b; this.emitState(); })];
   }
   dispose() { this.unsub.forEach(u => u()); }
@@ -43,21 +44,23 @@ export class Engine {
 
   async start(fromBeat = this.scene.start) {
     this.state.scene.beat = fromBeat;
+    if (this.look?.active) this.look.stop(0);
     const auto = this.edgesFrom(fromBeat).find(e => e.action === 'AUTO' && this.camOk(e));
     if (auto) return this.play(auto, { reason: 'start' });
+    if (this.lookAt(fromBeat)) return this.enterLook({ at: fromBeat === this.look.def.to ? 'zoey' : 'window' });
     return this.idle();
   }
   async play(edge, { reason = 'auto', action = null, blend = false } = {}) {
     const choice = this.sel.pick(edge, this.state.playback.asset);
     if (!choice) { this.unsupported(action || edge.action, `edge ${edge.id} has no usable footage`); return this.idle(); }
     this.busy = true;
-    const fromComposite = !!this.compositor?.active;
+    const fromLook = !!this.look?.active, fromComposite = !!this.compositor?.active || fromLook;
     const prevKey = this.stage.currentKey();
     const before = prevKey && !fromComposite ? this.stage.frameCanvas() : null;
     try {
       const url = await this.loader.get(choice.variant, { priority: true });
       // decode the next clip and wait for Lucia's best exit frame at the same time, not one after the other
-      await Promise.all([this.stage.prepare(choice.id, url), fromComposite ? this.compositor.bestExit(edge.id) : null]);
+      await Promise.all([this.stage.prepare(choice.id, url), fromComposite && !fromLook ? this.compositor.bestExit(edge.id) : null]);
       let method = settings.get('transitionStyle') === 'cuts' ? 'cut' : (edge.method || choice.transition?.method || 'cut');
       // a camera turn that does not join frame-exactly gets a 110 ms blend, so the view swings instead of jumping
       // (an exact continuation stays a hard cut: blending identical frames only softens the picture)
@@ -67,7 +70,8 @@ export class Engine {
       // so the sound never cuts when the picture changes
       const keepAudio = !!choice.asset.actual?.audio && (edge.kind === 'cutscene' || edge.kind === 'interact');
       const shown = await this.stage.show(choice.id, { method: method === 'short_crossfade' ? 'short_crossfade' : 'cut', crossfadeMs: blend ? 300 : 110, loop: false, audio: keepAudio });
-      if (fromComposite) this.compositor.stop(110);
+      if (fromLook) this.look.stop(this.look.done && this.look.pan.z < 1.01 ? 0 : 140);   // the walk ends on the frame before the talk: no blend needed
+      else if (fromComposite) this.compositor.stop(110);
       if (action) metrics.inputVisible(choice.id, shown);
       if (before) this.recordSeam(edge, prevKey, choice, before);
     } catch (e) {
@@ -111,7 +115,7 @@ export class Engine {
       predicted: choice.transition?.score ?? null, klass: choice.transition?.class ?? null });
   }
   onEnded() {
-    const e = this.currentEdge; if (!e || this.compositor?.active) return;
+    const e = this.currentEdge; if (!e || this.compositor?.active || this.look?.active) return;
     // commit the end state of the clip that just finished
     if (e.to) this.state.scene.beat = e.to;
     if (e.cam_to) this.state.camera.pos = e.cam_to;
@@ -145,6 +149,7 @@ export class Engine {
       if (any.length) { const c = any[0].cam_from; this.state.camera.pos = Array.isArray(c) ? c[0] : (c || this.state.camera.pos); idles = any.filter(e => this.camOk(e)); }
     }
     this.updatePrompt();
+    if (this.lookAt(beat)) return this.enterLook({ from: this.currentEdge?.kind === 'cutscene' ? 'cinematic' : 'cut', at: beat === this.look.def.to ? 'zoey' : 'window' });
     if (idles.length) {
       const pool = idles.filter(x => !this.sel.recent.includes(x.assets[0])); const e = this.bestEdge(pool.length ? pool : idles);
       const comp = this.compositeFor(idles);
@@ -160,6 +165,23 @@ export class Engine {
     if (hint) { this.hinted.add(spot); this.hud?.hint?.(hint); clearTimeout(this.hintT); this.hintT = setTimeout(() => this.hud?.hint?.(null), 4000); }
     else this.hud?.hint?.(null);
     this.emitState(); this.preload();
+  }
+  // Free camera at the window and the unbroken walk to Zoey (see media/lookfield.js). While it is active it reads
+  // the sticks itself; the scene state here follows it.
+  lookAt(beat) { const L = this.look; return !!(L?.ready && L.supported && settings.get('freeCamera') !== false && (beat === L.def.beat || beat === L.def.to)); }
+  enterLook(opts) {
+    if (!this.look.start(opts)) return; const S = this.state, there = opts.at === 'zoey';
+    this.compositor?.stop(0); this.stage.hold(); this.buffered = null; this.busy = false;
+    S.scene.beat = there ? this.look.def.to : this.look.def.beat; S.camera.pos = this.scene.hub_cam || S.camera.pos; S.character.state = 'idle';
+    this.currentEdge = { id: 'free_camera', from: S.scene.beat, to: null, action: 'IDLE', kind: 'idle', assets: [] };
+    S.playback = { ...S.playback, asset: 'free_camera', edge: 'free_camera', holding: false, composite: null, next: [] }; S.scene.history.push({ edge: 'free_camera', asset: 'free_camera', reason: 'idle', t: Math.round(performance.now()) });
+    input.enabled.gameplay = true; bus.emit('edge', { edge: this.currentEdge, asset: 'free_camera', reason: 'idle' }); this.updatePrompt(); this.emitState();
+    if (there) this.preload(); else { this.hud?.hint?.(input.device === 'keyboard' && !matchMedia('(pointer: coarse)').matches ? 'Arrow keys: look around · W A S D: move' : 'LOOK: turn the camera · MOVE: walk'); clearTimeout(this.hintT); this.hintT = setTimeout(() => this.hud?.hint?.(null), 5000); }
+  }
+  onLookWalk() { this.state.character.state = 'walking'; this.hud?.hint?.(null); this.scene.edges.filter(e => e.from === this.look.def.to && e.action === 'INTERACT').forEach(e => { const p = this.sel.pick(e, null); if (p) this.loader.get(p.variant).then(u => this.stage.prepare(p.id, u)).catch(() => {}); }); this.emitState(); }
+  onLookArrived() {
+    this.state.scene.beat = this.look.def.to; this.state.character.state = 'idle'; this.currentEdge = { ...this.currentEdge, from: this.look.def.to };
+    this.updatePrompt(); this.emitState(); this.preload();
   }
   // Living-world idle (see media/compositor.js): used when a pre-rendered composite exists for one of this
   // idle's recorded takes, passed its offline quality gate, the setting is on and WebGL2 works.
@@ -270,6 +292,7 @@ export class Engine {
     const { action } = a;
     if (action.endsWith('_RELEASE')) return;          // recorded clips play to completion
     if (action === 'CANCEL') return;
+    if (this.look?.active && /^(CAM|MOVE)_/.test(action)) { this.lastInputAt = performance.now(); return; }   // the free camera reads the sticks directly
     if (action.startsWith('BUTTON_')) return this.unsupported(action, 'button has no gameplay action in this scene');
     metrics.markInput(action); this.lastInputAt = performance.now();
     const cur = this.currentEdge;
@@ -324,8 +347,8 @@ export class Engine {
     S.playback.next = picks.map(p => p.id);
     picks.forEach((p, i) => this.loader.get(p.variant, { priority: i < 2 }).then(url => { if (i < this.stage.slots.length - 1) return this.stage.prepare(p.id, url); }).catch(() => {}));
   }
-  pause() { this.paused = true; this.stage.pause(); this.compositor?.pause(); input.enabled.gameplay = false; }
-  resume() { this.paused = false; this.stage.resume(); this.compositor?.resume(); input.enabled.gameplay = !this.currentEdge?.lock_input; }
+  pause() { this.paused = true; this.look?.pause(); this.stage.pause(); this.compositor?.pause(); input.enabled.gameplay = false; }
+  resume() { this.paused = false; this.look?.resume(); this.stage.resume(); this.compositor?.resume(); input.enabled.gameplay = !this.currentEdge?.lock_input; }
   skipCutscene() {
     const e = this.currentEdge; if (!e || !e.skippable) return false;
     metrics.push('transitions', { kind: 'skip', from: e.id, ms: 0 });

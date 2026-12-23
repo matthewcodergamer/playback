@@ -20,7 +20,7 @@ def test_new_version_wipes_and_installs_everything(server, browser):
     page.reload()
     page.wait_for_selector(".boot-install", timeout=20000)
     msg = page.text_content("#boot .msg")
-    assert "Installing game data" in msg, msg
+    assert "Downloading game data" in msg, msg
     gone = page.evaluate("""async () => [!!(await (await caches.open('playback-media-v1')).match('media/old/v4_clip.mp4?sha=deadbeef')),
         (await caches.keys()).includes('playback-shell-v1'), JSON.parse(localStorage.getItem('playback.cache.index') || '{}').deadbeef || null,
         localStorage.getItem('playback.library.installing')]""")
@@ -35,14 +35,13 @@ def test_new_version_wipes_and_installs_everything(server, browser):
     assert page.is_visible(".install-badge") or page.evaluate(f"() => localStorage.getItem('playback.library.installed') === '{stamp}'")
     # 4. it finishes: every video of the current library is cached, verified and pinned
     page.wait_for_function(f"() => localStorage.getItem('playback.library.installed') === '{stamp}'", timeout=600000, polling=1000)
-    res = page.evaluate("""async () => { const m = await (await fetch('data/manifest.json')).json(); const q = __playback.quality;
-        const need = new Set(Object.values(m.assets).filter(a => a.kind !== 'recording').map(a => q.variantFor(a)).filter(Boolean).map(v => v.sha256));
+    res = page.evaluate("""async () => { const need = new Set(__playback.required);
         const idx = JSON.parse(localStorage.getItem('playback.cache.index') || '{}'); const c = await caches.open('playback-media-v1');
         let cached = 0, pinned = 0; for (const sha of need) { if (idx[sha]) { cached++; if (idx[sha].pinned) pinned++; } }
         const sample = [...need].slice(0, 3); let inStore = 0;
         for (const sha of sample) if (idx[sha] && await c.match(idx[sha].url + '?sha=' + sha)) inStore++;
         return { need: need.size, cached, pinned, sample: sample.length, inStore, limit: __playback.settings.get('cacheLimitMB') }; }""")
-    print("install result", res)
+    print("install result", res); assert res["need"] > 20
     assert res["cached"] == res["need"] and res["pinned"] == res["need"] and res["inStore"] == res["sample"], res
     assert not errs, errs
     ctx.close()

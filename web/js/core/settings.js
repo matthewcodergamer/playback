@@ -12,6 +12,7 @@ export const DEFAULTS = {
   transitionStyle: 'measured',
   directControl: true, autoRecenter: false, lockIdleCamera: true,         // the stick drives the camera/walk frame by frame, recentre after release
   ultraUntil: 0,                // time until which the rewarded 4K unlock lasts
+  freeCamera: true,             // free camera at the window + unbroken walk (media/lookfield.js); off = separate moves
   compositeIdle: true,          // living-world idle (pre-rendered composite, see docs/COMPOSITING.md); off = recorded idle clips only
   allowSynthetic: true,         // reversed camera moves (labelled synthetic, see FREELOOK.md)  // measured (use analysed method) | cuts (never blend)
   masterVolume: 0.8, footageVolume: 1, uiVolume: 0.7, dialogueVolume: 1, ambienceVolume: 0.8, musicVolume: 0.7, effectsVolume: 0.9,

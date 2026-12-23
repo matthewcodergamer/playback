@@ -10,6 +10,7 @@ import { AssetLoader } from './media/loader.js';
 import { Quality } from './media/quality.js';
 import { Engine } from './engine/engine.js';
 import { Compositor } from './media/compositor.js';
+import { LookField } from './media/lookfield.js';
 import { ads } from './ads/ads.js';
 import { mixer } from './audio/mixer.js';
 import { sfx } from './audio/ui-audio.js';
@@ -83,20 +84,30 @@ const dedupe = vs => [...new Map(vs.map(v => [v.sha256, v])).values()];
 // verified and pinned, so every move works and nothing from an older version lingers. The player may start
 // before it finishes ("Play now"): the install keeps going and a badge shows progress.
 const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
-async function installLibrary(manifest, quality, loader) {
-  const stamp = `v${manifest.library_version}:${manifest.generated}`;
+// The free camera replaces the separate window looks and walk pieces; they are only fetched if it cannot run here.
+function replacedByLook(manifest, def) {
+  const old = e => (e.from === def.beat && (e.kind === 'camera' || e.kind === 'idle' || e.kind === 'move')) || ['turned', 'walk_gap', 'curtain', 'lockers', 'table_area', 'bunks'].includes(e.from);
+  const out = new Set(), keep = new Set([manifest.scenes[0].edges.find(e => e.action === 'IDLE')?.assets?.[0]]);
+  for (const sc of manifest.scenes) for (const e of sc.edges) for (const a of [...(e.assets || []), ...(e.assets_all || [])]) (old(e) ? out : keep).add(a);
+  for (const a of keep) out.delete(a); return out;
+}
+async function installLibrary(manifest, quality, loader, lookDef) {
+  const stamp = `v${manifest.library_version}:${manifest.generated}${lookDef ? ':' + Object.values(lookDef.files).map(f => f.sha256.slice(0, 6)).join('') : ''}`;
   if (LS.get('playback.library.installed') === stamp) return;
   if (LS.get('playback.library.installing') !== stamp) {              // once per version: wipe, then reinstall
     await loader.reset();
     try { for (const r of await navigator.serviceWorker?.getRegistrations?.() || []) r.update(); } catch { /* no SW */ }
     LS.set('playback.library.installing', stamp);
   }
-  const vs = sceneSets(manifest, quality).find(s => s.id === '_all').variants.slice();
-  try {
+  let vs = sceneSets(manifest, quality).find(s => s.id === '_all').variants.slice();
+  if (lookDef) {
+    const gone = new Set([...replacedByLook(manifest, lookDef)].map(id => manifest.assets[id] && quality.variantFor(manifest.assets[id])?.sha256));
+    vs = [...Object.values(lookDef.files), ...vs.filter(v => !gone.has(v.sha256))];
+  } else try {
     const comps = await (await fetch('data/composites.json', { cache: 'no-cache' })).json();
     for (const d of Object.values(comps)) if (d.quality?.auto_ok) vs.push({ url: d.env.url, sha256: d.env.sha256, bytes: d.env.bytes }, { url: d.char.url, sha256: d.char.sha256, bytes: d.char.bytes });
   } catch { /* no composites */ }
-  const all = dedupe(vs), totalMB = Math.ceil(all.reduce((a, v) => a + v.bytes, 0) / 1048576);
+  const all = dedupe(vs); app.required = all.map(v => v.sha256); const totalMB = Math.ceil(all.reduce((a, v) => a + v.bytes, 0) / 1048576);
   if (settings.get('cacheLimitMB') < totalMB + 150) settings.set('cacheLimitMB', Math.min(4000, totalMB + 150));
   const boot = $('#boot'), pct = boot.querySelector('.pct'), msg = boot.querySelector('.msg');
   const wrap = document.createElement('div'); wrap.className = 'boot-install';
@@ -133,8 +144,12 @@ async function boot() {
     manifest = await fetchJSON('data/manifest.json', (g, t) => { $('#boot .pct').textContent = t ? `${Math.floor(g / t * 100)}%` : fmtBytes(g); });
   } catch (e) { $('#boot .msg').textContent = 'Could not load the asset manifest: ' + e.message; return; }
   const quality = new Quality(); await quality.probe();
-  const loader = new AssetLoader(); loader.purgeStale(manifest).catch(() => {});
-  await installLibrary(manifest, quality, loader);
+  const loader = new AssetLoader();
+  let lookDef = null;
+  try { if (settings.get('freeCamera') !== false && typeof DecompressionStream === 'function') lookDef = await (await fetch('data/lookfield.json', { cache: 'no-cache' })).json(); } catch { /* older data: recorded looks only */ }
+  let look = lookDef && new LookField($('#stage'), lookDef); if (look && !look.supported) { look.canvas.remove(); look.video.remove(); look = lookDef = null; }
+  loader.purgeStale(manifest, lookDef ? Object.values(lookDef.files).map(f => f.sha256) : []).catch(() => {});
+  await installLibrary(manifest, quality, loader, lookDef);
   const stage = new VideoStage($('#stage'), 4);
   const hud = new Hud($('#hud'));
   const touch = new TouchController($('#touch'));
@@ -142,8 +157,10 @@ async function boot() {
   let composites = {};
   try { composites = await (await fetch('data/composites.json', { cache: 'no-cache' })).json(); } catch { /* no composites: plain idles */ }
   const compositor = Object.keys(composites).length ? new Compositor($('#stage')) : null;
-  const engine = new Engine({ manifest, scene, stage, loader, quality, hud, compositor, composites });
-  Object.assign(app, { manifest, quality, loader, stage, hud, touch, engine, scene, metrics, input, settings, bus, compositor, mixer });
+  const engine = new Engine({ manifest, scene, stage, loader, quality, hud, compositor, composites, look });
+  const prepareLook = async () => { if (!look || look.ready) return; const u = {}; await Promise.all(Object.entries(lookDef.files).map(async ([k, v]) => { u[k] = await loader.get(v, { priority: true }); })); app.lookSound = u.sound; await look.prepare(u); };
+  if (look) look.onFail = () => engine.idle();
+  Object.assign(app, { manifest, quality, loader, stage, hud, touch, engine, scene, metrics, input, settings, bus, compositor, mixer, look });
   bootEl.remove();
 
   const still = id => manifest.assets[id]?.stills?.first;
@@ -240,8 +257,9 @@ async function boot() {
     loading.setBackground(still(hubIdle)); loading.show(); ads.display(loading.root);
     // required set: the clips needed to start from this beat plus every clip reachable in one step
     const edges = scene.edges.filter(e => e.from === beat || (scene.edges.some(x => x.from === beat && x.action === 'AUTO' && x.to === e.from)));
-    const picks = []; for (const e of edges) { const p = engine.sel.pick(e, null); if (p) picks.push(p); }
-    const vs = dedupe(picks.map(p => p.variant));
+    const useLook = look?.supported, gone = useLook ? replacedByLook(manifest, lookDef) : new Set(), direct = useLook && [lookDef.beat, lookDef.to].includes(beat);
+    const picks = []; for (const e of edges.filter(e => !(e.assets || []).length || !e.assets.every(a => gone.has(a)))) { const p = engine.sel.pick(e, null); if (p) picks.push(p); }
+    const vs = dedupe(picks.map(p => p.variant)); if (direct) vs.unshift(...Object.values(lookDef.files));
     if (settings.get('downloadMode') !== 'stream') {
       const set = sceneSets(manifest, quality).find(s => s.id === (settings.get('downloadMode') === 'full' ? '_all' : scene.id));
       if (set) vs.push(...set.variants.filter(v => !vs.includes(v)));
@@ -254,7 +272,8 @@ async function boot() {
         loading.progress({ done, total, label: 'Downloading game data', speed: done / ((performance.now() - t0) / 1000), files: vs.length });
       } }).then(() => { if (!per.has(v.sha256)) { done += v.bytes; per.set(v.sha256, v.bytes); } })));
       loading.progress({ done: total, total, label: 'Unpacking textures…', files: vs.length });
-      const first = edges.find(e => e.from === beat && e.action === 'AUTO') || edges.find(e => e.from === beat && e.action === 'IDLE');
+      if (direct) await prepareLook().catch(() => {}); else if (useLook) prepareLook().catch(() => {});   // ready long before the opening ends
+      const first = direct && look.ready ? null : edges.find(e => e.from === beat && e.action === 'AUTO') || edges.find(e => e.from === beat && e.action === 'IDLE');
       if (first) { const p = engine.sel.pick(first, null); if (p) await stage.prepare(p.id, await loader.get(p.variant)); }
       loading.progress({ done: total, total, label: 'Preparing scene…', files: vs.length });
       metrics.push('startup', { kind: 'scene', ms: Math.round(performance.now() - t0), bytes: total });
@@ -265,12 +284,13 @@ async function boot() {
   async function beginPlay() {                        // called from the Start press: the ad request is in that gesture
     const bed = Object.values(beds)[0]; if (bed) mixer.setBed(bed.url);   // continuous room tone under all play
     await ads.interstitial('start', 'scene_start');
+    if (look && mixer.ctx) prepareLook().then(async () => { if (!look.au) look.setAudio(mixer.ctx, mixer.gains.footage, await mixer.ctx.decodeAudioData(await (await fetch(app.lookSound)).arrayBuffer())); }).catch(() => {});
     $('#endcard').hidden = true; app.ended = false; ads.inGame = true;
     loading.hide(); app.mode = 'game'; $('#game').classList.add('on'); sfx('confirm');
     engine.state.camera.pos = app.pendingCam || scene.hub_cam || engine.state.camera.pos;
     engine.start(app.pendingBeat);
   }
-  function stopGame() { ads.inGame = false; app.mode = 'menu'; engine.pause(); engine.paused = false; input.enabled.gameplay = false; $('#game').classList.remove('on'); }
+  function stopGame() { look?.stop(0); ads.inGame = false; app.mode = 'menu'; engine.pause(); engine.paused = false; input.enabled.gameplay = false; $('#game').classList.remove('on'); }
   function pauseGame() { if (app.mode !== 'game') return; app.mode = 'paused'; engine.pause(); sfx('open'); pause.setSub(`${scene.title} · ${engine.state.scene.beat} · ${engine.stage.time().toFixed(2)}s`); pause.show(); ads.display(pause.root); }
   async function resumeGame() {                       // break between pause and play (spaced: at most every 4 min in play)
     pause.hide(); await ads.interstitial('pause', 'resume'); app.mode = 'game'; sfx('close'); engine.resume();
@@ -298,14 +318,14 @@ async function boot() {
   const rearm = () => {
     if (!mixer.ctx) return;
     if (mixer.ctx.state !== 'running') mixer.ctx.resume?.().catch(() => {});
-    if (stage.audioBlocked || app.soundHint) { stage.bless(); compositor?.bless(); stage.unmuteAll(); compositor?.unmute(); app.soundHint = false; }
+    if (stage.audioBlocked || app.soundHint) { stage.bless(); compositor?.bless(); look?.bless(); stage.unmuteAll(); compositor?.unmute(); app.soundHint = false; }
   };
   for (const ev of ['touchend', 'pointerup', 'keydown']) document.addEventListener(ev, rearm, { capture: true, passive: true });
   setInterval(() => { hud.renderDiag(engine, stage, loader, quality); const q = stage.quality(); if (q && q.total > 120) quality.report(q.dropped / q.total); }, 250);
 
   const gate = new StartGate(ui, { background: bgStill, onStart: () => {
     const ctx = mixer.unlock(); stage.attachAudio(ctx, mixer.gains.footage); compositor?.attachAudio(ctx, mixer.gains.footage);
-    stage.bless(); compositor?.bless(); sfx('open'); gate.hide();
+    stage.bless(); compositor?.bless(); look?.bless(); sfx('open'); gate.hide();
     if (matchMedia('(pointer: coarse)').matches) fullscreen(false);
     if (!settings.get('calibrated')) calib.show(); else main.show();
   } });

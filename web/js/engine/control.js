@@ -32,7 +32,7 @@ export class DirectControl {
     if (edge.kind === 'move' && String(edge.action).startsWith('MOVE_')) return 'walk';
     return null;
   }
-  controllable() { if (settings.get('directControl') === false) return null; const k = this.kind(this.e.currentEdge); const v = this.e.stage.cur?.v; return k && v && !v.ended && !this.e.compositor?.active ? k : null; }
+  controllable() { if (settings.get('directControl') === false) return null; const k = this.kind(this.e.currentEdge); const v = this.e.stage.cur?.v; return k && v && !v.ended && !this.e.compositor?.active && !this.e.look?.active ? k : null; }
   // engine asks: should this new input wait for the current piece instead of cutting into it mid-move?
   shouldBuffer(action) {
     const k = this.controllable(); if (!k) return false;
@@ -98,7 +98,7 @@ export class DirectControl {
   }
   maybeRecenter() {
     const e = this.e, S = e.state; if (settings.get('directControl') === false) return;
-    if (this.recentering || e.compositor?.active || S.scene.beat !== this.hubBeat || S.camera.pos === this.hubCam) return;
+    if (this.recentering || e.compositor?.active || e.look?.active || S.scene.beat !== this.hubBeat || S.camera.pos === this.hubCam) return;
     if (!settings.get('autoRecenter')) return;
     if (!S.playback.holding && e.currentEdge?.action === 'IDLE') return;   // a living idle here: stay, like a real camera
     if (performance.now() - this.lastTouch > 1500 && !e.busy) this.recenter();

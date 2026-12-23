@@ -95,8 +95,9 @@ export class AssetLoader {
     }
     this.saveIndex();
   }
-  async purgeStale(manifest) {   // version-aware: drop cached bytes no longer referenced by the manifest
+  async purgeStale(manifest, extra = []) {   // version-aware: drop cached bytes no longer referenced by the manifest
     const live = new Set(); for (const a of Object.values(manifest.assets)) for (const v of Object.values(a.variants || {})) live.add(v.sha256);
+    for (const x of extra) live.add(x);
     const c = await this.cache(); if (!c) return 0; let n = 0;
     for (const [sha, e] of Object.entries(this.index)) if (!live.has(sha)) { await c.delete(this.base + e.url + '?sha=' + sha); delete this.index[sha]; n++; }
     this.saveIndex(); return n;

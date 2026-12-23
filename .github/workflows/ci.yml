@@ -58,7 +58,7 @@ jobs:
         with: { lfs: false }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install pytest playwright numpy
+      - run: pip install pytest playwright numpy opencv-python-headless
       - name: Play the prison sequence in Chrome
         run: CHROME_PATH=$(which google-chrome) python -m pytest -q -s tests/e2e
       - uses: actions/upload-artifact@v4

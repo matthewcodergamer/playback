@@ -1,0 +1,9 @@
+import numpy as np,cv2,json,sys,asyncio; sys.path.insert(0,'/tmp/h'); import shot
+c=np.load('/tmp/c/cams.npz'); K=list(c['id']); R,t=c['R'],c['t']; ok=np.load('/tmp/c/ok.npy',mmap_mode='r'); A9=np.memmap('/tmp/f/ea900.rgb',np.uint8,'r').reshape(-1,900,1600,3); D='/home/claude/playback/tests/e2e/ref3d/'; import glob,os
+for f in glob.glob(D+'*'): os.remove(f)
+J=[];jobs=[]
+for k in (240,330,435,480,819,867,1003,1079):
+    j=int(np.argmin(np.abs(np.array(K)-k))); k=int(K[j]); F=R[j][2]; C=-R[j].T@t[j]; v=dict(c=[float(x) for x in C],yaw=float(np.degrees(np.arctan2(F[0],-F[2]))),pitch=float(np.degrees(np.arcsin(F[1])))); I=cv2.resize(np.array(A9[k])[...,::-1],(448,252),interpolation=cv2.INTER_AREA); cv2.imwrite(D+'%d.jpg'%k,I,[1,88]); m=np.array(ok[j]) if k>735 else np.where((np.arange(540)[:,None]>130)&(np.arange(540)[:,None]<198)&(np.arange(960)[None]<178)&(350<=k<=600),0,1); m=cv2.resize(m.astype(np.uint8)*255,(448,252),interpolation=cv2.INTER_NEAREST); cv2.imwrite(D+'%d.png'%k,m); J.append(dict(image='%d.jpg'%k,mask='%d.png'%k,view=v,her=k<=735)); jobs.append(dict(view=v,turn=0,on=dict(figure=k<=735)))
+json.dump(J,open(D+'views.json','w'),indent=0); asyncio.run(shot.main(jobs,'/tmp/h/c%d.jpg',896,504)); T=[]
+for n,q in enumerate(J): r=cv2.resize(np.array(A9[int(q['image'][:-4])])[...,::-1],(720,405),interpolation=cv2.INTER_AREA); g=cv2.resize(cv2.imread('/tmp/h/c%d.jpg'%n),(720,405)); T.append(np.hstack([r,g])); a=cv2.imread(D+q['image']).astype(np.float32); b=cv2.resize(cv2.imread('/tmp/h/c%d.jpg'%n),(448,252),interpolation=cv2.INTER_AREA).astype(np.float32); m=cv2.imread(D+q['mask'],0)>0; print(q['image'],'difference %.1f'%np.abs(cv2.GaussianBlur(a,(0,0),1.5)-cv2.GaussianBlur(b,(0,0),1.5))[m].mean(),'rgb real',a[m].mean(0)[::-1].round(0),'3D',b[m].mean(0)[::-1].round(0))
+cv2.imwrite('/tmp/c/cmp.jpg',np.vstack(T),[1,88])

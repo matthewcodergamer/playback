@@ -5,8 +5,8 @@ Everything runs on a normal computer without a graphics card. Nothing is compute
 
 | layer | what it is | file |
 |---|---|---|
-| Modelled room | 176 parts built in Blender at positions measured in the recordings; textures pulled from the solved frames, the rest from matched materials and fitted light | `cell.bin`, `atlas.webp`, `share.webp` |
-| Captured room | about 60,000 3D splats trained from the recordings with her masked out: bunk, blanket, pillows, shelf, tray | `detail.bin` |
+| Modelled room | 303 parts built in Blender at positions measured in the recordings; textures pulled from the solved frames, the rest from matched materials and fitted light | `cell.bin`, `atlas.webp`, `share.webp` |
+| Captured room | 128,734 3D splats trained from the recordings with people masked out: the window corner, the bunks, shelves, desk and table | `detail.bin` |
 | Lucia | 22 cut-outs with soft hair edges over an 80 degree sweep, each on a relief with measured depth; plain hem, trousers and arms below for views from further back | `f00..f21.webp`, `figure.bin`, `legs.bin` |
 | Yard | living 3.2 s loop joined from three stretches, on a relief 9 to 170 units behind the glass | `yard.mp4`, `yard.bin` |
 | Sun and air | one sun direction for shafts, dust and light share | in the page |
@@ -22,4 +22,14 @@ Work folder `/tmp/h/w`; the scripts keep their absolute work paths. Input: camer
 6. `yard.py`, `ymos.py`, `yliv.py`, `yrel.py`: distance of the yard, its picture, the living loop, brightness.
 7. `cut.py`: cut-outs. 8. `packw.py`: files for the browser.
 
-1 unit is about 10 cm: the window is 7.5 x 8.9 units.
+## The whole cell (`room/`)
+The first version only covered the window corner. `room/` holds the scripts that extended it to the whole cell, from the recording that walks through it. Work folder `/tmp/c`; it reads the results of the steps above.
+
+1. `sfm2.py`: camera solve of 129 frames along the walk (all placed, 0.54 px). `align.py`, `align3.py`, `axes3.py`, `remap.py`: joins it to the window solve and turns both onto the true walls of the room.
+2. `prep2.py`, `expo.py`: depth, people and subtitle masks, brightness per frame.
+3. `data2.py`, `splat2.cpp`: captured layer of the walk. `ref.py`, `see.py`, `ov.py`: side by side with the recording.
+4. `meas.py`, `meas2.py`, `meas3.py`, `pk.py`, `plan.py`: positions of furniture, measured from the solved points.
+5. `blender/cell.py` with `blender/kit.py`, `blender/bake.py`: the model and its light.
+6. `mkatlas2.py`, `atlas.cpp`, `fuse.py`, `patch.py`, `fix1.py`, `fit2.py`: textures and light. `pack2.py`: files for the browser.
+
+Axes: x to the right along the window wall, y up, z from the glass into the room. 1 unit is about 9 cm.

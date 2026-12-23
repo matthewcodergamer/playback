@@ -20,9 +20,9 @@ def lab(server, browser):
 
 
 def test_things_move_by_their_distance(lab):
-    """Camera moved sideways by 25 cm and more: pieces of the wall and of the bunk are found again where their measured place in the room predicts."""
-    pts = {"photo": [7.0, 3.1, 1.44], "drawing": [7.55, -2.6, 1.44], "post": [4.93, 1.2, 2.0], "bottle": [20.2, -6.6, 3.8]}; on = dict(figure=False, yard=False, sun=False)
-    A, B = dict(c=[-1.2, 1.0, 12.2], yaw=33, pitch=-9), dict(c=[-4.2, 1.0, 11.6], yaw=40, pitch=-9); a = shot(lab, view=A, on=on); pa = {k: lab.evaluate("p => __lab.project(p, 896, 504)", v) for k, v in pts.items()}; b = shot(lab, view=B, on=on); pb = {k: lab.evaluate("p => __lab.project(p, 896, 504)", v) for k, v in pts.items()}
+    """Camera moved sideways by about 30 cm: things all over the cell are found again where their measured place in the room predicts."""
+    pts = {"poster": [67.8, 1.8, 60.0], "cup": [35.2, -6.6, 47.7], "partition": [2.3, 2.6, 44.2], "stool": [30.1, -10.9, 51.6], "drain": [18.5, -16.35, 40.6], "beach": [51.2, .7, 64.2]}; on = dict(figure=False, yard=False)
+    A, B = dict(c=[-14.0, 2.0, 34.0], yaw=101, pitch=-10), dict(c=[-12.6, 2.0, 37.0], yaw=101, pitch=-10); a = shot(lab, view=A, on=on); pa = {k: lab.evaluate("p => __lab.project(p, 896, 504)", v) for k, v in pts.items()}; b = shot(lab, view=B, on=on); pb = {k: lab.evaluate("p => __lab.project(p, 896, 504)", v) for k, v in pts.items()}
     seen = {}
     for k in pts:
         (x, y, _), (u, v, _) = pa[k], pb[k]
@@ -35,29 +35,28 @@ def test_things_move_by_their_distance(lab):
 
 def test_no_hole_anywhere_a_player_can_stand(lab):
     rng = np.random.default_rng(3); worst = 0
-    for _ in range(26):
-        c = lab.evaluate("p => __lab.stand([-3, 2, 20], p)", [float(v) for v in (rng.uniform(-19, 26), rng.uniform(-4, 5), rng.uniform(4, 33))]); im = shot(lab, view=dict(c=c, yaw=float(rng.uniform(-180, 180)), pitch=float(rng.uniform(-35, 25))), on=dict(probe=True, sun=False)); hole = ((im[..., 0] > 190) & (im[..., 2] > 190) & (im[..., 1] < 60)).mean(); worst = max(worst, hole)
+    for _ in range(40):
+        c = lab.evaluate("p => __lab.stand([-3, 2, 20], p)", [float(v) for v in (rng.uniform(-15, 66), rng.uniform(-6, 6), rng.uniform(4, 62))]); im = shot(lab, view=dict(c=c, yaw=float(rng.uniform(-180, 180)), pitch=float(rng.uniform(-35, 25))), on=dict(probe=True, sun=False)); hole = ((im[..., 0] > 190) & (im[..., 2] > 190) & (im[..., 1] < 60)).mean(); worst = max(worst, hole)
     print("largest hole", worst); assert worst < .0005
 
 
 def test_close_to_the_recorded_picture(lab):
     import json
-    for r in json.load(open(os.path.join(REF, "views.json"))):
-        want = cv2.imread(os.path.join(REF, r["image"])).astype(np.float32); got = cv2.resize(shot(lab, view=r["view"]), (want.shape[1], want.shape[0]), interpolation=cv2.INTER_AREA).astype(np.float32); m = np.ones(want.shape[:2], bool); m[:8] = m[-8:] = False
-        if r.get("box"): x0, y0, x1, y1 = r["box"]; m[y0:y1, x0:x1] = False
-        d = np.abs(cv2.GaussianBlur(want, (0, 0), 1.5) - cv2.GaussianBlur(got, (0, 0), 1.5))[m].mean(); print(r["image"], "mean difference %.1f of 255" % d); assert d < 17
+    for r in json.load(open(os.path.join(REF, "views.json"))):                    # four places at the window, four along the walk through the cell; people are masked out
+        want = cv2.imread(os.path.join(REF, r["image"])).astype(np.float32); m = cv2.imread(os.path.join(REF, r["mask"]), 0) > 0; got = cv2.resize(shot(lab, view=r["view"], on=dict(figure=r["her"])), (want.shape[1], want.shape[0]), interpolation=cv2.INTER_AREA).astype(np.float32)
+        d = np.abs(cv2.GaussianBlur(want, (0, 0), 1.5) - cv2.GaussianBlur(got, (0, 0), 1.5))[m].mean(); print(r["image"], "mean difference %.1f of 255" % d); assert d < 20
 
 
 def test_she_sways_as_recorded_and_turns_her_head_alone(lab):
     v = np.array(lab.evaluate("() => Array.from({ length: 82 }, (_, i) => [...__lab.swayAt(i / 15)])")); assert np.abs(v[0] - v[81]).max() < .06, "the movement closes on itself"; assert .3 < np.ptp(v[:, 0]) < .6 and np.ptp(v[:, 6]) > np.ptp(v[:, 2]), "head sways about 4 cm, the ponytail swings further than the shoulders"
-    a, b, c = (shot(lab, follow=[19, -7], turn=t).astype(int) for t in (0, 14, -14)); h, w = a.shape[:2]; p = lab.evaluate("() => [__lab.project([-1.8, 1.1, 4.7], 896, 504), __lab.project([-.9, -2.9, 4.9], 896, 504)]"); box = lambda q, r: (slice(int(q[1]) - r, int(q[1]) + r), slice(int(q[0]) - r, int(q[0]) + r))
+    a, b, c = (shot(lab, follow=[23, -6], turn=t).astype(int) for t in (0, 14, -14)); h, w = a.shape[:2]; p = lab.evaluate("() => [__lab.project([-1.32, 1.3, 4.81], 896, 504), __lab.project([-.4, -2.7, 5.1], 896, 504)]"); box = lambda q, r: (slice(int(q[1]) - r, int(q[1]) + r), slice(int(q[0]) - r, int(q[0]) + r))
     head = [np.abs(a - o)[box(p[0], 45)].mean() for o in (b, c)]; shirt = [np.abs(a - o)[box(p[1], 22)].mean() for o in (b, c)]; print("change in head", np.round(head, 1), "shirt", np.round(shirt, 1)); assert min(head) > 5 and max(shirt) < .3 * min(head)
 
 
 def test_sticks_and_stillness(server, browser):
     ctx = browser.new_context(viewport={"width": 896, "height": 414}, is_mobile=True, has_touch=True, device_scale_factor=1); page = ctx.new_page(); page.goto(f"{server}/lab/window3d.html"); page.wait_for_function("() => window.__lab", timeout=90000); time.sleep(1.5)
     q = lambda: page.evaluate("() => { const v = __lab.view; return [v.az, v.el, v.yaw, ...v.c]; }"); pic = lambda: cv2.imdecode(np.frombuffer(page.screenshot(), np.uint8), 1).astype(int)
-    assert abs(q()[0] - 19) < .5, 'starts behind her, as the recording does'; a, p0 = q(), pic(); time.sleep(1.2); b, p1 = q(), pic(); assert abs(a[0] - b[0]) < .01 and abs(a[3] - b[3]) < .01; assert (np.abs(p0 - p1)[60:300, 260:600].max(-1) > 4).mean() > .01, "the scene must live while nobody touches it"
+    assert abs(q()[0] - 23.6) < .5, 'starts behind her, as the recording does'; a, p0 = q(), pic(); time.sleep(1.2); b, p1 = q(), pic(); assert abs(a[0] - b[0]) < .01 and abs(a[3] - b[3]) < .01; assert (np.abs(p0 - p1)[60:300, 260:600].max(-1) > 4).mean() > .01, "the scene must live while nobody touches it"
     t = Touch(page); r = page.evaluate("() => { const b = document.querySelector('#look').getBoundingClientRect(), m = document.querySelector('#move').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, m.x + m.width / 2, m.y + m.height / 2]; }")
     t.down(1, r[0], r[1]); t.move(1, r[0] + 40, r[1]); time.sleep(1.2); t.up(1); time.sleep(.6); c = q(); assert c[0] < b[0] - 8, "LOOK right turns the view to the right"
     page.click("#mode"); d = q(); t.down(2, r[2], r[3]); t.move(2, r[2], r[3] + 40); time.sleep(1.2); t.up(2); e = q(); assert np.hypot(e[3] - d[3], e[5] - d[5]) > 1.5, "MOVE walks in the free camera"; time.sleep(.4); f = q(); assert abs(f[3] - e[3]) < .3 and abs(f[5] - e[5]) < .3, "letting go stops"

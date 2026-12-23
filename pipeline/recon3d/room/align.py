@@ -1,0 +1,11 @@
+import numpy as np,pycolmap
+p=np.load('/tmp/h/w/prep.npz'); a=np.load('/tmp/h/w/axes.npz'); B,O=a['B'],a['O']; rec=pycolmap.Reconstruction('/tmp/c/sfm/out/0'); ims=sorted(rec.images.values(),key=lambda i:i.name); K=[int(i.name[:4]) for i in ims]
+T=[i.cam_from_world() if callable(i.cam_from_world) else i.cam_from_world for i in ims]; R2=np.array([q.rotation.matrix() for q in T]); t2=np.array([q.translation for q in T]); C2=-np.einsum('nij,ni->nj',R2,t2); cam=list(rec.cameras.values())[0]; print('focal',cam.params.round(3))
+old={int(i):k for k,i in enumerate(p['id'])}; com=[(j,old[i]) for j,i in enumerate(K) if i in old and i<=700]; Ra=np.array([p['R'][k]@B.T for _,k in com]); Ca=np.array([B@(-p['R'][k].T@p['t'][k]-O) for _,k in com]); Rb=R2[[j for j,_ in com]]; Cb=C2[[j for j,_ in com]]
+# rotation from the view directions, then scale and shift from the camera places
+M=sum(x.T@y for x,y in zip(Ra,Rb)); U,_,V=np.linalg.svd(M); G=U@np.diag([1,1,np.linalg.det(U@V)])@V; ca,cb=Ca.mean(0),Cb.mean(0); X=(Cb-cb)@G.T; s=(X*(Ca-ca)).sum()/(X*X).sum(); sh=ca-s*G@cb; e=np.linalg.norm(s*C2[[j for j,_ in com]]@G.T+sh-Ca,axis=1); ang=[np.degrees(np.arccos(np.clip((np.trace(x@(y@G.T).T)-1)/2,-1,1))) for x,y in zip(Ra,Rb)]; print('common',len(com),'scale',round(s,4),'camera place off by median %.3f max %.3f units'%(np.median(e),e.max()),'angle median %.3f deg'%np.median(ang))
+R=np.array([q@G.T for q in R2]); C=s*C2@G.T+sh; t=-np.einsum('nij,nj->ni',R,C); P=np.array([q.xyz for q in rec.points3D.values()])@G.T*s+sh; L=np.array([q.track.length() for q in rec.points3D.values()]); er=np.array([q.error for q in rec.points3D.values()]); col=np.array([q.color for q in rec.points3D.values()]); g=(L>=4)&(er<1.2)
+np.savez('/tmp/c/room.npz',id=K,R=R,t=t,C=C,P=P[g],col=col[g],f=cam.params[0],k1=cam.params[3],s=s,G=G,sh=sh); q=P[g]; print('good points',g.sum(),'range',np.percentile(q,[1,25,50,75,99],0).round(1).tolist())
+for ax,nm in enumerate('xyz'): h,b=np.histogram(q[:,ax],np.arange(-60,120,.5)); j=np.argsort(h)[::-1][:12]; print(nm,sorted((round(float(b[i]),1),int(h[i])) for i in j))
+for i in (740,771,802,833,864,895,926,957,1000,1050,1081,1105): 
+    j=int(np.argmin(np.abs(np.array(K)-i))); F=R[j][2]; print(K[j],'cam',C[j].round(1),'yaw %.0f pitch %.0f'%(np.degrees(np.arctan2(F[0],-F[2])),np.degrees(np.arcsin(F[1]))))

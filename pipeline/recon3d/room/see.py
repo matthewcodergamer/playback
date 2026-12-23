@@ -1,0 +1,5 @@
+import numpy as np,cv2,subprocess,sys
+fn=sys.argv[1]; h=np.fromfile(fn,np.int32,2); e=np.fromfile(fn,np.float32,offset=8+h[0]*56).reshape(-1,6); W,H=800,450
+def cam(c,yaw,p): a,b=np.radians([yaw,p]); F=np.array([np.sin(a)*np.cos(b),np.sin(b),-np.cos(a)*np.cos(b)]); r=np.array([np.cos(a),0,np.sin(a)]); D=np.cross(F,r); R=np.stack([r,D,F]); return np.r_[R.ravel(),-R@np.array(c,float),592*W/960,W/2,H/2,0].astype(np.float32)
+V=[((-14.6,1.8,34.9),92,-12),((-9,3,30),100,-14),((-4,1.8,30),60,-10),((10,3,46),40,-16),((22,3,40),140,-14),((-10,2,14),165,-12)]
+F=open('/tmp/c/s.bin','wb'); np.array([len(V)],np.int32).tofile(F); np.array([cam(*v) for v in V],np.float32).tofile(F); F.close(); subprocess.run(['/tmp/c/splat2','render',fn,'/tmp/c/s.bin','/tmp/c/s.raw',str(W),str(H)],check=True); o=np.fromfile('/tmp/c/s.raw',np.float32).reshape(-1,H,W,5); T=[(np.clip(q[...,:3]*[1.4,1.25,1.05],0,1)*255+(1-q[...,4:])*np.array([120,0,120])).clip(0,255).astype(np.uint8) for q in o]; cv2.imwrite('/tmp/c/see.jpg',np.vstack([np.hstack(T[i:i+2]) for i in (0,2,4)])[...,::-1],[1,90])

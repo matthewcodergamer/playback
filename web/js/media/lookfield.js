@@ -41,6 +41,8 @@ const FV = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o; uniform sampler2D v, st; uniform vec3 pan; uniform float k;
 void main(){ vec2 u = 0.5 + (uv - 0.5) / pan.z + pan.xy; vec3 c = texture(v, u).rgb; if (k > 0.0) c = mix(c, texture(st, u).rgb, k); o = vec4(c, 1.0); }`;
 
+// a hair under opaque: the browser then keeps drawing what lies underneath, so the hand-over never shows an unpainted (black) layer
+const SHOW = 0.996;
 const HI = 18, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rotMat = ([x, y, z]) => {       // rotation vector -> row-major 3x3
   const t = Math.hypot(x, y, z); if (t < 1e-9) return [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -133,13 +135,13 @@ export class LookField {
     if (at === 'zoey') { this.mode = 'walk'; this.next = this.def.walk.stops.length - 1; this.cue(); this.video.currentTime = this.def.walk.stops[this.next].t; this.gotFrame = false; this.watch(); }
     else { this.mode = 'look'; this.video.pause(); if (this.video.currentTime > 0.001) this.video.currentTime = 0; [this.yaw, this.pitch] = from === 'cinematic' ? [0, 0] : [sy, sp]; this.glide = from === 'cinematic' ? { t: -0.25, d: 1.1, a: [0, 0], b: [sy, sp] } : null; }
     this.active = true; this.paused = false; this.prev = performance.now(); cancelAnimationFrame(this.raf);
-    const c = this.canvas; c.style.transition = 'none'; c.style.opacity = from === 'cinematic' ? 0 : 1; c.style.zIndex = 6;
-    this.frame(this.prev); if (from === 'cinematic') { void c.offsetWidth; c.style.transition = 'opacity 260ms linear'; c.style.opacity = 1; }
+    const c = this.canvas; c.style.transition = 'none'; c.style.opacity = from === 'cinematic' ? 0 : SHOW; c.style.zIndex = 6;
+    this.frame(this.prev); if (from === 'cinematic') { void c.offsetWidth; c.style.transition = 'opacity 260ms linear'; c.style.opacity = SHOW; }
     return true;
   }
-  stop(fade = 120) {
+  stop(fade = 120, wait = 0) {                     // wait: keep the last picture up until the clip underneath is surely painted
     if (!this.active) return; this.active = false; cancelAnimationFrame(this.raf); this.video.pause(); this.still.pause(); this.hush();
-    const c = this.canvas; c.style.transition = fade ? `opacity ${fade}ms linear` : 'none'; c.style.opacity = 0; setTimeout(() => { if (!this.active) c.style.zIndex = 0; }, fade + 20);
+    const c = this.canvas; c.style.transition = fade ? `opacity ${fade}ms linear ${wait}ms` : 'none'; c.style.opacity = 0; setTimeout(() => { if (!this.active) c.style.zIndex = 0; }, fade + wait + 20);
   }
   pause() { this.paused = true; this.video.pause(); this.still.pause(); this.hush(); }
   resume() { this.paused = false; this.prev = performance.now(); if (this.idling) this.still.play().catch(() => {}); }
@@ -189,11 +191,11 @@ const avg = q.t / q.n, low = devicePixelRatio >= 2 ? 0.5 : 0.7; this.res ||= 1;
   beginWalk() { this.mode = 'walk'; this.gotFrame = false; this.rate = 0.75; this.leaving = false; this.said = -1; this.video.playbackRate = 1; this.watch(); this.video.play().catch(() => {}); bus.emit('look-walk', {}); }
   watch() {
     const v = this.video;
-    if (v.requestVideoFrameCallback) { const cb = () => { if (this.mode !== 'walk') return; this.gotFrame = this.fresh = true; v.requestVideoFrameCallback(cb); }; v.requestVideoFrameCallback(cb); }
+    if (v.requestVideoFrameCallback) { const cb = () => { if (this.mode !== 'walk') return; this.gotFrame = this.fresh = true; this.waitRail = false; v.requestVideoFrameCallback(cb); }; v.requestVideoFrameCallback(cb); }
     else this.poll = true;
   }
   walk(dt, now) {
-    const v = this.video, W = this.def.walk, t = v.currentTime, { ls, rs } = this.stick; if (this.poll && v.readyState >= 2) this.gotFrame = this.fresh = true;
+    const v = this.video, W = this.def.walk, t = v.currentTime, { ls, rs } = this.stick; if (this.poll && v.readyState >= 2) { this.gotFrame = this.fresh = true; if (t !== this.lastT) this.waitRail = false; this.lastT = t; }
     // LOOK while walking leans the view a little inside the picture; it stays where you leave it
     const P = this.pan, f = 1 - Math.exp(-dt / 0.09); P.vx += (rs.x * 0.09 - P.vx) * f; P.vy += (rs.y * 0.07 - P.vy) * f; P.z += ((rs.m || P.z > 1.02 ? 1.1 : 1) - P.z) * (1 - Math.exp(-dt / 0.35));
     const lim = 0.5 * (1 - 1 / P.z); P.x = clamp(P.x + P.vx * dt, -lim, lim); P.y = clamp(P.y + P.vy * dt, -lim, lim);
@@ -204,7 +206,8 @@ const avg = q.t / q.n, low = devicePixelRatio >= 2 ? 0.5 : 0.7; this.res ||= 1;
       if (held && !stop.end && this.mix >= 1 && !this.seeking) this.leaveStop(stop);
       return;
     }
-    this.mix = Math.max(0, this.mix - dt / 0.12); if (this.mix === 0 && this.cued !== stop?.id) this.cue();
+    if (!this.waitRail) this.mix = Math.max(0, this.mix - dt / 0.12);        // the standing picture stays until the walk really runs
+    if (this.mix === 0 && this.cued !== stop?.id) this.cue();
     if (t >= stop.t - 0.012 || v.ended) {
       if (held && !stop.end) { this.next++; return; }                                   // walking straight through
       return this.enterStop(stop);
@@ -221,11 +224,11 @@ const avg = q.t / q.n, low = devicePixelRatio >= 2 ? 0.5 : 0.7; this.res ||= 1;
   enterStop(st) {
     const q = this.still; if (this.cued !== st.id) this.cue(); this.video.pause(); this.idling = true; this.rate = 0; this.stillReady = false; if (q.currentTime > 0.001) q.currentTime = 0; q.play().catch(() => {});
     const seen = () => { this.stillReady = this.freshStill = true; };
-    if (q.requestVideoFrameCallback) { const cb = () => { if (this.cued !== st.id) return; if (this.idling) seen(); q.requestVideoFrameCallback(cb); }; q.requestVideoFrameCallback(cb); } else this.pollStill = true;
+    if (q.requestVideoFrameCallback) { const cb = () => { if (this.cued !== st.id) return; if (this.idling || this.waitRail) seen(); q.requestVideoFrameCallback(cb); }; q.requestVideoFrameCallback(cb); } else this.pollStill = true;
     bus.emit('look-stand', { id: st.id }); if (st.end) { this.done = true; bus.emit('look-arrived', {}); }
   }
   leaveStop(st) {
-    const v = this.video, go = () => { this.seeking = false; this.idling = false; this.next++; this.rate = 0.8; this.gotFrame = this.fresh = true; v.play().catch(() => {}); };
+    const v = this.video, go = () => { this.seeking = false; this.idling = false; this.next++; this.rate = 0.8; this.waitRail = true; v.playbackRate = 1; v.play().catch(() => {}); };
     this.hurry = 0; if (!st.u) return go();
     // this spot is a stretch of the walk itself: carry on from exactly the moment on screen
     const u = st.u[Math.min(st.u.length - 1, Math.round(this.still.currentTime * 30))]; this.seeking = true; this.hurry = st.t; let once = false; const f = () => { if (!once) { once = true; go(); } };

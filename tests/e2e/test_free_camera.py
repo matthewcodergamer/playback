@@ -96,4 +96,4 @@ def test_opening_hands_over_to_free_camera(server, browser):
     page.wait_for_function("() => __playback.look.active", timeout=30000)
     page.evaluate("() => { const e = __playback.engine, x = e.scene.edges.find(k => k.id === 'intro_cinematic'); e.look.stop(0); e.state.scene.beat = 'intro'; return e.play(x, {}); }"); time.sleep(0.5)
     page.evaluate("() => { const v = __playback.stage.cur.v; v.currentTime = v.duration - 0.6; }"); page.wait_for_function("() => __playback.look.active", timeout=15000); time.sleep(2.2)
-    s = page.evaluate(INFO); start = page.evaluate("() => __playback.look.def.start"); assert abs(s["pitch"] - start[1]) < 0.1, s; assert page.evaluate("() => __playback.look.canvas.style.opacity") == "1"; ctx.close()
+    s = page.evaluate(INFO); start = page.evaluate("() => __playback.look.def.start"); assert abs(s["pitch"] - start[1]) < 0.1, s; assert page.evaluate("() => __playback.look.canvas.style.opacity") == "0.996"; ctx.close()

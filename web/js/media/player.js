@@ -91,6 +91,9 @@ export class VideoStage {
     const s = this.slots.find(x => x.key === key); if (!s) throw new Error('not prepared ' + key);
     await s.ready;
     const prev = this.cur; const v = s.v; s.locked = true;
+    // let the browser draw the next clip under the current one before the switch: a fully covered video has no
+    // painted frame yet and flashed black for one frame when it was uncovered
+    if (prev && prev !== s) { v.style.transition = prev.v.style.transition = 'none'; v.style.opacity = 1; v.style.zIndex = 2; prev.v.style.zIndex = 3; prev.v.style.opacity = 0.996; }
     v.loop = loop; v.playbackRate = 1; if (startAt) v.currentTime = startAt; else if (v.currentTime > 0.05 && v !== prev?.v) v.currentTime = 0;
     const t0 = performance.now();
     const firstFrame = new Promise(res => {

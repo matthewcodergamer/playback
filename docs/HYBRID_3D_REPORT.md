@@ -83,3 +83,31 @@ needed to build or to play.
 
 **Test for success:** the page renders the scene from camera positions that were never recorded, and rebuilt pictures are
 compared with real frames that were kept out of training. Anything less will not be called a reconstruction.
+
+
+---
+
+# Result of the first experiment: the prison window (2026-12-23)
+
+Page: `web/lab/window3d.html` (menu entry "Explore the Cell"). Build tools: `pipeline/recon3d/`.
+
+## What was tested, and how it came out
+
+| question | result |
+|---|---|
+| Can the scene be rendered on its own? | Yes. The page draws it from any position in the cell; no recorded picture is shown as a whole. |
+| Is it real depth? | Yes. With the camera moved 3 units to the side, objects shift as their distance predicts: bunk post 55.8 px predicted, 55 measured; wall photo 35.8 / 38; drawing 30.2 / 29; bottle -43.8 / -44 (`test_things_move_by_their_distance`). |
+| Holes? | None in 86 random positions and directions inside the cell (`test_no_hole_anywhere_a_player_can_stand`). |
+| Close to the recording? | From four recorded camera positions the average difference is 8.7 to 11.5 of 255 (`test_close_to_the_recorded_picture`). |
+| Captured room, frames kept out of the training | 34.5 dB on average (14 frames, her and the window left out). |
+| Depth | 0.9 % median error on solved points that were not used for the fit in the first run. |
+| Download | about 6 MB. |
+
+## Honest limits
+
+* **The phone is not measured.** Tests run in Chrome with software rendering. The page lowers its picture size by itself when the frame rate drops.
+* **Light.** The sun direction (42 degrees to the right, 19 up) was chosen from the lit strip on the frame and the light on her hair; a free search was not decisive (it gave a broad range). The three-light model explains only a small part of the pattern on the walls (average error 0.060 against 0.064 with plain material colours), so visible surfaces take their light from the recording and the model only fills the rest.
+* **Lucia** exists from behind only, over about 80 degrees. From the side or the front she fades out. Splats of her were tried and rejected: she moves, and hair and shoulders came out ragged (21.7 dB). Her lower body is a plain stand-in.
+* **Invented parts:** back wall, side walls, ceiling, door, lamps, the far sides of the bunks, and the place of the table. The recordings used here never show them.
+* **The other inmate** at the edge of the bunk is part of the captured room and does not move.
+* The yard is a relief, not a place to walk into.

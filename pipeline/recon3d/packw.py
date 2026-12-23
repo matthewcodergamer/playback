@@ -1,0 +1,48 @@
+# packs everything for the browser. Every file is little endian; json lists the pieces
+import sys; sys.path.insert(0,'/tmp/h'); import numpy as np,cv2,json,os,subprocess
+from rend import model
+from PIL import Image
+OUT='/home/claude/playback/web/lab/w3d'; what=sys.argv[1:] or ['mesh','splat','cut','yard','legs']; J=json.load(open(OUT+'/scene.json')) if os.path.exists(OUT+'/scene.json') else {}
+a=np.load('/tmp/h/w/axes.npz'); B,O=a['B'],a['O']; u16=lambda x: np.clip(np.round(x*65535),0,65535).astype(np.uint16)
+if 'mesh' in what:
+    m=np.load('/tmp/h/w/cell.npz',allow_pickle=True); pos=m['pos'].copy(); bl=m['part']==list(m['parts']).index('b0 blanket'); q=pos[bl]; q[...,0]-=.24*np.clip((.5-q[...,1])/.4,0,1)*(q[...,0]<5.2); pos[bl]=q; V=np.concatenate([pos,m['nor'],m['uv']],2).reshape(-1,8); lo,hi=V[:,:3].min(0),V[:,:3].max(0); q=np.empty(len(V),[('p','<u2',4),('n','i1',4),('u','<u2',2)]); q['p'][:,:3]=u16((V[:,:3]-lo)/(hi-lo)); q['p'][:,3]=0; q['n'][:,:3]=np.clip(np.round(V[:,3:6]*127),-127,127); q['n'][:,3]=0; q['u']=u16(np.c_[V[:,6],1-V[:,7]]); U,inv=np.unique(q,return_inverse=True); 
+    # triangles in drawing order that keeps neighbours together
+    open(OUT+'/cell.bin','wb').write(U.tobytes()+inv.astype('<u4').tobytes()); J['cell']=dict(verts=len(U),index=len(inv),lo=lo.tolist(),hi=hi.tolist()); print('cell',len(U),'verts',len(inv)//3,'tris',os.path.getsize(OUT+'/cell.bin')//1024,'KB')
+if 'splat' in what:
+    from scipy.spatial.transform import Rotation as Ro
+    v,e=model('/tmp/h/w/room_c.out'); p=(v[:,:3]-O)@B.T; o=1/(1+np.exp(-v[:,10])); s=np.exp(v[:,3:6]); keep=(o>.04)&~((p[:,0]<16.8)&(p[:,2]<1.25))&~((p[:,0]<4.45)&(p[:,2]<9))&~((p[:,0]<5.5)&(p[:,2]<2.45)&(p[:,1]>-10))&~((p[:,0]<8.6)&(p[:,2]<2.3)&(p[:,1]>-8.6)&(p[:,1]<-.7))&~((p[:,0]<8.6)&(p[:,2]<1.95))&~((p[:,0]<4.7)&(p[:,2]<3))&(np.abs(p[:,0])<62)&(p[:,1]>-16)&(p[:,1]<13)&~((p[:,0]<5.2)&(p[:,2]<2.0)&(s.max(1)>.3))
+    v,p,o,s=v[keep],p[keep],o[keep],s[keep]; Rm=Ro.from_quat(v[:,[7,8,9,6]]).as_matrix(); Rm=B[None]@Rm; S=np.einsum('nij,nj,nkj->nik',Rm,s*s,Rm); c=np.clip(v[:,11:14],0,1)
+    imp=o*s.max(1)*np.sort(s,1)[:,1]/np.maximum((p[:,2]-9)**2+(p[:,0]+1)**2,20); od=np.argsort(-imp); print('splats',len(p)); 
+    if len(od)>95000: od=od[:95000]
+    p,S,o,c=p[od],S[od],o[od],c[od]; d=np.empty(len(p),[('p','<f4',3),('c','<f2',6),('k','u1',4)]); d['p']=p; d['c']=np.c_[S[:,0,0],S[:,0,1],S[:,0,2],S[:,1,1],S[:,1,2],S[:,2,2]]*64; d['k']=np.round(np.c_[c,o]*255); d.tofile(OUT+'/detail.bin'); J['detail']=dict(count=len(p),scale=64); print('detail',len(p),os.path.getsize(OUT+'/detail.bin')//1024,'KB')
+if 'cut' in what:
+    M=np.load('/tmp/h/w/cut/meta.npy',allow_pickle=True); L=[]; P=[]
+    for n,q in enumerate(M):
+        im=cv2.imread('/tmp/h/w/cut/%02d.png'%n,-1); al=im[...,3]; sol=(al>128).astype(np.uint8); nl,lb,st,_=cv2.connectedComponentsWithStats(1-sol); 
+        for r in range(1,nl):
+            x,y,w,h,A=st[r]
+            if x>0 and y>0 and x+w<im.shape[1] and y+h<im.shape[0] and A<2500: im[...,3][lb==r]=255
+        nl,lb,st,_=cv2.connectedComponentsWithStats((im[...,3]>40).astype(np.uint8)); big=1+st[1:,4].argmax(); im[...,3][(lb!=big)&(im[...,3]>40)]=0
+        near=cv2.dilate((im[...,3]>40).astype(np.uint8),np.ones((9,9),np.uint8)); im[...,3][near==0]=0
+        H_=im.shape[0]; rr=np.clip((H_-np.arange(H_))/(H_*.13),0,1)[:,None]; im[...,3]=(im[...,3]*rr).astype(np.uint8); Image.fromarray(im[...,[2,1,0,3]]).save(OUT+'/f%02d.webp'%n,quality=84,alpha_quality=88,method=6); L.append(dict(az=round(q['az'],2),cam=[round(x,3) for x in q['cam']],f='f%02d.webp'%n)); P.append(q['pos'].astype('<f4'))
+    # neighbours are brought onto each other: every relief is moved so that the head sits at the same spot
+    P=np.array(P); np.array(P,'<f4').tofile(OUT+'/figure.bin'); J['figure']=dict(grid=[57,57],views=L); print('figure',len(L),sum(os.path.getsize(OUT+'/f%02d.webp'%n) for n in range(len(L)))//1024,'KB')
+if 'legs' in what:
+    # plain shirt hem, trousers and shoes under the cut-out, so that she can be seen from further back; lit like the cut-out: warm rim from the window, dark behind
+    V=[];I=[]
+    def tube(sec,col,seg=28):   # sections: centre x, y, centre z, radius x, radius z
+        b=len(V)
+        for (cx,cy,cz,rx,rz) in sec:
+            for i in range(seg): a=2*np.pi*i/seg; n=np.array([np.cos(a)/rx,0,np.sin(a)/rz]); n/=np.linalg.norm(n); fold=1+.035*np.sin(a*5+cy*1.3)+.02*np.sin(a*9-cy*2.1); li=.62+.30*max(0,n@np.array([.55,0,-.83]))*2.2+.10*n[2]+.06*np.sin(a*5+cy*1.3); dk=np.clip(1.08+(cy+4)*.052,.45,1.1); V.append([cx+np.cos(a)*rx*fold,cy,cz+np.sin(a)*rz*fold,*(np.clip(np.array(col)*li*dk,0,1))])
+        for s_ in range(len(sec)-1):
+            for i in range(seg): p=b+s_*seg+i; q=b+s_*seg+(i+1)%seg; I.extend([p,q,p+seg,q,q+seg,p+seg])
+    sh=(.44,.165,.115); tr=(.40,.145,.10); dk=(.10,.08,.08)
+    tube([(-1.72,-2.6,4.35,2.05,.95),(-1.7,-3.8,4.3,1.95,.98),(-1.65,-5.0,4.25,1.92,1.05),(-1.6,-6.1,4.2,2.0,1.15),(-1.6,-6.7,4.2,2.02,1.18),(-1.6,-6.72,4.2,1.7,.95)],sh)
+    for sx in (-1,1): tube([(-1.6+sx*.72,-6.2,4.2,1.12,1.05),(-1.6+sx*.86,-8.0,4.2,1.0,.98),(-1.6+sx*.93,-10.2,4.15,.82,.84),(-1.6+sx*.98,-12.2,4.2,.76,.8),(-1.6+sx*1.0,-13.9,4.2,.74,.82),(-1.6+sx*1.0,-14.05,4.2,.6,.66)],tr); tube([(-1.6+sx*1.03,-13.8,3.95,.44,.8),(-1.6+sx*1.05,-14.2,3.75,.5,1.15),(-1.6+sx*1.05,-14.58,3.75,.52,1.2),(-1.6+sx*1.05,-14.59,3.75,.1,.1)],dk)
+    for sx in (-1,1): tube([(-1.72+sx*1.75,-2.3,4.3,.35,.45),(-1.72+sx*1.86,-2.9,4.3,.58,.6),(-1.7+sx*1.98,-4.7,4.15,.55,.58),(-1.68+sx*1.98,-4.72,4.15,.4,.4)],sh); tube([(-1.7+sx*1.98,-4.5,4.12,.40,.42),(-1.66+sx*2.02,-6.0,3.95,.33,.36),(-1.6+sx*2.0,-7.3,3.7,.25,.28)],(.36,.33,.31)); tube([(-1.6+sx*2.0,-7.2,3.7,.22,.26),(-1.6+sx*1.98,-8.0,3.6,.2,.33),(-1.6+sx*1.93,-8.7,3.6,.1,.2),(-1.6+sx*1.93,-8.75,3.6,.02,.05)],(.34,.21,.15))
+    V=np.array(V,'<f4'); I=np.array(I,'<u2'); open(OUT+'/legs.bin','wb').write(V.tobytes()+I.tobytes()); J['legs']=dict(verts=len(V),index=len(I)); print('legs',len(V))
+if 'yard' in what:
+    y=np.load('/tmp/h/w/yardrel.npz'); E=y['E']; NX,NY=97,69; du=(y['u1']-y['u0'])/72; dv=(y['v1']-y['v0'])/56; ex=lambda n,m,p_: np.concatenate([-(np.arange(m,0,-1)**p_),np.arange(n),n-1+np.arange(1,m+1)**p_]); iu=ex(73,12,2.75); iv=ex(57,6,2.9); u=y['u0']+iu*du; v=y['v0']+iv*dv; U,V=np.meshgrid(u,v); g=y['P0']+U[...,None]*y['U']+V[...,None]*y['V']; r=g-E; gd=np.where(r[...,1]<-1e-3,(-10-E[1])/np.minimum(r[...,1],-1e-3),1e9); D=-(E[2]+r[...,2]*gd); inv=np.where(r[...,1]<-1e-3,1/np.clip(D,9,1e9),0); px=(U-(-4.818))*44; py=(V-(-2.727))*44
+    inv=np.maximum(inv,1/170); box=lambda x0,x1,y0,y1,d: np.where((px>x0)&(px<x1)&(py>y0)&(py<y1),1/d,0); inv=np.maximum.reduce([inv,box(60,250,262,400,37.),box(365,540,262,400,37.),box(355,395,195,262,120.)]); wall=np.where((px>465)&(py>240-(px-465)*.31),1/np.interp(px,[465,760],[95,32]),0); inv=np.maximum(inv,wall); inv=cv2.GaussianBlur(inv.astype(np.float32),(0,0),.8,borderType=cv2.BORDER_REPLICATE); D=1/inv; t=(-D-E[2])/r[...,2]; t=np.minimum(t,520/np.linalg.norm(r,axis=-1)); X=E+r*t[...,None]; np.concatenate([X,np.dstack(np.meshgrid(iu/72,iv/56))],2).astype('<f4').tofile(OUT+'/yard.bin'); J['yard']=dict(grid=[NX,NY],gain=[round(float(x),3) for x in y['gain']],eye=E.round(3).tolist())
+    subprocess.run(['cp','/tmp/h/w/yard.mp4','/tmp/h/w/yard.jpg',OUT],check=True); print('yard',os.path.getsize(OUT+'/yard.mp4')//1024,'KB')
+J['sun']=[42,19]; J['window']=[3.75,4.45]; json.dump(J,open(OUT+'/scene.json','w'),separators=(',',':'))

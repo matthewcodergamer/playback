@@ -1,0 +1,12 @@
+import sys; sys.path.insert(0,'/tmp/h'); from yardlib import *
+a=np.load('/tmp/h/w/axes.npz'); B,O=a['B'],a['O']; ID=np.load('/tmp/h/w/inv.npy',mmap_mode='r')
+def ray(i,x,y): k=int(np.argmin(np.abs(ids-i))); v=B@(R[k].T@np.array([(x*.6-480)/f,(y*.6-270)/f,1])); return B@(C[k]-O),v
+def P(i,x,y,**pl):    # pixel (1600 wide) -> room point: on a given plane, or at the measured depth
+    c,v=ray(i,x,y)
+    if pl: a,q=list(pl.items())[0]; j='xyz'.index(a); return c+v*((q-c[j])/v[j])
+    k=int(np.argmin(np.abs(ids-i))); u,w_=int(x*.6),int(y*.6); d=1/np.median(ID[k][max(0,w_-2):w_+3,max(0,u-2):u+3]); return c+v*d
+if __name__=='__main__':
+    print('wall z=0:'); 
+    for n_,i,x,y in [('frame outer L',100,300,300),('frame outer R',100,1155,300),('frame step1 L',100,357,100),('step2 L (jamb lit)',100,390,60),('jamb R',100,1090,300),('inner R',100,1062,300),('photo TL',100,1275,75),('photo BR',100,1438,190),('photo2 TL',100,1218,0),('photo2 BR',100,1432,45),('mortar1',100,150,185),('mortar2',100,150,366),('mortar3',100,150,546),('mortar4',100,150,715),('vert a',100,150,280),('vert b',100,160,630),('papers TL',100,1232,498),('papers R',100,1460,560),('papers BR',100,1350,870),('hiwin BL',330,1095,50),('hiwin BR',330,1225,80),('photo TL f330',330,750,65),('photo BR f330',330,823,146),('tan cloth',330,970,50),('shelf TL',330,860,480),('shelf BL',330,843,596)]: print('  %-18s'%n_,P(i,x,y,z=0).round(2),'depth:',P(i,x,y).round(2))
+    print('by depth:')
+    for n_,i,x,y in [('post top',330,725,198),('post bot',330,725,780),('post f100 top',100,1160,250),('board L',330,760,335),('board mid',330,1000,360),('rail bend',330,830,225),('rail far',330,1400,225),('rail r',330,1590,225),('mattr',330,900,270),('pillow top c',330,1100,120),('pillow top l',330,880,180),('pillow r',330,1230,160),('blanket corner',330,1200,430),('blanket top',330,1300,190),('blanket low r',330,1590,430),('greenbox TL',330,870,395),('greenbox BR',330,990,440),('shelf R',330,1105,420),('shelf tip',330,940,480),('towel',330,910,620),('towel tip',330,955,725),('blue post',330,1085,560),('blue rail low',330,1000,640),('blue rail low l',330,770,800),('low pillow',330,1050,800),('low pillow tl',330,1080,680),('tray L',330,1100,600),('tray R',330,1330,530),('tray tip',330,1240,640),('roll',330,1128,540),('bottle base',330,1210,555),('bottle top',330,1213,440),('cup',330,1240,570),('far pillow',330,1360,500),('magazine',330,1540,860),('low blanket',330,1300,780),('locker top',570,50,690),('locker front',570,95,800)]: print('  %-16s'%n_,P(i,x,y).round(2))

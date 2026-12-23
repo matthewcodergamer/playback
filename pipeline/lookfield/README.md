@@ -32,3 +32,18 @@ Both must use the same frame-rate flags or their frame numbers drift apart.
 - Covered: yaw about -24 to +53 degrees, pitch about -23 to 0, up to +6 only at the far left. The recording never looks up
   between yaw -20 and -3, so the camera slides along that edge.
 - Left-out frames rebuilt at 1.3-3.3 mean difference (0-255) in most places, 9 near the far-left lower corner.
+
+## The cell (`pipeline/lookfield/cell/`)
+The rest of the prison scene is joined from four uploaded playthroughs: the window take, playthrough 01 (`pb_503a965bcd`, Zoey,
+Yolanda, bunks), playthrough 02 (`pb_be4f92d133`, the walk to the door, all recorded voices) and the 60 fps copy (`pb_577038a0cd`, the table).
+
+| step | what it does |
+|---|---|
+| `takes.py`, `src.py` | decoded frames; takes out the recorded PlayStation prompts (the corner text is replaced from a clean moment, letters elsewhere are filled in) |
+| `yaw.py`, `paths.py` | the two look-around strips (table, Yolanda) with motion fields and people masks |
+| `cell.py` | every way as one 60 fps film; joins between playthroughs are 8-18 computed frames |
+| `idles2.py` | the standing pictures |
+| `subs.py`, `build.py` | lines the voices up by subtitle timing, writes the map, sound and `web/data/lookfield.json` |
+
+No recording has sound for the Zoey talk, "Mars" and two guard lines: they play with subtitles only. Walking sound on the
+Zoey/bunk side comes from the same walk in playthrough 02.

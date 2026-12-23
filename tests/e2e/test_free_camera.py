@@ -8,7 +8,7 @@ from test_gameplay import server, browser, boot_to_menu, start_from, SHOTS, WEB 
 from test_touch import Touch
 from test_ios_media import WEBKIT_RULES
 
-INFO = "() => { const l = __playback.look; return { active: l.active, mode: l.mode, yaw: l.yaw, pitch: l.pitch, t: l.video.currentTime, done: l.done, beat: __playback.engine.state.scene.beat, errors: __playback.metrics.session.decoderErrors.length }; }"
+INFO = "() => { const l = __playback.look; return { active: l.active, mode: l.mode, yaw: l.yaw, pitch: l.pitch, t: l.video.currentTime, place: l.place, x: l.strip ? l.strip.x : 0, beat: __playback.engine.state.scene.beat, errors: __playback.metrics.session.decoderErrors.length }; }"
 
 
 def grab(page):
@@ -70,25 +70,61 @@ def alive(page, n=6):
     g = [grab(page) for _ in range(n) if not time.sleep(0.3)]; return min(float(np.abs(a - b).mean()) for a, b in zip(g, g[1:]))
 
 
-def test_world_never_pauses_on_the_way_to_zoey(game):
-    page, t = game; info = lambda: page.evaluate(INFO); standing = "() => __playback.look.idling && __playback.look.mix >= 1"
-    w = alive(page); print(f"at the window: change {w:.2f}"); assert w > 0.8
+def at(page, place, timeout=60):
+    page.wait_for_function("n => __playback.look.place === n && __playback.look.mix >= 1", arg=place, timeout=timeout * 1000)
+
+
+def go(page, t, dx, dy, until):
+    """Hold MOVE until she stands at `until`."""
+    stick(page, t, "ls", dx, dy); page.wait_for_function("n => __playback.look.place === n", arg=until, timeout=60000); t.up(1); at(page, until)
+
+
+def test_cell_to_the_bunks(game):
+    """Window -> table (look around) -> Zoey (talk) -> Yolanda (talk, wrong answer, right answer) -> bunks -> guard, all by touch.
+    The world has to keep moving at every place, and she may never walk on by herself."""
+    page, t = game; info = lambda: page.evaluate(INFO); w = alive(page); print(f"window: change {w:.2f}"); assert w > 0.8
     stick(page, t, "rs", -1, 0); time.sleep(0.9); t.up(1); time.sleep(0.3)      # start from the far left: the camera has to find its way
-    stick(page, t, "ls", 0, -1); page.wait_for_function("() => __playback.look.mode === 'walk'", timeout=15000); time.sleep(0.5); t.up(1)
-    for k in range(5):
-        page.wait_for_function(standing, timeout=60000); a = info(); w = alive(page); b = info(); sid = page.evaluate("() => __playback.look.def.walk.stops[__playback.look.next].id")
-        print(f"standing at {sid}: walk stays at {a['t']:.2f} s, change {w:.2f}"); assert abs(a["t"] - b["t"]) < 0.02, "she walked on without MOVE"; assert w > 0.8, "the world stood still"
-        if k < 4: stick(page, t, "ls", 0, -1); page.wait_for_function("() => !__playback.look.idling", timeout=5000); time.sleep(0.1); t.up(1)
-    c = info(); assert c["beat"] == "zoey" and c["done"] and c["errors"] == 0, c
-    assert page.is_visible(".hud-prompt"); page.screenshot(path=str(SHOTS / "free_camera_zoey.png")); last = grab(page)
-    page.evaluate("() => __playback.bus.emit('action', { action: 'INTERACT' })"); page.wait_for_function("() => __playback.engine.state.playback.edge === 'zoey_press_x' && !__playback.look.active", timeout=10000)
-    at = page.evaluate("() => __playback.look.lastHandover"); cap = cv2.VideoCapture(str(WEB / page.evaluate("() => __playback.engine.state.playback.variant"))); cap.set(cv2.CAP_PROP_POS_FRAMES, round(at * 30)); _, first = cap.read()
-    d = np.abs(cv2.resize(first, (320, 180), interpolation=cv2.INTER_AREA)[..., ::-1].astype(np.int16) - last).mean(); print(f"talk starts {at:.2f} s in; difference to the picture before it {d:.2f}"); assert d < 12
+
+    def lively(name, least=0.35):
+        a = info(); w = alive(page); b = info(); print(f"{name}: change {w:.2f}"); assert b["place"] == name and abs(a["t"] - b["t"]) < 0.02, (a, b); assert w > least, "the world stood still"
+    go(page, t, 0, -1, "table"); lively("table")
+    for name, dx, sign in (("right", 1, 1), ("left", -1, -1)):
+        x0 = info()["x"]; stick(page, t, "rs", dx, 0); time.sleep(0.6); t.up(1); time.sleep(0.5); x1 = info()["x"]; time.sleep(0.4); print(f"look {name} at the table: {x0:.0f} -> {x1:.0f}")
+        assert (x1 - x0) * sign > 8 and abs(info()["x"] - x1) < 0.05
+    page.screenshot(path=str(SHOTS / "cell_look_table.png"))
+    go(page, t, -1, 0, "zoey"); lively("zoey"); assert page.is_visible(".hud-prompt")
+    act = lambda: page.evaluate("() => __playback.bus.emit('action', { action: 'INTERACT' })"); act(); at(page, "zafter"); lively("zafter")
+    go(page, t, 0, -1, "yolanda"); lively("yolanda"); act(); at(page, "answers"); lively("answers"); assert page.locator(".hud-ask button").count() == 3
+    page.screenshot(path=str(SHOTS / "cell_answers.png")); page.tap(".hud-ask [data-id=uranus]"); page.wait_for_function("() => !__playback.look.place"); at(page, "answers"); assert page.locator(".hud-ask button").count() == 2
+    page.tap(".hud-ask [data-id=venus]"); at(page, "yfree"); lively("yfree")
+    stick(page, t, "ls", -1, 0); page.wait_for_function("() => __playback.look.seg === 'bunk'", timeout=10000); t.up(1); at(page, "bunk12"); lively("bunk12", 0.12)
+    go(page, t, 0, -1, "guard"); lively("guard", 0.1); c = info(); assert c["errors"] == 0, c
 
 
-def test_holding_move_walks_straight_through(game):
-    page, t = game; page.evaluate("() => { window.__stands = []; __playback.bus.on('look-stand', x => __stands.push(x.id)); }")
-    stick(page, t, "ls", 0, -1); page.wait_for_function("() => __playback.look.done", timeout=60000); t.up(1); assert page.evaluate("() => __stands") == ["zoey"]
+def test_cell_straight_to_the_door_and_out(game):
+    """The other way round: straight to Yolanda, no talk, camera to the door, out with the guard, end card."""
+    page, t = game; go(page, t, 0, -1, "table"); go(page, t, 0, -1, "yolanda"); assert page.evaluate("() => __playback.look.seg") == "d"
+    stick(page, t, "rs", 1, 0); time.sleep(1.0); t.up(1); time.sleep(0.3); x = page.evaluate(INFO)["x"]; print("camera turned to the door:", round(x)); assert x > 30
+    page.screenshot(path=str(SHOTS / "cell_door.png")); go(page, t, 0, -1, "gdoor")
+    stick(page, t, "ls", 0, -1); time.sleep(1.0); t.up(1); page.wait_for_function("() => !document.querySelector('#endcard').hidden", timeout=40000); assert page.evaluate(INFO)["errors"] == 0
+
+
+def test_joins_between_playthroughs_have_no_jump():
+    """Every way starts on (nearly) the picture the place before it shows, and the spoken lines sit inside their ways."""
+    import json
+    D = json.loads((WEB / "data" / "lookfield.json").read_text()); C = D["cell"]; f = lambda k: cv2.VideoCapture(str(WEB / D["files"][k]["url"]))
+    v = f("cell")
+
+    def frame(c, t):
+        c.set(cv2.CAP_PROP_POS_MSEC, t * 1000); ok, im = c.read(); assert ok, t; return cv2.GaussianBlur(cv2.resize(im, (320, 180), interpolation=cv2.INTER_AREA).astype(np.float32), (0, 0), 1)
+    still = {n: frame(f("idle_" + n), 0) for n in C["nodes"]}; worst = 0
+    for w in C["ways"].values():
+        for s in w["stops"]:
+            if s.get("node"): d = np.abs(frame(v, s["t"] - 0.01) - still[s["node"]]).mean(); print(f"arriving at {s['node']}: {d:.1f}"); worst = max(worst, d)
+    for n, N in C["nodes"].items():
+        for e in N.get("exits", []):
+            if e.get("seg") and not e.get("x") and not N.get("alt"): d = np.abs(frame(v, C["ways"][e["seg"]]["from"] + 0.01) - still[n]).mean(); print(f"{n} -> {e['seg']}: {d:.1f}"); worst = max(worst, d)
+    assert worst < 14
 
 
 def test_opening_hands_over_to_free_camera(server, browser):

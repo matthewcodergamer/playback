@@ -34,7 +34,7 @@ export class Engine {
     this.buffered = null; this.busy = false; this.paused = false;
     this.control = new DirectControl(this, { hubBeat: scene.hub || 'window', hubCam: scene.hub_cam });
     this.unsub = [bus.on('action', a => this.onAction(a)), bus.on('clip-ended', () => this.onEnded()),
-      bus.on('look-walk', () => this.onLookWalk()), bus.on('look-arrived', () => this.onLookArrived()),
+      bus.on('look-walk', () => this.onLookGo()), bus.on('look-go', () => this.onLookGo()), bus.on('look-stand', p => this.onLookStand(p)), bus.on('look-end', () => this.onLookEnd()),
       bus.on('buffering', b => { this.state.playback.buffering = b; this.emitState(); })];
   }
   dispose() { this.unsub.forEach(u => u()); }
@@ -47,7 +47,7 @@ export class Engine {
     if (this.look?.active) this.look.stop(0);
     const auto = this.edgesFrom(fromBeat).find(e => e.action === 'AUTO' && this.camOk(e));
     if (auto) return this.play(auto, { reason: 'start' });
-    if (this.lookAt(fromBeat)) return this.enterLook({ at: fromBeat === this.look.def.to ? 'zoey' : 'window' });
+    if (this.lookAt(fromBeat)) return this.enterLook({ at: this.lookPlace(fromBeat) });
     return this.idle();
   }
   async play(edge, { reason = 'auto', action = null, blend = false } = {}) {
@@ -69,8 +69,8 @@ export class Engine {
       // recorded sound only where it belongs to a scripted moment; moves and idles sit on the continuous room bed,
       // so the sound never cuts when the picture changes
       const keepAudio = !!choice.asset.actual?.audio && (edge.kind === 'cutscene' || edge.kind === 'interact');
-      const shown = await this.stage.show(choice.id, { method: method === 'short_crossfade' ? 'short_crossfade' : 'cut', crossfadeMs: blend ? 300 : 110, loop: false, audio: keepAudio, startAt: fromLook && edge.from === this.look.def.to ? this.look.handover() : 0 });
-      if (fromLook) this.look.stop(this.look.done && this.look.pan.z < 1.01 ? 60 : 160, 90);   // the talk starts at the very moment on screen
+      const shown = await this.stage.show(choice.id, { method: method === 'short_crossfade' ? 'short_crossfade' : 'cut', crossfadeMs: blend ? 300 : 110, loop: false, audio: keepAudio });
+      if (fromLook) this.look.stop(160, 90);
       else if (fromComposite) this.compositor.stop(110);
       if (action) metrics.inputVisible(choice.id, shown);
       if (before) this.recordSeam(edge, prevKey, choice, before);
@@ -149,7 +149,7 @@ export class Engine {
       if (any.length) { const c = any[0].cam_from; this.state.camera.pos = Array.isArray(c) ? c[0] : (c || this.state.camera.pos); idles = any.filter(e => this.camOk(e)); }
     }
     this.updatePrompt();
-    if (this.lookAt(beat)) return this.enterLook({ from: this.currentEdge?.kind === 'cutscene' ? 'cinematic' : 'cut', at: beat === this.look.def.to ? 'zoey' : 'window' });
+    if (this.lookAt(beat)) return this.enterLook({ from: this.currentEdge?.kind === 'cutscene' ? 'cinematic' : 'cut', at: this.lookPlace(beat) });
     if (idles.length) {
       const pool = idles.filter(x => !this.sel.recent.includes(x.assets[0])); const e = this.bestEdge(pool.length ? pool : idles);
       const comp = this.compositeFor(idles);
@@ -166,23 +166,25 @@ export class Engine {
     else this.hud?.hint?.(null);
     this.emitState(); this.preload();
   }
-  // Free camera at the window and the unbroken walk to Zoey (see media/lookfield.js). While it is active it reads
-  // the sticks itself; the scene state here follows it.
+  // Free camera at the window and the walkable cell (see media/lookfield.js). While it is active it reads the sticks
+  // itself; the scene state here follows it. A place in the cell is saved as the camera position.
   lookAt(beat) { const L = this.look; return !!(L?.ready && L.supported && settings.get('freeCamera') !== false && (beat === L.def.beat || beat === L.def.to)); }
+  lookPlace(beat) { const N = this.look.def.cell.nodes, c = this.state.camera.pos; return N[c] ? c : beat === this.look.def.to ? 'zoey' : 'window'; }
   enterLook(opts) {
-    if (!this.look.start(opts)) return; const S = this.state, there = opts.at === 'zoey';
-    this.compositor?.stop(0); this.stage.hold(); this.buffered = null; this.busy = false;
-    S.scene.beat = there ? this.look.def.to : this.look.def.beat; S.camera.pos = this.scene.hub_cam || S.camera.pos; S.character.state = 'idle';
+    const there = opts.at !== 'window', S = this.state; this.compositor?.stop(0); this.stage.hold(); this.buffered = null; this.busy = false;
+    S.scene.beat = this.look.def.beat; if (!there) S.camera.pos = this.scene.hub_cam || S.camera.pos; S.character.state = 'idle';
     this.currentEdge = { id: 'free_camera', from: S.scene.beat, to: null, action: 'IDLE', kind: 'idle', assets: [] };
     S.playback = { ...S.playback, asset: 'free_camera', edge: 'free_camera', holding: false, composite: null, next: [] }; S.scene.history.push({ edge: 'free_camera', asset: 'free_camera', reason: 'idle', t: Math.round(performance.now()) });
-    input.enabled.gameplay = true; bus.emit('edge', { edge: this.currentEdge, asset: 'free_camera', reason: 'idle' }); this.updatePrompt(); this.emitState();
-    if (there) this.preload(); else { this.hud?.hint?.(input.device === 'keyboard' && !matchMedia('(pointer: coarse)').matches ? 'Arrow keys: look around · W A S D: move' : 'LOOK: turn the camera · MOVE: walk'); clearTimeout(this.hintT); this.hintT = setTimeout(() => this.hud?.hint?.(null), 5000); }
+    input.enabled.gameplay = true; bus.emit('edge', { edge: this.currentEdge, asset: 'free_camera', reason: 'idle' }); this.hud?.prompt(null);
+    if (!this.look.start(opts)) return; this.emitState(); if (!there) this.lookHint(this.keys() ? 'Arrow keys: look around · W A S D: move' : 'LOOK: turn the camera · MOVE: walk');
   }
-  onLookWalk() { this.state.character.state = 'walking'; this.hud?.hint?.(null); this.scene.edges.filter(e => e.from === this.look.def.to && e.action === 'INTERACT').forEach(e => { const p = this.sel.pick(e, null); if (p) this.loader.get(p.variant).then(u => this.stage.prepare(p.id, u)).catch(() => {}); }); this.emitState(); }
-  onLookArrived() {
-    this.state.scene.beat = this.look.def.to; this.state.character.state = 'idle'; this.currentEdge = { ...this.currentEdge, from: this.look.def.to };
-    this.updatePrompt(); this.emitState(); this.preload();
+  keys() { return input.device === 'keyboard' && !matchMedia('(pointer: coarse)').matches; }
+  lookHint(text) { clearTimeout(this.hintT); this.hud?.hint?.(text || null); if (text) this.hintT = setTimeout(() => this.hud?.hint?.(null), 6000); }
+  onLookGo() { this.state.character.state = 'walking'; this.lookHint(null); this.hud?.prompt(null); }
+  onLookStand({ id, prompt, hint }) {
+    this.state.camera.pos = id; this.state.character.state = 'idle'; this.hud?.prompt(prompt ? { text: prompt, sem: 'INTERACT' } : null); this.lookHint(hint); this.emitState();
   }
+  onLookEnd() { bus.emit('scene-ending', {}); this.stage.hold(); this.state.scene.beat = this.scene.beats.find(b => b.type === 'end')?.id || this.state.scene.beat; this.state.camera.pos = this.scene.hub_cam; this.currentEdge = null; setTimeout(() => { this.look.stop(0); bus.emit('scene-end', {}); }, 1100); }
   // Living-world idle (see media/compositor.js): used when a pre-rendered composite exists for one of this
   // idle's recorded takes, passed its offline quality gate, the setting is on and WebGL2 works.
   compositeFor(idles) {
@@ -292,6 +294,7 @@ export class Engine {
     const { action } = a;
     if (action.endsWith('_RELEASE')) return;          // recorded clips play to completion
     if (action === 'CANCEL') return;
+    if (this.look?.active && action === 'INTERACT') { this.look.interact(); return; }
     if (this.look?.active && /^(CAM|MOVE)_/.test(action)) { this.lastInputAt = performance.now(); return; }   // the free camera reads the sticks directly
     if (action.startsWith('BUTTON_')) return this.unsupported(action, 'button has no gameplay action in this scene');
     metrics.markInput(action); this.lastInputAt = performance.now();

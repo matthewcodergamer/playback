@@ -86,7 +86,7 @@ const dedupe = vs => [...new Map(vs.map(v => [v.sha256, v])).values()];
 const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 // The free camera replaces the separate window looks and walk pieces; they are only fetched if it cannot run here.
 function replacedByLook(manifest, def) {
-  const old = e => (e.from === def.beat && (e.kind === 'camera' || e.kind === 'idle' || e.kind === 'move')) || ['turned', 'walk_gap', 'curtain', 'lockers', 'table_area', 'bunks'].includes(e.from);
+  const old = e => (e.from === def.beat && (e.kind === 'camera' || e.kind === 'idle' || e.kind === 'move')) || ['turned', 'walk_gap', 'curtain', 'lockers', 'table_area', 'bunks', 'zoey', 'zoey_talk', 'after_zoey', 'yolanda', 'leave_table'].includes(e.from);
   const out = new Set(), keep = new Set([manifest.scenes[0].edges.find(e => e.action === 'IDLE')?.assets?.[0]]);
   for (const sc of manifest.scenes) for (const e of sc.edges) for (const a of [...(e.assets || []), ...(e.assets_all || [])]) (old(e) ? out : keep).add(a);
   for (const a of keep) out.delete(a); return out;
@@ -176,9 +176,11 @@ async function boot() {
     if (edge.kind === 'cutscene' && edge.from === scene.start) settings.set('introSeen', true);
   });
   bus.on('state', () => { save(); });
+  const endCard = () => { $('#endcard').hidden = false; app.ended = true; ads.display($('#endcard')); ads.interstitial('next', 'end_of_build'); };
+  bus.on('scene-ending', () => $('#game').classList.add('ending')); bus.on('scene-end', endCard); bus.on('edge', () => $('#game').classList.remove('ending'));
   bus.on('clip-ended', () => {   // reaching the end of supplied footage: say so instead of freezing silently
     const b = scene.beats.find(x => x.id === (engine.currentEdge?.to || engine.state.scene.beat));
-    if (b?.type === 'end' && !engine.edgesFrom(b.id).length) { $('#endcard').hidden = false; app.ended = true; ads.display($('#endcard')); ads.interstitial('next', 'end_of_build'); }
+    if (b?.type === 'end' && !engine.edgesFrom(b.id).length) endCard();
   });
 
   // --- screens ---

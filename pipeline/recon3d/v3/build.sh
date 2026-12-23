@@ -1,0 +1,1 @@
+cd /tmp/g; python3 /home/claude/playback/pipeline/recon3d/blender/cell.py /tmp/g/w 2>&1 | grep -iE "error|parts|turned"; python3 layout.py 2>&1 | grep -E "scale|used|rror"; python3 feed.py 2>/dev/null | ./atlas2 w/mesh.bin 4096 w/atlas.raw $(python3 flags.py) 2>&1 | tail -1; echo built

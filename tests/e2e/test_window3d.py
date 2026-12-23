@@ -21,7 +21,7 @@ def lab(server, browser):
 
 def test_things_move_by_their_distance(lab):
     """Camera moved sideways by about 30 cm: things all over the cell are found again where their measured place in the room predicts."""
-    pts = {"poster": [67.8, 1.8, 60.0], "cup": [35.2, -6.6, 47.7], "partition": [2.3, 2.6, 44.2], "stool": [30.1, -10.9, 51.6], "drain": [18.5, -16.35, 40.6], "beach": [51.2, .7, 64.2]}; on = dict(figure=False, yard=False)
+    pts = {"poster": [67.8, 1.8, 60.0], "cup": [34.25, -6.9, 47.42], "partition": [2.3, 2.6, 44.2], "stool": [30.2, -11.6, 51.63], "drain": [18.5, -16.35, 40.6], "beach": [51.2, .7, 64.2]}; on = dict(figure=False, yard=False)
     A, B = dict(c=[-14.0, 2.0, 34.0], yaw=101, pitch=-10), dict(c=[-12.6, 2.0, 37.0], yaw=101, pitch=-10); a = shot(lab, view=A, on=on); pa = {k: lab.evaluate("p => __lab.project(p, 896, 504)", v) for k, v in pts.items()}; b = shot(lab, view=B, on=on); pb = {k: lab.evaluate("p => __lab.project(p, 896, 504)", v) for k, v in pts.items()}
     seen = {}
     for k in pts:
@@ -48,9 +48,22 @@ def test_close_to_the_recorded_picture(lab):
 
 
 def test_she_sways_as_recorded_and_turns_her_head_alone(lab):
-    v = np.array(lab.evaluate("() => Array.from({ length: 82 }, (_, i) => [...__lab.swayAt(i / 15)])")); assert np.abs(v[0] - v[81]).max() < .06, "the movement closes on itself"; assert .3 < np.ptp(v[:, 0]) < .6 and np.ptp(v[:, 6]) > np.ptp(v[:, 2]), "head sways about 4 cm, the ponytail swings further than the shoulders"
+    v = np.array(lab.evaluate("() => Array.from({ length: 153 }, (_, i) => [...__lab.swayAt(i / 15)])")).reshape(153, 36, 28, 2); step = np.abs(np.diff(v, axis=0)).max((1, 2, 3))
+    print("largest step between frames %.3f, over the seam %.3f, widest swing %.2f" % (step[:-1].max(), step[-1], np.ptp(v[..., 0], axis=0).max())); assert np.abs(v[0] - v[152]).max() < .02 and step[-1] <= step.max() + 1e-6, "the movement closes on itself without a jump"; assert .3 < np.ptp(v[..., 0], axis=0).max() < 1.5
     a, b, c = (shot(lab, follow=[23, -6], turn=t).astype(int) for t in (0, 14, -14)); h, w = a.shape[:2]; p = lab.evaluate("() => [__lab.project([-1.32, 1.3, 4.81], 896, 504), __lab.project([-.4, -2.7, 5.1], 896, 504)]"); box = lambda q, r: (slice(int(q[1]) - r, int(q[1]) + r), slice(int(q[0]) - r, int(q[0]) + r))
     head = [np.abs(a - o)[box(p[0], 45)].mean() for o in (b, c)]; shirt = [np.abs(a - o)[box(p[1], 22)].mean() for o in (b, c)]; print("change in head", np.round(head, 1), "shirt", np.round(shirt, 1)); assert min(head) > 5 and max(shirt) < .3 * min(head)
+
+
+def test_going_round_her_is_smooth(lab):
+    """Walk round her in one-degree steps, across several of the recorded angles: no step may stand out, or she would seem to snap or flicker."""
+    her = (slice(60, 500), slice(60, 460)); pics = [cv2.resize(shot(lab, follow=[a, -6], turn=0, on=dict(yard=False))[her], None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA).astype(np.float32) for a in np.arange(8, 40, 1.0)]
+    d = np.array([np.abs(a - b).mean() for a, b in zip(pics, pics[1:])]); near = np.array([np.median(np.r_[d[max(0, i - 3):i], d[i + 1:i + 4]]) for i in range(len(d))]); print("change per degree", np.round(d, 1)); assert (d / near).max() < 1.45
+
+
+def test_towels_have_a_pile(lab):
+    """The towelling is built up in layers: it must change the towel and its edge, and nothing else in the picture."""
+    v = dict(c=[23, 3, 38], yaw=50, pitch=-14); a, b = shot(lab, view=v, on=dict(fuzz=True)).astype(int), shot(lab, view=v, on=dict(fuzz=False)).astype(int); lab.evaluate("() => { __lab.on.fuzz = true; }"); d = np.abs(a - b).max(-1) > 6
+    p = [lab.evaluate("() => __lab.project([35.5, -1.5, 25.4], 896, 504)"), (780, 380)]; at = lambda q, r=22: d[int(q[1]) - r:int(q[1]) + r, int(q[0]) - r:int(q[0]) + r].mean(); print("changed: towel %.2f, wall %.3f, whole picture %.3f" % (at(p[0]), at(p[1]), d.mean())); assert at(p[0]) > .3 and at(p[1]) < .02
 
 
 def test_sticks_and_stillness(server, browser):

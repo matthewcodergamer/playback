@@ -2,7 +2,7 @@
 #   python3 cell.py folder        (folder holds true.npz and gets cell.npz, cell.blend)
 # Axes: x right along the window wall, y up, z from the glass into the room; 1 unit is about 9 cm. Measured unless marked "invented".
 import sys,os; OUT=sys.argv[1]; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit.py')).read())
-FL,CE,X0,X1,ZB=-16.39,15.1,-17.27,67.83,64.21; WX=[0.,23.4,46.8]; HX,HY=4.75,5.45; WC=.05
+FL,CE,X0,X1,ZB=-16.39,15.1,-17.27,67.83,64.21; WX=[0.,22.93,46.15]; HX,HY=4.75,5.45; WC=.05
 # ---------------------------------------------------------------- walls, floor, ceiling
 def grid(n,o,u,v,nu,nv,m,dens,hole=lambda a,b_:False):  # flat surface from corner o along u and v; hole(a,b) in units along u and v
     lu,lv=np.linalg.norm(u),np.linalg.norm(v); us=sorted(set([0.,lu]+[x for x in nu if 0<x<lu])); vs=sorted(set([0.,lv]+[x for x in nv if 0<x<lv])); o,u,v=np.array(o,float),np.array(u,float)/lu,np.array(v,float)/lv; pts=[b(*(o+u*p+v*q)) for q in vs for p in us]; N=len(us); f=[(j*N+i,j*N+i+1,(j+1)*N+i+1,(j+1)*N+i) for j in range(len(vs)-1) for i in range(N-1) if not hole((us[i]+us[i+1])/2,(vs[j]+vs[j+1])/2)]
@@ -42,76 +42,129 @@ def curtain():
     me=bpy.data.meshes.new('curtain'); bm.to_mesh(me); return obj('curtain',me,'linen',.8,True)
 curtain()
 # desk along the left wall, with books, a blue cloth and paper rolls
-box('desk top',X0+.1,-10.6,-4.6,-4.2,13.5,33.4,'metal',.05,1.1); box('desk side',-10.95,-10.65,FL,-4.6,14.,33.,'metal_blue',.04,.5); box('desk end',X0+.1,-10.7,FL,-4.6,33.,33.3,'metal_blue',.04,.7); box('desk front',X0+.1,-10.7,FL,-4.6,13.6,13.9,'metal_blue',.04,.4)
-box('book red',-15.4,-11.8,-4.2,-3.8,28.6,31.6,'redcan',.04,1.,.25); box('book',-15.,-11.4,-4.2,-3.35,24.6,28.,'snack',.04,1.2,.1); box('book b',-14.8,-11.6,-3.35,-3.2,24.8,27.6,'papers',.02,1.,.16)
-for i,(x,z,h) in enumerate(((-16.3,27.6,1.5),(-16.2,25.4,1.4),(-16.3,23.2,1.8))): lathe('desk roll%d'%i,[(.2,-4.2),(.85,-4.15),(.88,-4.2+h*.9),(.8,-4.2+h),(.2,-4.2+h*.95)],(x,0,z),'paper_white',22,.8)
+box('desk top',X0+.05,-10.95,-4.5,-4.2,13.2,30.65,'metal',.05,1.5); box('desk side',-11.2,-10.95,FL,-4.24,13.2,30.6,'metal_blue',.03,1.1); box('desk end',X0+.1,-11.,FL,-4.3,30.4,30.62,'metal_blue',.03,.8); box('desk front',X0+.1,-11.,FL,-4.3,13.2,13.4,'metal_blue',.03,.4)
+bin_('desk bin',(-13.5,FL,31.9),(3.,2.2),5.2,'dark',.7)
+def slab(n,c,y0,y1,m,d):   # flat thing with four corners
+    bm=bmesh.new(); lo=[bm.verts.new(b(x,y0,z)) for x,z in c]; hi=[bm.verts.new(b(x,y1,z)) for x,z in c]; bm.faces.new(hi); bm.faces.new(lo[::-1])
+    for i in range(4): bm.faces.new((lo[i],lo[(i+1)%4],hi[(i+1)%4],hi[i]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces); me=bpy.data.meshes.new(n); bm.to_mesh(me); return obj(n,me,m,d)
+slab('book red',[(-14.55,26.4),(-12.35,26.25),(-12.1,28.85),(-14.2,29.2)],-4.2,-3.95,'redcan',1.8); slab('book',[(-14.2,24.45),(-11.9,24.1),(-11.35,25.95),(-13.75,26.35)],-4.2,-3.4,'snack',1.8)
+box('books flat',X0+.15,-14.5,-4.2,-2.5,19.5,22.2,'snack',.05,1.6,.06); box('books upright',X0+.15,-14.6,-4.2,-1.4,15.2,19.2,'redcan',.05,1.6)
+for i,(x,z,h,k) in enumerate(((-15.25,25.0,1.75,1.),(-16.35,24.0,1.75,1.),(-16.3,25.7,2.9,1.))): lathe('desk roll%d'%i,[(.2,-4.2),(.6*k,-4.18),(.64*k,-4.12),(.64*k,-4.26+h),(.6*k,-4.2+h),(.2,-4.22+h)],(x,0,z),'paper_white',26,1.5)
+lathe('desk cup',[(0,.04),(.455,.04),(.47,0),(.49,.02),(.585,1.38),(.62,1.43),(.62,1.49),(.57,1.49),(.475,.14),(0,.12)],(-15.6,-4.2,22.9),'cup',30,1.5)
+pillow('desk cloth',(-12.9,-4.12,22.1),(4.4,2.9),.25,'blanket',1.7,.24,.02,2)
 # ---------------------------------------------------------------- lamps
 for i,x in enumerate((2.8,22.6,42.4,62.2)): box('lamp%d'%i,x-1.9,x+1.9,CE-.6,CE,28.8,47.5,'steel',.04,.3); quad('lamp%d light'%i,[(x-1.6,CE-.64,29.1),(x+1.6,CE-.64,29.1),(x+1.6,CE-.64,47.2),(x-1.6,CE-.64,47.2)],'lamp',.5)
 # ---------------------------------------------------------------- round table, stools, drain
-T=(37.3,43.4); lathe('table',[(0,-8.15),(6.6,-8.15),(6.85,-8.),(6.9,-7.75),(6.8,-7.55),(6.6,-7.5),(0,-7.5)],(T[0],0,T[1]),'metal_blue',64,1.); lathe('table leg',[(.8,FL+.15),(.75,-8.15)],(T[0],0,T[1]),'metal_blue',20,.7); box('table foot',T[0]-1.9,T[0]+1.9,FL,FL+.2,T[1]-1.9,T[1]+1.9,'metal_blue',.04,.7)
-for i,(x,z) in enumerate(((29.6,36.3),(30.1,51.6),(46.2,51.9),(45.4,35.4))): lathe('stool%d'%i,[(0,-11.25),(1.75,-11.25),(1.85,-11.1),(1.8,-10.85),(1.6,-10.8),(0,-10.8)],(x,0,z),'metal_blue',36,.9); lathe('stool leg%d'%i,[(.38,FL+.1),(.38,-11.25)],(x,0,z),'metal_blue',14,.4); box('stool foot%d'%i,x-1,x+1,FL,FL+.14,z-1,z+1,'metal_blue',.03,.4)
-lathe('table cup',[(0,.03),(.5,.03),(.52,0),(.68,1.7),(.74,1.72),(.74,1.78),(.66,1.77),(.5,.12),(0,.1)],(35.2,-7.5,47.7),'cup',28,1.2); box('table book',35.6,38.2,-7.5,-7.2,43.8,47.,'magazine',.04,1.,.12); quad('crossword',[(33.6,-7.46,38.4),(36.6,-7.46,38.8),(36.4,-7.46,42.),(33.4,-7.46,41.6)],'papers',1.4)
+T=(37.89,43.82); TY=-7.80
+lathe('table',[(0,TY-.56),(7.3,TY-.56),(7.42,TY-.5),(7.42,TY-.16),(7.5,TY-.13),(7.5,TY-.03),(7.46,TY),(0,TY)],(T[0],0,T[1]),'metal_blue',96,1.5)
+box('table leg',T[0]-.56,T[0]+.56,FL+.15,TY-.5,T[1]-.56,T[1]+.56,'metal_blue',.05,.9); box('table foot',T[0]-2.4,T[0]+2.4,FL,FL+.16,T[1]-2.45,T[1]+2.45,'metal_blue',.03,.9)
+for i,(x,z) in enumerate(((30.14,36.13),(30.2,51.63),(45.99,51.59),(45.99,36.1))):
+    Y=-11.3; lathe('stool%d'%i,[(0,Y-.5),(1.88,Y-.5),(1.95,Y-.44),(1.95,Y-.13),(2.0,Y-.1),(2.0,Y-.03),(1.97,Y),(0,Y)],(x,0,z),'metal_blue',56,1.4); box('stool leg%d'%i,x-.39,x+.39,FL+.12,Y-.45,z-.39,z+.39,'metal_blue',.04,.7); box('stool foot%d'%i,x-1.05,x+1.05,FL,FL+.13,z-1.05,z+1.05,'metal_blue',.03,.7)
+    for u,v_ in ((-.75,-.75),(.75,-.75),(.75,.75),(-.75,.75)): lathe('stool bolt%d%d%d'%(i,u>0,v_>0),[(.13,FL+.12),(.13,FL+.22),(0,FL+.24)],(x+u,0,z+v_),'metal_blue',6,.3)
+for u,v_ in ((-2.,-2.05),(2.,-2.05),(2.,2.05),(-2.,2.05)): lathe('table bolt%d%d'%(u>0,v_>0),[(.17,FL+.15),(.17,FL+.28),(0,FL+.3)],(T[0]+u,0,T[1]+v_),'metal_blue',6,.4)
+lathe('table cup',[(0,.04),(.455,.04),(.47,0),(.49,.02),(.585,1.38),(.60,1.40),(.62,1.43),(.62,1.49),(.60,1.51),(.57,1.49),(.475,.14),(0,.12)],(34.25,TY,47.42),'cup',40,2.4)
+slab('table book',[(36.4,43.97),(38.1,46.),(35.4,48.42),(33.7,46.36)],TY,TY+.3,'magazine',1.8); slab('table paper',[(35.1,47.6),(38.5,47.05),(38.65,49.3),(35.25,49.65)],TY,TY+.05,'papers',1.4); slab('crossword',[(38.05,39.1),(41.4,43.3),(44.6,40.75),(41.25,36.55)],TY,TY+.06,'papers',1.5)
 lathe('drain',[(0,FL+.03),(.95,FL+.03),(1.,FL)],(18.5,0,40.6),'dark',24,.8)
 # ---------------------------------------------------------------- bunks 10, 11, 12
 def sheet(N,x0,x1,z0,z1,y,edge,drop,seed,d):          # blanket: flat on the mattress, hanging a hand over the near side, ragged lower edge
     nx,nz=26,34; bm=bmesh.new(); bmesh.ops.create_grid(bm,x_segments=nx,y_segments=nz,size=.5); L=x1-x0+drop
     for v in bm.verts:
-        s,t=(v.co.x+.5)*L,v.co.y+.5; Z=z0+t*(z1-z0); dr=drop*(.82+.18*math.sin(Z*1.1+seed)+.1*math.sin(Z*2.7+seed*3)); s=s*(x1-x0+dr)/L; w=.13*math.sin(Z*1.7+seed+s*.5)+.09*math.sin(Z*3.1+s*1.1+seed*2)+.08*math.sin(s*1.9-Z*.6)
+        s,t=(v.co.x+.5)*L,v.co.y+.5; Z=z0+t*(z1-z0); dr=drop*(.82+.18*math.sin(Z*1.1+seed)+.1*math.sin(Z*2.7+seed*3)); s=s*(x1-x0+dr)/L; w=(1. if seed==0 and drop>1.5 else .38)*(.10*math.sin(Z*1.3+seed+s*.4)+.05*math.sin(Z*2.4+s*.9+seed*2)+.07*math.sin(s*1.5-Z*.5))
         if s>dr: v.co=b(x0+s-dr,y+.12+w,Z+.35*math.sin(s*.8+seed)*(t<.05))
         else: q=dr-s; v.co=b(x0-.28-.1*min(q,1)-.12*math.sin(Z*2.3+seed)*min(1,q*.6),y+.06-q+w*max(0,1-q),Z+.25*math.sin(q*1.5+seed)*(t<.05))
+    bm.normal_update()
+    if sum(f.normal.z*f.calc_area() for f in bm.faces)<0: bmesh.ops.reverse_faces(bm,faces=bm.faces)
     me=bpy.data.meshes.new(N); bm.to_mesh(me); return obj(N,me,'blanket',d,True)
-def hang(N,x0,x1,ytop,ylow,z,m,d,seed):               # towel over the front bar
-    bm=bmesh.new(); bmesh.ops.create_grid(bm,x_segments=16,y_segments=26,size=.5)
-    for v in bm.verts:
-        s,t=v.co.x+.5,.5-v.co.y; q=t*(ytop-ylow+2.2)-1.5; x=x0+(x1-x0)*s*(1-.04*t)+.1*math.sin(q+seed); f=.13*math.sin(s*7+seed+q*.25)*min(1,max(0,q)*.4)
-        v.co=b(x,ytop-max(0,q-.6)+.12*math.sin(s*3.1),z+.12+f+min(.0,q)) if q>-.0 else b(x,ytop+.05-.25*(-q)*(q<-.7),z+.1+q*.8)
-    me=bpy.data.meshes.new(N); bm.to_mesh(me); return obj(N,me,m,d,True)
-def bag(N,x,y0,y1,z,r,d,seed):                        # net bag: full below, gathered at the top
-    pr=[(.12,1.),(.28,.9),(.55,.75),(.82,.55),(1.,.33),(.95,.15),(.6,.03),(0,0)]; o=lathe(N,[(max(.02,p*r),y0+(y1-y0)*h) for p,h in pr][::-1],(x,0,z),'net',20,d)
-    for v in o.data.vertices: X,Y,Z=v.co; k=1+.10*math.sin(Z*2.3+seed)+.08*math.sin((X+Y)*3+seed); v.co.x=x+(X-x)*k; v.co.y=-z+(Y+z)*k*.8
-    tube(N+' cord',[(x,y1-.2,z),(x+.1,1.6,z-.1)],.05,'linen',6,.2); return o
+def panel(N,tl,tr,bl,br,z0,z1,m,d,seed,wave=.07,n=2.2,over=0.):   # one hanging layer of a towel: four corners in the plane of the bunk end, soft vertical folds, thick hem
+    nx,ny=30,44; bm=bmesh.new(); G=[]
+    for j in range(ny+1):
+        t=j/ny; R=[]
+        for i in range(nx+1):
+            s=i/nx; x=(tl[0]*(1-s)+tr[0]*s)*(1-t)+(bl[0]*(1-s)+br[0]*s)*t; y=(tl[1]*(1-s)+tr[1]*s)*(1-t)+(bl[1]*(1-s)+br[1]*s)*t; k=min(1,t*2.2); f=wave*math.sin(s*n*2*math.pi+seed+.6*t)*k+.4*wave*math.sin(s*n*4.3+seed*2-1.2*t)*k; hem=.035*(max(0,1-abs(t-.985)/.03)+max(0,1-min(s,1-s)/.03)*.6); zz=z0*(1-t)+z1*t
+            if over and t<.05: q=1-t/.05; y=tl[1]+.10*math.sin(q*math.pi/2); zz=z0-over*q*q
+            R.append(bm.verts.new(b(x+.02*math.sin(t*9+seed),y,zz+f+hem)))
+        G.append(R)
+    K=[[bm.verts.new(v.co+Vector((0,.11,0))) for v in R] for R in G]      # .11 towards the wall
+    for j in range(ny):
+        for i in range(nx): bm.faces.new((G[j][i],G[j+1][i],G[j+1][i+1],G[j][i+1])); bm.faces.new((K[j][i],K[j][i+1],K[j+1][i+1],K[j+1][i]))
+    rim=[(0,i) for i in range(nx)]+[(j,nx) for j in range(ny)]+[(ny,i) for i in range(nx,0,-1)]+[(j,0) for j in range(ny,0,-1)]
+    for (j,i),(j2,i2) in zip(rim,rim[1:]+rim[:1]): bm.faces.new((G[j][i],G[j2][i2],K[j2][i2],K[j][i]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces); me=bpy.data.meshes.new(N); bm.to_mesh(me); return obj(N,me,m,d,True)
+def bag(N,x,y0,y1,z,r,d,seed,hx,px):                  # net bag: full below, gathered at the top
+    pr=[(.05,1.),(.16,.95),(.34,.85),(.58,.72),(.82,.55),(.97,.38),(1.,.24),(.9,.11),(.62,.03),(.3,0),(0,-.005)]; o=lathe(N,[(max(.02,p*r),y0+(y1-y0)*h) for p,h in pr][::-1],(x,0,z),'net',36,d)
+    for v in o.data.vertices: X,Y,Z=v.co; h=min(1,max(0,(y1-Z)/(y1-y0)*1.6)); k=1+(.07*math.sin(Z*2.3+seed)+.06*math.sin((X+Y)*3+seed)+.05*math.sin(X*5-Z*3+seed*2))*h; v.co.x=x+(X-x)*k+(hx-x)*(1-h)*.35; v.co.y=-z+(Y+z)*k*.82
+    tx=x+(hx-x)*.35; tube(N+' cord',[(tx,y1-.15,z),(hx,2.3,24.85),(hx,2.34,24.2)],.045,'linen',6,.5); tube(N+' cord b',[(tx,y1-.1,z),(px,-.35,24.75),(px,-.1,24.3)],.045,'linen',6,.5); return o
 def bunk(k,x0,x1,d):
-    P=.66; z0=ZW+.12; L=24.75; N='b%d '%k; hero=k==0
-    for i,(x,z) in enumerate([(x0,z0),(x1-P,z0),(x0,L-P),(x1-P,L-P)]): box(N+'post%d'%i,x,x+P,FL,1.85 if i<2 else 2.1,z,z+P,'steel_warm' if hero and i==0 else 'metal_blue',.05,d*(1.2 if i in(0,2) else .7))
-    for i,(x,z) in enumerate([(x0,z0),(x1-P,z0)]): box(N+'cap%d'%i,x+.2,x+.46,1.83,2.0,z+.2,z+.46,'steel',.03,.5*d)
-    for lvl,(yt,yb) in enumerate(((.06,-.44),(-10.2,-10.75))):
-        box(N+'side%d a'%lvl,x0+.1,x0+.34,yb,yt,z0+P,L-P,'steel_warm' if hero and lvl==0 else 'metal_blue',.04,d); box(N+'side%d b'%lvl,x1-.34,x1-.1,yb,yt,z0+P,L-P,'metal_blue',.04,.6*d); box(N+'wall end%d'%lvl,x0+P,x1-P,yb,yt,z0+.1,z0+.34,'metal_blue',.04,.5*d); box(N+'plate%d'%lvl,x0+.3,x1-.3,yb+.15,yb+.25,z0+.3,L-.3,'steel',0,.4*d)
-    box(N+'front top',x0+.1,x1-.1,1.05,2.05,L-.42,L,'metal_blue',.05,1.2*d)
-    for n_,a,c in (('front b',-.3,.2),('front mid',-8.3,-7.5),('front low',-11.7,-10.7)): box(N+n_,x0+P,x1-P,a,c,L-.4,L-.12,'metal_blue',.04,d)
-    box(N+'top bar',x0+P,x1-P,1.55,1.78,z0+.2,z0+.42,'steel',.04,.8*d); box(N+'head rail',x0+P,x1-P,-8.35,-7.95,z0+.1,z0+.42,'metal_blue',.04,d)
-    bend=[(x0+.22,1.42-1.02*(1-math.sin(a)),2.35+1.02*(1-math.cos(a))) for a in np.linspace(0,math.pi/2,7)]; tube(N+'rail',[(x0+.22,.05,2.35),(x0+.22,.3,2.35)]+bend+[(x0+.22,1.42,z) for z in np.linspace(4.2,12.6,6)]+[(x0+.22,1.1,13.4),(x0+.22,.05,13.5)],.17,'steel_warm' if hero else 'metal_blue',16,d)
-    for z in (17.4,21.6): box(N+'ladder %.0f'%z,x0-.55,x0-.2,-11.2,1.5,z,z+.35,'metal_blue',.04,.9*d)
-    for i,y in enumerate((.3,-2.1,-4.5,-6.9,-9.3)): box(N+'rung%d'%i,x0-.5,x0-.25,y-.35,y,17.7,21.65,'metal_blue',.03,.8*d)
+    P=.75; z0=ZW+.12; L=[24.67,24.59,24.47][k]; N='b%d '%k; hero=k==0
+    for i,(x,z) in enumerate([(x0,z0),(x1-P,z0),(x0,L-P),(x1-P,L-P)]): box(N+'post%d'%i,x,x+P,FL,2.18 if i<2 else 2.2,z,z+P,'steel_warm' if hero and i==0 else 'metal_blue',.05,d*(1.2 if i in(0,2) else 1.))
+    for i,(x,z) in enumerate([(x0,z0),(x1-P,z0),(x0,L-P),(x1-P,L-P)]): box(N+'cap%d'%i,x+.2,x+.55,2.16,2.36,z+.2,z+.55,'metal_blue',.04,.6*d)
+    for lvl,(yt,yb) in enumerate(((.46,.02),(-10.78,-11.28))):
+        box(N+'side%d a'%lvl,x0+.06,x0+.34,yb,yt,z0+P,L-P,'steel_warm' if hero and lvl==0 else 'metal_blue',.04,d); box(N+'side%d b'%lvl,x1-.34,x1-.06,yb,yt,z0+P,L-P,'metal_blue',.04,.8*d); box(N+'wall end%d'%lvl,x0+P,x1-P,yb,yt,z0+.1,z0+.34,'metal_blue',.04,.5*d); box(N+'plate%d'%lvl,x0+.3,x1-.3,yb+.1,yb+.2,z0+.3,L-.3,'steel',0,.4*d)
+    box(N+'front top',x0-.04,x1+.04,1.33,2.25,L-.80,L+.05,'metal_blue',.06,1.5*d)
+    for n_,a,c,q in (('front b',.10,.47,.3),('front mid',-8.07,-7.2,.42),('front low',-11.22,-10.82,.3)): box(N+n_,x0+P-.02,x1-P+.02,a,c,L-.16-q,L-.16,'metal_blue',.04,1.1*d)
+    box(N+'head rail',x0+P,x1-P,-8.0,-7.6,z0+.1,z0+.42,'metal_blue',.04,d)
+    bend=[(x0+.22,1.98-1.1*(1-math.sin(a)),z0+1.0+1.1*(1-math.cos(a))) for a in np.linspace(0,math.pi/2,9)]; tube(N+'rail',[(x0+.22,.3,z0+1.)]+bend+[(x0+.22,1.98,z) for z in np.linspace(z0+3.,12.6,7)]+[(x0+.22,1.98-1.1*(1-math.cos(a)),12.6+1.1*math.sin(a)*1.3) for a in np.linspace(.17,math.pi/2,8)]+[(x0+.22,.3,14.05)],.17,'steel_warm' if hero else 'metal_blue',16,d)
+    # ladder: two angle irons with thin round rungs, hung outside the rails
+    for q,(z,sg) in enumerate(((17.95,1),(21.4,-1))):
+        box(N+'ladder %d a'%q,x0-.58,x0-.50,-11.2,-.75,z,z+.6,'metal_blue',.02,1.1*d); zz=z if sg>0 else z+.52; box(N+'ladder %d b'%q,x0-.58,x0+.02,-11.25,.02,zz,zz+.08,'metal_blue',.02,1.1*d); poly(N+'ladder %d c'%q,[(x0-.58,-.76,z+.6*(q==1)),(x0-.58,-.76,z+.6*(q==0)),(x0-.02,.42,z+.3+.3*(1 if q==0 else -1)),(x0-.02,.42,z+.6*(q==1))],.07,0,'metal_blue',.01,.9*d)
+    for i,y in enumerate((-.68,-3.72,-6.6,-9.55)): tube(N+'rung%d'%i,[(x0-.33,y,18.),(x0-.33,y,21.95)],.115,'metal_blue',10,1.*d)
+    # bolt heads
+    for i,(y) in enumerate((.28,-7.65,-11.05)):
+        for x in (x0+.36,x1-.38):
+            bm=bmesh.new(); bmesh.ops.create_cone(bm,cap_ends=True,segments=6,radius1=.2,radius2=.17,depth=.13,matrix=Matrix.Translation(b(x,y,L+.05))@Matrix.Rotation(math.pi/2,4,'X')); me=bpy.data.meshes.new(N+'bolt%d%d'%(i,x>x0+3)); bm.to_mesh(me); obj(N+'bolt%d%d'%(i,x>x0+3),me,'metal_blue',.6*d)
     soft(N+'mattress top',x0+.42,x1-.42,-.1,1.2,z0+.5,L-.6,'mattress',d*.9,seed=k); soft(N+'mattress low',x0+.42,x1-.42,-10.4,-9.3,z0+.5,L-.6,'mattress',d*.6,seed=k+3)
     pillow(N+'pillow a',(x0+4.6,1.62,3.5),(7.4,4.4),.12,'linen',1.2*d,.7,0,1+k); pillow(N+'pillow b',(x0+5.9,2.4,3.4),(7.2,4.4),-.1,'linen',1.2*d,.66,.1,3+k); pillow(N+'pillow low',(x0+6.6,-8.75,4.4),(7.4,4.7),-.35,'linen_stripe',1.2*d,.68,.1,5+k)
-    sheet(N+'blanket',x0+.1,x1-.2,6.9,L-.55,1.25,0,1.9,k*1.7,1.3*d); sheet(N+'blanket low',x0+.2,x1-.2,8.6,L-.7,-9.2,0,1.1,k*2.3+1,1.*d)
-bunk(0,4.55,18.05,1.25); bunk(1,28.3,41.45,.85); bunk(2,52.,65.1,.5)
-F=24.85
-for n_,a in (('towel 10a',(6.6,11.2,2.2,-4.6,F,'towel_grey',1.,1.)),('towel 10b',(11.6,15.7,2.25,-3.6,F+.12,'towel_grey',1.,2.)),('towel 11a',(32.9,36.6,2.25,-7.2,F,'towel_grey',1.,3.)),('towel 11b',(35.6,39.4,2.3,-6.4,F+.12,'towel_grey',1.,4.)),('towel 12',(58.,61.6,2.2,-6.2,F,'towel_grey',.7,5.))): hang(n_,*a)
-for n_,a in (('bag 10a',(5.0,-9.2,-1.6,F+.9,2.1,.9,1.)),('bag 10b',(16.9,-8.,-1.2,F+.8,1.9,.9,2.)),('bag 11a',(29.4,-6.8,-1.4,F+.8,1.8,.9,3.)),('bag 11b',(40.6,-7.9,-1.4,F+.8,1.8,.9,4.)),('bag 12',(64.6,-8.4,-1.2,F+.8,1.7,.6,5.))): bag(n_,*a)
+    sheet(N+'blanket',x0+.1,x1-.2,6.9 if hero else 5.6,L-.85,1.25 if hero else 1.45,0,1.9 if hero else 1.25,k*1.7,1.4*d); sheet(N+'blanket low',x0+.2,x1-.2,8.6,L-.7,-9.2,0,1.1,k*2.3+1,1.*d)
+bunk(0,4.86,18.18,1.25); bunk(1,28.13,41.45,1.1); bunk(2,51.32,64.63,.85)
+# towels: folded over the front beam, two layers in front and the longer half behind; corners read off the true-scale views
+for n_,a in (('towel 10 a',((8.0,2.3),(12.35,2.3),(7.95,-3.32),(12.2,-3.36),24.86,24.92,'towel_grey',1.9,1.,.07,2.2,.55)),('towel 10 b',((12.2,2.3),(15.78,2.3),(11.75,-3.4),(15.3,-3.6),24.97,25.02,'towel_grey',1.9,2.,.08,1.7,.6)),('towel 10 c',((7.4,1.3),(12.3,1.3),(6.95,-6.5),(12.2,-6.72),23.75,23.85,'towel_grey',1.2,3.,.06,2.,0)),('towel 10 d',((12.1,1.3),(15.9,1.3),(11.9,-6.4),(15.6,-6.5),23.68,23.76,'towel_grey',1.2,4.,.06,2.,0)),
+    ('towel 11 a',((33.05,2.33),(36.5,2.33),(33.3,-3.3),(36.35,-3.42),24.9,24.96,'towel_grey',1.9,5.,.05,1.6,.6)),('towel 11 b',((36.2,2.33),(38.42,2.33),(36.1,-3.0),(38.2,-3.03),24.8,24.84,'towel_grey',1.9,6.,.05,1.2,.5)),('towel 11 c',((33.2,1.3),(36.7,1.3),(33.2,-6.35),(36.7,-6.92),23.7,23.78,'towel_grey',1.4,7.,.05,1.6,0)),('towel 11 d',((36.5,1.3),(38.9,1.3),(36.5,-6.4),(38.75,-6.45),23.62,23.7,'towel_grey',1.4,8.,.05,1.2,0)),
+    ('towel 12 a',((57.45,2.33),(58.95,2.33),(57.6,-2.66),(58.98,-2.76),24.86,24.92,'towel_grey',1.6,1.5,.13,2.,.6)),('towel 12 b',((58.85,2.33),(61.05,2.33),(59.0,-3.02),(61.1,-3.05),24.8,24.86,'towel_grey',1.6,2.5,.13,2.2,.5)),('towel 12 c',((57.6,1.3),(59.95,1.3),(57.95,-6.45),(59.95,-6.3),23.55,23.62,'towel_grey',1.1,3.5,.12,2.,0)),('towel 12 d',((59.8,1.3),(61.6,1.3),(59.9,-5.75),(61.5,-5.85),23.48,23.56,'towel_grey',1.1,4.5,.12,1.6,0))): panel(n_,*a)
+# net bags with their cords: over the beam and round the bolt
+for n_,x,y0,y1,z,r,d,seed,hx,px in (('bag 10a',7.1,-12.4,-2.95,25.75,1.95,1.6,1.,5.9,4.95),('bag 10b',17.3,-7.45,-1.3,25.8,1.6,1.7,2.,17.3,18.2),('bag 11a',29.35,-5.65,-.95,25.65,1.35,1.7,3.,28.75,28.1),('bag 11b',38.65,-7.05,-1.25,25.9,1.65,1.7,4.,40.4,41.45),('bag 12',62.95,-10.5,-2.7,25.95,1.5,1.4,5.,63.4,64.65)): bag(n_,x,y0,y1,z,r,d,seed,hx,px)
 pillow('folded towel',(9.6,1.75,22.4),(8.6,2.6),0,'linen',1.,.35,0,9)
-for i,(x,z) in enumerate(((36.7,22.2),(38.6,23.),(7.6,27.4),(10.4,28.4),(57.,21.5))):           # rubber shoes under the bunks
-    for s in (-.55,.55): pillow('shoe%d%s'%(i,'a' if s<0 else 'b'),(x+s,FL+.35,z),(1.,2.6),.3*i-.4,'paper_white',.6,.42,0,i)
+def clog(n,x,z,rot,d,L=3.35,W=1.36):   # sole, toe cap with holes left to the picture, open heel with strap; toe points to -z
+    bm=bmesh.new(); nu,nv=26,18; half=lambda t: (.40+.60*math.sin(min(1,t*1.55)*math.pi/2))*(1-.42*max(0,(t-.78)/.22)**2.2)*(1-.16*math.exp(-((t-.42)/.16)**2)); R=[]
+    def row(t,f): return [bm.verts.new(f(t,2*j/nv-1)) for j in range(nv+1)]
+    top=lambda t: .42+.62*math.sin(min(1,max(0,(t-.36)/.58))*math.pi)**.55*(t>.36)      # t: heel 0, toe 1
+    def outer(t,u): w=W/2*half(t); a_=u*math.pi*.5; h=top(t)+.18*(t<=.36); return Vector((w*math.sin(a_),(t-.5)*L,h*max(0,math.cos(a_))**.55 if t>.36 else (.50 if abs(u)>.72 else .22)*(1 if abs(u)<1 else 0)))
+    for i in range(nu+1): R.append(row(i/nu,outer))
+    for p_,q_ in zip(R,R[1:]):
+        for j in range(nv): bm.faces.new((p_[j],p_[j+1],q_[j+1],q_[j]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces); M=Matrix.Translation(b(x,FL+.02,z))@Matrix.Rotation(rot,4,'Z'); bmesh.ops.transform(bm,matrix=M,verts=bm.verts); me=bpy.data.meshes.new(n); bm.to_mesh(me); return obj(n,me,'paper_white',d,True)
+for n_,x,z,r_,d_ in (('clog 11a',38.15,23.05,-.17,1.7),('clog 11b',40.4,23.1,-.10,1.7),('clog 12a',54.75,23.0,-.2,1.3),('clog 12b',56.45,23.05,-.35,1.3),('clog 10a',9.2,27.6,-.75,1.6),('clog 10b',12.1,27.9,-.45,1.6)): clog(n_,x,z,r_,d_)
 box('storage box',29.4,37.,FL,-12.2,11.5,18.5,'dark',.12,.6); box('storage box 10',6.,13.,FL,-12.4,12.,19.,'dark',.12,.5); box('storage box 12',53.,60.,FL,-12.2,12.,19.,'dark',.12,.3)
 # ---------------------------------------------------------------- around the first bunk: shelf, bin, tray, papers (first measurements, old axes)
 OLD=True; ZW_=ZW; ZW=1.4; shelf('shelf1 ',8.5,16.2,-3.2,3.42,1.4); shelf('shelf2 ',7.6,15.8,6.6,3.5,.9)
 bin_('green bin',(9.9,-3.18,2.35),(2.2,1.7),1.15,'green',1.6); lathe('tin a',[(0,0),(.5,0),(.5,1.75),(.46,1.8),(0,1.8)],(9.75,-3.08,2.3),'redcan',24,1.4); lathe('tin b',[(0,0),(.36,0),(.36,1.6),(0,1.62)],(10.6,-3.08,2.2),'redcan',20,1.2); box('snack a',12.2,13.3,-3.18,-2.95,2.2,2.9,'snack',.05,1.2,.4); box('snack b',13.5,14.2,-3.18,-2.9,2.3,2.8,'snack',.05,1.2,-.2)
 towel('towel',8.75,-4.2,3.0,1.7,4.4,'towel',1.4,.4); towel('towel up',11.8,6.1,3.4,2.6,3.0,'towel',.8,2.)
-poly('tray',[(17.0,-8.15,1.6),(22.6,-8.15,1.9),(22.2,-8.15,4.6),(18.9,-8.15,6.3),(17.0,-8.15,4.4)],-.22,1,'metal_blue',.03,1.2); poly('tray under',[(17.05,-8.36,1.7),(21.6,-8.36,2.),(21.2,-8.36,4.3),(18.8,-8.36,5.9),(17.05,-8.36,4.2)],-.75,1,'metal_blue',.03,.6)
-lathe('roll',[(.16,.02),(.5,0),(.52,.05),(.52,1.0),(.5,1.05),(.17,1.03),(.16,.02)],(18.2,-8.14,2.6),'paper_white',28,1.4)
-lathe('bottle',[(0,0),(.36,0),(.42,.1),(.42,.55),(.38,.75),(.4,.95),(.42,1.15),(.42,1.65),(.38,1.9),(.24,2.35),(.15,2.6),(.145,2.75)],(20.2,-8.14,3.8),'bottle',28,1.4); lathe('bottle label',[(.425,1.0),(.432,1.02),(.432,1.62),(.425,1.64)],(20.2,-8.14,3.8),'label',28,1.4); lathe('bottle cap',[(0,2.98),(.17,2.98),(.175,2.72),(0,2.72)],(20.2,-8.14,3.8),'paper_white',20,1.)
-lathe('cup',[(0,.03),(.31,.03),(.32,0),(.43,1.14),(.47,1.16),(.47,1.2),(.42,1.19),(.31,.1),(0,.09)],(19.0,-8.14,5.1),'cup',28,1.5); box('carton',20.6,22.0,-8.14,-7.6,2.3,3.1,'paper_white',.02,1.2,.15); box('notebook',21.0,22.3,-8.14,-8.0,3.0,4.2,'paper_white',.02,1.,.3)
+OLD=False
+def bottle(n,x,y,z,k,d):
+    q=lambda P: [(r*k,h*k) for r,h in P]; lathe(n,q([(0,0),(.36,0),(.42,.1),(.42,.55),(.385,.75),(.40,.95),(.42,1.15),(.42,1.65),(.39,1.9),(.25,2.35),(.15,2.6),(.145,2.75)]),(x,y,z),'bottle',32,d); lathe(n+' label',q([(.425,1.0),(.432,1.02),(.432,1.62),(.425,1.64)]),(x,y,z),'label',32,d); lathe(n+' cap',q([(0,2.98),(.17,2.98),(.175,2.72),(0,2.72)]),(x,y,z),'paper_white',20,d*.8)
+CUPP=[(0,.04),(.455,.04),(.47,0),(.49,.02),(.585,1.38),(.60,1.40),(.62,1.43),(.62,1.49),(.60,1.51),(.57,1.49),(.475,.14),(0,.12)]
+for i,x0 in enumerate((18.25,41.52)):   # ledge from bunk to bunk, with a folded front lip
+    g=1.3-.5*i; pl=[(x0,ZW_),(x0+9.8,ZW_),(x0+9.8,4.75),(x0+.9,4.75),(x0,3.95)]; poly('ledge%d top'%i,[(x,-8.1,z) for x,z in pl],-.12,1,'metal_blue',.02,1.2*g); poly('ledge%d under'%i,[(x+(.06 if x<x0+5 else -.06),-8.2,z-(.06 if z>1 else 0)) for x,z in pl],-.62,1,'metal_blue',.02,.8*g)
+    lathe('ledge%d cup'%i,CUPP,(x0+1.32,-8.1,4.15),'cup',36,1.9*g); lathe('ledge%d roll'%i,[(.2,.02),(.55,0),(.58,.05),(.58,1.25),(.55,1.3),(.2,1.28),(.19,.02)],(x0+2.55,-8.1,1.55),'paper_white',28,1.2*g); bottle('ledge%d bottle'%i,x0+4.42,-8.1,1.95,1.25,1.5*g)
+    slab('ledge%d book'%i,[(x0+5.9,.95),(x0+8.7,1.1),(x0+8.6,2.75),(x0+5.8,2.6)],-8.1,-7.72,'papers',1.3*g); slab('ledge%d book b'%i,[(x0+5.6,1.0),(x0+8.2,.95),(x0+8.25,2.3),(x0+5.65,2.4)],-7.72,-7.2,'papers',1.3*g)
+OLD=True; ZW=1.4
 zw=ZW+.035
 for n_,x0,x1,y0,y1 in [('photo a',5.5,8.05,4.05,7.0),('photo b',6.05,8.0,2.45,3.72),('drawing a',5.45,7.75,-3.3,-.85),('drawing b',6.5,8.35,-4.9,-1.7),('letter',5.4,7.3,-6.5,-4.1),('photo c',5.4,7.4,-8.0,-6.6),('note',7.5,7.95,-7.3,-6.2)]: quad(n_,[(x0,y1,zw+.0),(x1,y1,zw+.02),(x1,y0,zw+.06),(x0,y0,zw+.04)],'papers',3.2)
 
 OLD=False; ZW=ZW_
 for N,x in (('shelf3 ',31.6),('shelf4 ',55.4)): shelf(N,x,x+7.6,-2.9,ZW+2.,.5); shelf(N+'up ',x-1,x+7.2,6.9,ZW+2.1,.4)
-for i,x in enumerate((40.5,64.3)): poly('tray%d'%i,[(x,-7.65,1.4),(x+5.4,-7.65,1.7),(x+5.,-7.65,4.4),(x+1.8,-7.65,6.),(x,-7.65,4.2)],-.8,1,'metal_blue',.03,.5); lathe('cup%d'%i,[(0,.03),(.31,.03),(.32,0),(.43,1.14),(.47,1.16),(.47,1.2),(.42,1.19),(.31,.1),(0,.09)],(x+1.6,-7.64,4.6),'cup',20,.6); lathe('bottle%d'%i,[(0,0),(.36,0),(.42,.1),(.42,1.65),(.38,1.9),(.24,2.35),(.15,2.6),(.17,2.72),(.17,2.98),(0,2.98)],(x+3.,-7.64,3.4),'bottle',20,.6)
-box('magazine',10.4,13.4,-9.05,-8.98,11.6,13.6,'magazine',0,1.3,.35)
+panel('blue shirt',(59.5,-8.0),(61.2,-8.1),(58.75,-9.1),(60.45,-11.6),24.66,24.78,'blueshirt',1.,3.,.08,1.4,0)
 # ---------------------------------------------------------------- one mesh, one texture sheet
+flipped=0
 for o in list(bpy.data.objects):
     if o.type!='MESH': continue
-    m=o.modifiers.new('t','TRIANGULATE') if False else None
+    bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm,faces=bm.faces); bm.normal_update()
+    if all(e.is_manifold for e in bm.edges): bad=bm.calc_volume(signed=True)<0
+    elif o.name.startswith(('wall','floor','ceiling','poster','notes','photo','drawing','letter','note','frame','obs','door glass','lamp')): c=Vector((25,-30,0)) if not o.name.startswith('frame') else Vector((o.data.vertices[0].co.x*0+{'0':0.,'1':22.93,'2':46.15}[o.name[5]],-30,0)); bad=sum(f.normal.dot((c-f.calc_center_median()).normalized())*f.calc_area() for f in bm.faces)<0
+    else: bad=False
+    if bad: bmesh.ops.reverse_faces(bm,faces=bm.faces); flipped+=1
+    bm.to_mesh(o.data); bm.free(); o.data.set_sharp_from_angle(angle=math.radians(38))
+print('turned the right way out',flipped)
 bpy.ops.object.select_all(action='DESELECT')
 for o in bpy.data.objects:
     if o.type!='MESH': continue

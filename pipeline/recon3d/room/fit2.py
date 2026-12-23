@@ -56,8 +56,19 @@ for r in (1.2,3,8): g_=cv2.GaussianBlur(val*wt[...,None],(0,0),r)/np.maximum(cv2
 cor=np.stack([map_coordinates(val[...,c],np.array([yy/4.,xx/4.],np.float32),order=1) for c in range(3)],1); A2[mi('lamp')]=.05; 
 q=mi('blanket'); g_=A[mats.index('blanket')].mean(); A2[q]=np.array([.88,1.05,.80])*max(g_,.16); cor[q]=np.clip(cor[q].mean(1,keepdims=True)*.5,-.5,.6)
 
+# towels: the recordings only show them small or half hidden, so close up they are woven cloth in the recorded colour, with the recorded light on them
+q=mi('towel_grey'); p=P[q]; cf[q]=0; A2[q]=np.array([.80,.70,.50]); cor[q]=np.clip(cor[q].mean(1,keepdims=True)*.6,-.35,.5); fold=.5+.5*np.sin(p[:,0]*2.6+1.2*fb(p*[1,.22,1],.7,2)*6); det[q]=((.68+.64*noise(p,6.3))*(.90+.20*noise(p*[1,.6,1],2.9,3))*(.86+.28*fb(p,1.4,3))*(.80+.26*fold))[:,None]
 q=mi('net'); p=P[q]; nz=fb(p,.9,3)[:,None]; inside=np.where(nz>.56,np.array([.42,.13,.05]),np.where(nz<.44,np.array([.30,.29,.26]),np.array([.07,.06,.055]))); gr=np.minimum(np.abs(((p[:,1]+(p[:,0]+p[:,2])*.9)*2.6)%1-.5),np.abs(((p[:,1]-(p[:,0]+p[:,2])*.9)*2.6)%1-.5)); A2[q]=np.where((gr<.11)[:,None],np.array([.42,.38,.30]),inside)
-un=np.minimum(mod*A2*det*np.exp(cor),.6); fin=un*(1-cf[:,None])+cap*cf[:,None]
+un=np.minimum(mod*A2*det*np.exp(cor),.6)
+# paint and cloth whose colour is read off the clearest frame of the recording (1079); the light on them still comes from the model
+names=np.array(parts); part_=pid[yy,xx]; has=lambda *w: np.isin(part_,[i for i,n in enumerate(parts) if any(n.startswith(k) for k in w)]); Lm=lum(mod)*np.exp(np.clip(cor.mean(1),-.4,.4))
+def paint(q,rgb,keep=.12,g=.75,far=None):
+    if not q.any(): return
+    t=lin(np.array(rgb,np.float32)/255)/np.array([3.15,2.6,2.05],np.float32); r=Lm[q]; k=np.clip(r/np.median(r),.12,2.6)**g; w=np.ones(q.sum(),np.float32) if far is None else far[q]; w=w[:,None]
+    un[q]=un[q]*(1-w)+np.minimum(t*k[:,None]*det[q]/np.median(det[q]),.62)*w; cf[q]*=(1-w[:,0])+w[:,0]*keep; print('  painted',int(q.sum()),'texels, light median %.3f'%np.median(r))
+away=np.clip(np.maximum((P[:,2]-15)/7*((P[:,0]>5.6)|(nn[:,2]>.5)),(P[:,0]-24)/3),0,1).astype(np.float32); bk=has('b0','b1','b2'); mb=mi('metal_blue')|mi('steel')
+paint(bk&mb,(92,130,158),far=away); paint(has('stool')&mb,(98,142,164)); paint(has('table')&mb,(100,145,166)); paint(mi("blanket"),(90,95,78),far=away); paint(mi("towel_grey"),(124,125,108),keep=0); paint(has('table cup'),(196,92,48),keep=0,g=.5)
+fin=un*(1-cf[:,None])+cap*cf[:,None]
 fs=srgb(np.clip(fin,0,1)); pp=pid[yy,xx]; q=np.isin(pp,[i for i,n in enumerate(parts) if n.startswith('lamp') and n.endswith('light')]); fs[q]=np.array([.74,.78,.80])*(.86+.14*(np.sin(P[q][:,0]*9)>-.2)[:,None]*(np.sin(P[q][:,2]*9)>-.2)[:,None]); q=pp==parts.index('trees'); tr=cv2.imread('/tmp/c/trees.png')[...,::-1].astype(np.float32)/255; u=np.clip((P[q][:,2]-27)/35,0,.999)*tr.shape[1]; v=np.clip((14-P[q][:,1])/24,0,.999)*tr.shape[0]; fs[q]=tr[v.astype(int),u.astype(int)]
 S_=np.zeros((N,N,3),np.float32); S_[yy,xx]=fs; cv_=used.astype(np.float32); out=S_.copy()
 for r in (1,2,4,8): b_=cv2.GaussianBlur(out*cv_[...,None],(0,0),r); w_=cv2.GaussianBlur(cv_,(0,0),r); f_=(cv_==0)&(w_>1e-3); out[f_]=(b_/np.maximum(w_,1e-4)[...,None])[f_]; cv_=np.maximum(cv_,f_.astype(np.float32))

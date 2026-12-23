@@ -144,11 +144,11 @@ function draw(w, h) {
   const dist = Math.hypot(C[0] - HEAD[0], C[2] - HEAD[2]), show = clamp((a + 41) / 8, 0, 1) * clamp((63 - a) / 8, 0, 1) * clamp((dist - 4) / 1.2, 0, 1) * clamp((75 - dist) / 5, 0, 1) * clamp((7 - C[1]) / 1.5, 0, 1) * clamp((C[1] + 5) / 2, 0, 1); G.show = show; her.turn = clamp(her.fixed ?? glance(time), Math.max(-22, a - 50), Math.min(22, a + 26.5)); if (a > 50 || a < -26.5) her.turn = 0;
   if (on.figure && show > .01) { cam(P.legs); posed(P.legs); gl.uniform1f(P.legs.u.uA, show); gl.bindVertexArray(G.legs.v); gl.drawElements(gl.TRIANGLES, G.legs.n, gl.UNSIGNED_SHORT, 0); }
   gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  // the captured detail was seen from along the recorded walk; further away from it, it steps back and the model carries the room
-  let near = Math.max(...J.path.map((q) => clamp((11 - Math.hypot(C[0] - q[0], (C[1] - q[1]) * 1.3, C[2] - q[2])) / 5, 0, 1) * clamp((72 - Math.abs(((view.yaw - q[3] + 540) % 360 + 360) % 360 - 180)) / 26, 0, 1))); near = clamp((near - .3) / .35, 0, 1); near = near * near * (3 - 2 * near); G.near = near;
-  if (on.detail && !clay) {
+  // the captured detail belongs to the corner at her window; further back it steps away and the model carries the room
+  const h0 = clamp((17 - C[2]) / 4, 0, 1) * clamp((5.6 - C[0]) / 1.4, 0, 1) * clamp((C[1] + 5) / 2, 0, 1) * clamp((7 - C[1]) / 2, 0, 1); G.near = h0;
+  if (on.detail && !clay && h0 > .01) {
     const d = G.detail, p = P.detail; if (!d.busy && dot(F, d.last) < .99985) { d.busy = true; d.last = F; const b = d.spare; d.spare = null; d.w.postMessage({ f: F, b }, b ? [b] : []); }
-    if (d.n) { cam(p); gl.uniform2f(p.u.uV, w, h); gl.uniform1f(p.u.uFade, 1); { const h = clamp((17 - C[2]) / 4, 0, 1) * clamp((5.6 - C[0]) / 1.4, 0, 1) * clamp((C[1] + 5) / 2, 0, 1) * clamp((7 - C[1]) / 2, 0, 1); gl.uniform3f(p.u.uSet, h, near * (1 - h), near); } gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, d.t); gl.uniform1i(p.u.uD, 0); gl.bindVertexArray(d.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, d.n); }
+    if (d.n) { cam(p); gl.uniform2f(p.u.uV, w, h); gl.uniform1f(p.u.uFade, 1); gl.uniform3f(p.u.uSet, h0, 0, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, d.t); gl.uniform1i(p.u.uD, 0); gl.bindVertexArray(d.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, d.n); }
   }
   if (on.figure && show > .01) {
     const V = G.figure, p = P.figure; cam(p); gl.uniform1i(p.u.uT0, 0); posed(p);

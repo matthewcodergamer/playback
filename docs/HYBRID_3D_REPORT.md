@@ -99,12 +99,12 @@ The first version covered the window corner. This one covers the whole cell: thr
 | Can the scene be rendered on its own? | Yes. The page draws it from any position in the cell; no recorded picture is shown as a whole. |
 | Is it real depth? | Yes. With the camera moved to the side, objects shift as their distance predicts (pixels, predicted / measured): poster -16.5 / -16, cup -28.1 / -28, partition -68 / -71, stool -27.8 / -28, beach poster -18.2 / -18 (`test_things_move_by_their_distance`). |
 | Holes? | None in 40 random positions and directions in the test, nor in 60 more tried by hand. |
-| Close to the recording? | From eight recorded camera positions the average difference is 7.2 to 17.4 of 255 (`test_close_to_the_recorded_picture`). |
-| Captured layer, frames kept out of the training | 34.5 dB in the window corner, 27.4 dB along the walk. |
+| Close to the recording? | From eight recorded camera positions the average difference is 9.1 to 18.7 of 255 (`test_close_to_the_recorded_picture`). |
+| Captured layer, frames kept out of the training | 34.5 dB in the window corner (used). 27.4 dB along the walk (not used, see below). |
 | Camera solve of the walk | 129 of 129 frames placed, 0.54 px. |
 | Depth | 1.7 % median error on solved points. |
 | Lucia | sways as recorded (about 4 cm at the head) and turns her head without the shirt moving: change 32 to 42 on the head, 0.3 to 0.4 on the shirt. |
-| Download | about 10 MB. |
+| Download | about 7 MB. |
 
 ## Honest limits
 
@@ -113,5 +113,6 @@ The first version covered the window corner. This one covers the whole cell: thr
 * **Lucia** exists from behind only, over about 80 degrees. From the side or the front she fades out. Splats of her were tried and rejected: she moves, and hair and shoulders came out ragged (21.7 dB). Her lower body is a plain stand-in. When she turns her head is a choice of ours; the sway is measured. With one camera, motion towards and away from it can not be measured.
 * **Invented parts:** ceiling, undersides, storage boxes, and every side of the furniture that no recording shows.
 * **The other inmates** were removed on purpose, because they move. A part of one is still visible next to the bunk at the window.
-* Away from the recorded path the captured layer steps back and the plainer model shows.
+* **The captured layer of the walk was dropped.** On the recorded frames themselves it measured closer (7.2 to 17.4 against 9.1 to 18.7 of 255), but a step to the side it turned into smears. The modelled room is clean from everywhere, so it carries the cell; the captured layer stays only in the corner at the window.
+* **Colours of the bunk frames, table, stools, blankets, towels and the cup** are read off one clear frame of the recording and lit by the model. They are not the recorded surface itself.
 * The yard is a relief, not a place to walk into.

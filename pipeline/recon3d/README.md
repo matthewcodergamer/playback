@@ -6,7 +6,7 @@ Everything runs on a normal computer without a graphics card. Nothing is compute
 | layer | what it is | file |
 |---|---|---|
 | Modelled room | 303 parts built in Blender at positions measured in the recordings; textures pulled from the solved frames, the rest from matched materials and fitted light | `cell.bin`, `atlas.webp`, `share.webp` |
-| Captured room | 128,734 3D splats trained from the recordings with people masked out: the window corner, the bunks, shelves, desk and table | `detail.bin` |
+| Captured room | 39,720 3D splats trained from the recordings with her masked out: the bunk, blanket, pillows, shelf and tray beside the window | `detail.bin` |
 | Lucia | 22 cut-outs with soft hair edges over an 80 degree sweep, each on a relief with measured depth; plain hem, trousers and arms below for views from further back | `f00..f21.webp`, `figure.bin`, `legs.bin` |
 | Yard | living 3.2 s loop joined from three stretches, on a relief 9 to 170 units behind the glass | `yard.mp4`, `yard.bin` |
 | Sun and air | one sun direction for shafts, dust and light share | in the page |
@@ -27,7 +27,7 @@ The first version only covered the window corner. `room/` holds the scripts that
 
 1. `sfm2.py`: camera solve of 129 frames along the walk (all placed, 0.54 px). `align.py`, `align3.py`, `axes3.py`, `remap.py`: joins it to the window solve and turns both onto the true walls of the room.
 2. `prep2.py`, `expo.py`: depth, people and subtitle masks, brightness per frame.
-3. `data2.py`, `splat2.cpp`: captured layer of the walk. `ref.py`, `see.py`, `ov.py`: side by side with the recording.
+3. `data2.py`, `splat2.cpp`: captured layer of the walk (tried, not packed: the model looked better). `ref.py`, `see.py`, `ov.py`: side by side with the recording.
 4. `meas.py`, `meas2.py`, `meas3.py`, `pk.py`, `plan.py`: positions of furniture, measured from the solved points.
 5. `blender/cell.py` with `blender/kit.py`, `blender/bake.py`: the model and its light.
 6. `mkatlas2.py`, `atlas.cpp`, `fuse.py`, `patch.py`, `fix1.py`, `fit2.py`: textures and light. `pack2.py`: files for the browser.

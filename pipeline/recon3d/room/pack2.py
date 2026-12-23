@@ -19,11 +19,9 @@ if 'splat' in what:
     def soft(p,S,o,c,tag,cap):
         dn=T_.query(p)[0]; k=dn>1.8; p,S,o,c,dn=p[k],S[k],o[k],c[k],dn[k]; ev=np.sqrt(np.maximum(np.linalg.eigvalsh(S),1e-9)); od=np.argsort(-(o*ev[:,2]*ev[:,1]/np.maximum(dn**2,30)))[:cap]; return p[od],S[od],o[od],c[od],np.full(len(od),tag)
     def common(p,big): X,Y,Z=p.T; return (X>-16.7)&(X<67.1)&(Y>-15.95)&(Y<14.3)&(Z>1.0)&(Z<63.6)&~((X<5.6)&(Z<2.2)&(Y>-10.8))&~((X<9.6)&(Z<1.75)&(Y>-8.8)&(Y<9))&~((X<4.5)&(Z<3))&~((X>-9.5)&(X<3.6)&(Z<9))&~((X>65.6)&(Z>32.8)&(Z<56)&(Y>-4.8)&(Y<9.2))
-    v,e=model('/tmp/c/c.out'); p=v[:,:3]; X,Y,Z=p.T; o=1/(1+np.exp(-v[:,10])); s=np.exp(v[:,3:6]); R_=Ro.from_quat(v[:,[7,8,9,6]]).as_matrix(); S=np.einsum('nij,nj,nkj->nik',R_,s*s,R_); c=np.clip(v[:,11:14],0,1); red=(c[:,0]>1.75*c[:,2]+.05)&(c[:,0]>.14)
-    who=((X>30)&(X<66.9)&(Z>26.4)&(Z<56)&(Y<9)&(Y>-6.9)&~((Z>43)&(Y<-5.2)))|((X>31.5)&(X<66)&(Z>27)&(Z<41)&(Y<=-7.2)&(Y>-15.9))|((X>18.4)&(X<28)&(Z>5)&(Z<24)&(Y<1)&red)|((Y>1.6)&(X>26)&(Z<27)&(c[:,0]>1.5*c[:,2]+.04)&(c[:,0]>.12)&(Z>3.5))     # what is left of people who moved
-    k=(o>.05)&common(p,s.max(1))&~who&~((c.max(1)<.055)&(Z>5)&(Z<60)&(Y<10)); hero=(Z<14)&(X<30); B1=soft(p[k&~hero],S[k&~hero],o[k&~hero],c[k&~hero],2,85000); B2=soft(p[k&hero],S[k&hero],o[k&hero],c[k&hero],1,30000)
+    # the captured layer of the walk (splat2.cpp) is not packed: next to the finished model it looked worse, see the report
     v,e=model('/tmp/h/w/room_c.out'); M=np.load('/tmp/c/fuse.npy'); L_=M[:3].T; q=(v[:,:3]-O)@B.T@NT.T; p=q@M[:3]+M[3]; o=1/(1+np.exp(-v[:,10])); s=np.exp(v[:,3:6]); R_=L_[None]@(NT@B)[None]@Ro.from_quat(v[:,[7,8,9,6]]).as_matrix(); S=np.einsum('nij,nj,nkj->nik',R_,s*s,R_); c=np.clip(v[:,11:14],0,1); k=(o>.04)&common(p,s.max(1))&(p[:,0]>3.5); A1=soft(p[k],S[k],o[k],c[k],0,60000)
-    p,S,o,c,tag=[np.concatenate(z) for z in zip(B1,B2,A1)]; d=np.empty(len(p),[('p','<f4',3),('c','<f2',6),('k','u1',4)]); d['p']=p; d['c']=np.c_[S[:,0,0],S[:,0,1],S[:,0,2],S[:,1,1],S[:,1,2],S[:,2,2]]*64; d['k']=np.round(np.c_[c,o]*255); d.tofile(OUT+'/detail.bin'); J['detail']=dict(count=len(p),scale=64,sets=[len(B1[0]),len(B2[0]),len(A1[0])]); print('detail',J['detail'],os.path.getsize(OUT+'/detail.bin')//1024,'KB')
+    p,S,o,c,tag=A1; d=np.empty(len(p),[('p','<f4',3),('c','<f2',6),('k','u1',4)]); d['p']=p; d['c']=np.c_[S[:,0,0],S[:,0,1],S[:,0,2],S[:,1,1],S[:,1,2],S[:,2,2]]*64; d['k']=np.round(np.c_[c,o]*255); d.tofile(OUT+'/detail.bin'); J['detail']=dict(count=len(p),scale=64,sets=[len(A1[0])]); print('detail',J['detail'],os.path.getsize(OUT+'/detail.bin')//1024,'KB')
 if 'cut' in what:
     M=np.load('/tmp/h/w/cut/meta.npy',allow_pickle=True); L=[]; P=[]
     for n,q in enumerate(M):

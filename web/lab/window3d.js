@@ -22,6 +22,10 @@ const prog = (v, f, name) => {
   return { p, u };
 };
 const CAM = 'uniform mat3 uR;uniform vec3 uC;uniform vec4 uP;vec4 proj(vec3 w){vec3 v=uR*(w-uC);const float n=.1,f=700.;return vec4(v.x*uP.x,v.y*uP.y,(f+n)/(f-n)*v.z-2.*f*n/(f-n),v.z);}\n';
+// her pose: sway of head, both shoulders and ponytail as followed in a recording; the head can turn on its own
+const POSE = `const vec2 SPINE=vec2(-1.8,4.55);uniform vec2 uSway[4];uniform float uTurn;
+vec3 pose(vec3 w){float y=w.y,h=smoothstep(-1.7,-.2,y),foot=smoothstep(-14.4,-3.,y);vec2 sh=mix(uSway[1],uSway[2],clamp((w.x+1.72)/3.4+.5,0.,1.))*foot;float tail=smoothstep(-.1,-1.3,y)*smoothstep(-5.2,-3.6,y)*smoothstep(5.1,6.1,w.z)*smoothstep(1.7,.9,abs(w.x+1.95));float a=uTurn*smoothstep(-1.55,-.35,y)+uTurn*.35*tail;vec2 q=w.xz-SPINE;w.xz=SPINE+vec2(cos(a)*q.x+sin(a)*q.y,-sin(a)*q.x+cos(a)*q.y);vec2 d=mix(mix(sh,uSway[0],h),uSway[3],tail*.8);w.xy+=d;return w;}
+`;
 const S = {
   cell: [CAM + 'layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aU;uniform vec3 uLo,uHi;out vec2 vU;out vec3 vN,vW;void main(){vec3 w=mix(uLo,uHi,aP);vU=aU;vN=aN;vW=w;gl_Position=proj(w);}',
     'in vec2 vU;in vec3 vN,vW;uniform sampler2D uT,uShare;uniform float uSun,uClay;uniform vec3 uC;out vec4 o;void main(){vec3 n=normalize(vN);if(uClay>.5){vec3 v=normalize(uC-vW);float k=.18+.62*max(dot(n,normalize(vec3(-.35,.75,.6))),0.)+.2*max(dot(n,v),0.);o=vec4(vec3(.86,.83,.8)*k,1);return;}vec3 c=texture(uT,vU).rgb;float s=texture(uShare,vU).r;c*=mix(1.,uSun,s);o=vec4(c,1);}'],
@@ -37,9 +41,9 @@ const S = {
     'vec2 u1=unpackHalf2x16(b.x),u2=unpackHalf2x16(b.y),u3=unpackHalf2x16(b.z);mat3 S=mat3(u1.x,u1.y,u2.x,u1.y,u2.y,u3.x,u2.x,u3.x,u3.y)/64.;S=uR*S*transpose(uR);vec2 f=uP.xy*uV*.5;mat3x2 J=mat3x2(f.x/z,0.,0.,f.y/z,-f.x*v.x/(z*z),-f.y*v.y/(z*z));mat2 s=J*S*transpose(J);s[0][0]+=.22;s[1][1]+=.22;' +
     'float m=(s[0][0]+s[1][1])*.5,r=length(vec2((s[0][0]-s[1][1])*.5,s[0][1]));float l1=m+r,l2=max(m-r,.05);vec2 e=normalize(vec2(s[0][1],l1-s[0][0])+vec2(1e-6,0.));vec2 A=min(sqrt(l1),300.)*e,B=min(sqrt(l2),300.)*vec2(e.y,-e.x);uint k=a.w;vK=vec4(float(k&255u),float((k>>8)&255u),float((k>>16)&255u),float(k>>24))/255.;vK.a*=smoothstep(1.4,3.6,z);vQ=aQ*2.9;vec2 p=ce+(vQ.x*A+vQ.y*B)/(uV*.5);const float n=.1,F=700.;float q=max(z-1.1,.12);gl_Position=vec4(p,(F+n)/(F-n)-2.*F*n/(F-n)/q,1.);}',
     'in vec4 vK;in vec2 vQ;uniform float uSun,uFade;out vec4 o;void main(){float e=dot(vQ,vQ);if(e>8.4)discard;float a=vK.a*exp(-.5*e)*uFade;vec3 c=vK.rgb;float w=clamp((c.r-c.b)*2.6,0.,1.);c*=mix(1.,uSun,w*.8+.1);o=vec4(c*a,a);}'],
-  figure: [CAM + 'layout(location=0)in vec3 aP;layout(location=1)in vec2 aU;uniform float uT;out vec2 vU;void main(){vU=aU;vec3 w=aP;float up=smoothstep(-7.,.5,w.y),head=smoothstep(-1.2,1.,w.y),br=sin(uT*1.55);w.y+=br*.045*up*(1.-head*.55);w.x+=(sin(uT*.43)*.06+sin(uT*.71+1.)*.03)*up+head*sin(uT*.37+2.)*.05;w.z+=br*.03*up*(1.-head);float tail=smoothstep(.2,-1.4,w.y)*smoothstep(-4.8,-3.,w.y)*smoothstep(4.6,6.2,w.z);w.x+=tail*sin(uT*.9+w.y*.9)*.05;gl_Position=proj(w);}',
-    'in vec2 vU;uniform sampler2D uT0;uniform float uA,uSun,uClay;out vec4 o;void main(){vec4 t=texture(uT0,vU);float a=t.a*uA;vec3 c=t.rgb;if(uClay>.5)c=vec3(.8,.62,.5)*(.5+.5*dot(c,vec3(.4)));float w=clamp((c.r-c.b)*2.4,0.,1.);c*=mix(1.,uSun,w*.75+.1);o=vec4(c*a,a);}'],
-  legs: [CAM + 'layout(location=0)in vec3 aP;layout(location=1)in vec3 aK;out vec3 vK;out vec3 vW;void main(){vK=aK;vW=aP;gl_Position=proj(aP);}',
+  figure: [CAM + POSE + 'layout(location=0)in vec3 aP;layout(location=1)in vec2 aU;out vec2 vU;out float vY;void main(){vU=aU;vY=aP.y;gl_Position=proj(pose(aP));}',
+    'in vec2 vU;in float vY;uniform sampler2D uT0;uniform float uA,uSun,uClay,uPart;out vec4 o;void main(){vec4 t=texture(uT0,vU);float a=t.a*uA;if(uPart>1.5)a*=smoothstep(-1.35,-.75,vY);else if(uPart>.5)a*=1.-smoothstep(-.7,-.3,vY);vec3 c=t.rgb;if(uClay>.5)c=vec3(.8,.62,.5)*(.5+.5*dot(c,vec3(.4)));float w=clamp((c.r-c.b)*2.4,0.,1.);c*=mix(1.,uSun,w*.75+.1);o=vec4(c*a,a);}'],
+  legs: [CAM + POSE + 'layout(location=0)in vec3 aP;layout(location=1)in vec3 aK;out vec3 vK;out vec3 vW;void main(){vK=aK;vW=pose(aP);gl_Position=proj(vW);}',
     'in vec3 vK,vW;uniform float uSun,uClay,uA;uniform vec3 uC;out vec4 o;void main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));vec3 c=uClay>.5?vec3(.62,.5,.42)*(.4+.6*abs(dot(n,normalize(uC-vW)))):vK*mix(1.,uSun,.75);float h=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);if(h>uA)discard;o=vec4(c,1);}'],
   air: ['out vec2 vP;void main(){vP=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;gl_Position=vec4(vP,0,1);}',
     `in vec2 vP;uniform sampler2D uZ;uniform mat3 uR;uniform vec3 uC,uL;uniform vec4 uP;uniform vec2 uWin;uniform float uT,uOn;out vec4 o;
@@ -117,6 +121,12 @@ const stand = (c, n) => { let [x, y, z] = n; x = clamp(x, ROOM[0], ROOM[1]); y =
 
 // ------------------------------------------------------------------ drawing
 let time = 0, sunK = 1;
+// Lucia's movement. sway: followed in a recording with a still camera, 5.4 s, closes on itself. turn: her head, in degrees, looking about now and then; kept to angles she was seen from.
+const her = { turn: 0, fixed: null }, swayAt = (t) => { const s = J.sway, f = ((t * s.fps) % s.n + s.n) % s.n, i = Math.floor(f), j = (i + 1) % s.n, k = f - i, o = new Float32Array(8); for (let c = 0; c < 8; c++) o[c] = mix(s.v[i * 8 + c], s.v[j * 8 + c], k); return o; };
+const rest = { 0: { q: 0, t: -9, s: 1 }, 2: { q: 0, t: -9, s: 1 } };
+const GLANCE = [[0, 0], [3.2, 0], [4.1, 13], [6.4, 11], [7.5, 0], [10.5, 0], [11.3, -12], [13.2, -14], [14.4, 2], [17, 0], [18, 7], [19.6, 6], [20.8, 0], [23, 0]];
+const glance = (t) => { t %= 23; let i = 0; while (GLANCE[i + 1][0] <= t) i++; const [a, x] = GLANCE[i], [b, y] = GLANCE[i + 1], k = (t - a) / (b - a); return mix(x, y, k * k * k * (k * (k * 6 - 15) + 10)); };
+const posed = (p) => { gl.uniform2fv(p.u.uSway, swayAt(time)); gl.uniform1f(p.u.uTurn, her.turn * D2R); };
 const EXPO = [[-25, 1.03, 1.06, 1.04], [0, 1.07, 1.12, 1.08], [20, .98, 1.04, 1.0], [38, .92, .86, .78], [52, .85, .74, .71]];   // measured in the recordings by direction of view
 const yardGain = (y) => { y = ((y + 540) % 360) - 180; let i = 0; while (i < EXPO.length - 2 && EXPO[i + 1][0] < y) i++; const [p, q] = [EXPO[i], EXPO[i + 1]], t = clamp((y - p[0]) / (q[0] - p[0]), 0, 1); return [1, 2, 3].map((k) => mix(p[k], q[k], t)); };
 function draw(w, h) {
@@ -129,8 +139,8 @@ function draw(w, h) {
   if (on.yard) { const p = P.yard; gl.useProgram(p.p); bind(0, G.yard.t); if (G.yard.live && G.yard.m.readyState > 1 && G.yard.m.currentTime !== G.yard.at) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, G.yard.m); G.yard.at = G.yard.m.currentTime; } gl.uniformMatrix3fv(p.u.uR, false, R); gl.uniform3fv(p.u.uC, C); gl.uniform4fv(p.u.uP, pr); gl.uniform1f(p.u.uSun, sunK); gl.uniform1f(p.u.uClay, clay); gl.uniform1i(p.u.uT, 0); gl.uniform3fv(p.u.uGain, yardGain(view.yaw)); gl.bindVertexArray(G.yard.v); gl.drawElements(gl.TRIANGLES, G.yard.n, gl.UNSIGNED_SHORT, 0); }
   if (on.cell) { const p = P.cell; gl.useProgram(p.p); bind(0, G.cell.atlas); bind(1, G.cell.share); gl.uniformMatrix3fv(p.u.uR, false, R); gl.uniform3fv(p.u.uC, C); gl.uniform4fv(p.u.uP, pr); gl.uniform1f(p.u.uSun, sunK); gl.uniform1f(p.u.uClay, clay); gl.uniform1i(p.u.uT, 0); gl.uniform1i(p.u.uShare, 1); gl.uniform3fv(p.u.uLo, J.cell.lo); gl.uniform3fv(p.u.uHi, J.cell.hi); gl.bindVertexArray(G.cell.v); gl.drawElements(gl.TRIANGLES, G.cell.n, gl.UNSIGNED_INT, 0); }
   const a = Math.atan2(C[0] - HEAD[0], C[2] - HEAD[2]) / D2R;
-  const dist = Math.hypot(C[0] - HEAD[0], C[2] - HEAD[2]), show = clamp((a + 46) / 8, 0, 1) * clamp((58 - a) / 8, 0, 1) * clamp((dist - 4) / 1.2, 0, 1) * clamp((31 - dist) / 3, 0, 1) * clamp((7 - C[1]) / 1.5, 0, 1) * clamp((C[1] + 5) / 2, 0, 1); G.show = show;
-  if (on.figure && show > .01) { cam(P.legs); gl.uniform1f(P.legs.u.uA, show); gl.bindVertexArray(G.legs.v); gl.drawElements(gl.TRIANGLES, G.legs.n, gl.UNSIGNED_SHORT, 0); }
+  const dist = Math.hypot(C[0] - HEAD[0], C[2] - HEAD[2]), show = clamp((a + 46) / 8, 0, 1) * clamp((58 - a) / 8, 0, 1) * clamp((dist - 4) / 1.2, 0, 1) * clamp((31 - dist) / 3, 0, 1) * clamp((7 - C[1]) / 1.5, 0, 1) * clamp((C[1] + 5) / 2, 0, 1); G.show = show; her.turn = clamp(her.fixed ?? glance(time), Math.max(-22, a - 45), Math.min(22, a + 32.5)); if (a > 45 || a < -32.5) her.turn = 0;
+  if (on.figure && show > .01) { cam(P.legs); posed(P.legs); gl.uniform1f(P.legs.u.uA, show); gl.bindVertexArray(G.legs.v); gl.drawElements(gl.TRIANGLES, G.legs.n, gl.UNSIGNED_SHORT, 0); }
   gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   // the captured detail was seen from in front of the window; further round it steps back and the model carries the room
   const near = clamp((58 - Math.abs(a - 6)) / 10, 0, 1) * clamp((17.5 - C[2]) / 3, 0, 1) * clamp((5.6 - C[0]) / 1.4, 0, 1) * clamp((C[1] + 3.6) / 2, 0, 1) * clamp((5.6 - C[1]) / 2, 0, 1); G.near = near;
@@ -139,8 +149,13 @@ function draw(w, h) {
     if (d.n) { cam(p); gl.uniform2f(p.u.uV, w, h); gl.uniform1f(p.u.uFade, near); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, d.t); gl.uniform1i(p.u.uD, 0); gl.bindVertexArray(d.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, d.n); }
   }
   if (on.figure && show > .01) {
-    const V = G.figure, q = clamp(a, V[0].az, V[V.length - 1].az - .001); let i = 0; while (i < V.length - 2 && V[i + 1].az <= q) i++; let t = (q - V[i].az) / (V[i + 1].az - V[i].az); t = clamp((t - .25) / .5, 0, 1); t = t * t * (3 - 2 * t); const p = P.figure; cam(p); gl.uniform1i(p.u.uT0, 0); if (dist < 12) gl.disable(gl.DEPTH_TEST); else gl.depthFunc(gl.ALWAYS);
-    for (const [k, al] of [[i, t < .5 ? 1 : 2 - 2 * t], [i + 1, t < .5 ? 2 * t : 1]]) if (al > .004) { bind(0, V[k].t); gl.uniform1f(p.u.uA, al * show); gl.bindVertexArray(V[k].v); gl.drawElements(gl.TRIANGLES, V[k].n, gl.UNSIGNED_SHORT, 0); }
+    const V = G.figure, p = P.figure; cam(p); gl.uniform1i(p.u.uT0, 0); posed(p); if (dist < 12) gl.disable(gl.DEPTH_TEST); else gl.depthFunc(gl.ALWAYS);
+    const from = (az, part) => {
+      const q = clamp(az, V[0].az, V[V.length - 1].az - .001); let i = 0; while (i < V.length - 2 && V[i + 1].az <= q) i++; let t = (q - V[i].az) / (V[i + 1].az - V[i].az); t = clamp((t - .25) / .5, 0, 1); t = t * t * (3 - 2 * t);
+      const m = rest[part & 2], dt = time - m.t, still = dt <= 0 || Math.abs(q - m.q) / dt < 2.5; m.s = dt < 0 || dt > .5 ? 1 : clamp(m.s + (still ? dt / .35 : -dt / .12), 0, 1); m.q = q; m.t = time; t = mix(t, t < .5 ? 0 : 1, m.s); gl.uniform1f(p.u.uPart, part);   // at rest exactly one picture, no double edges
+      for (const [k, al] of [[i, t < .5 ? 1 : 2 - 2 * t], [i + 1, t < .5 ? 2 * t : 1]]) if (al > .004) { bind(0, V[k].t); gl.uniform1f(p.u.uA, al * show); gl.bindVertexArray(V[k].v); gl.drawElements(gl.TRIANGLES, V[k].n, gl.UNSIGNED_SHORT, 0); }
+    };
+    if (Math.abs(her.turn) < .3) from(a, 0); else { from(a, 1); from(a - her.turn, 2); }
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   }
   if (!clay && sunK > .25) {
@@ -180,7 +195,7 @@ function frame(t) {
 if (!gl) fail('This browser cannot show the 3D scene (WebGL 2 is missing).');
 else load().then(() => {
   $('#hud').hidden = false; $('#load').classList.add('done'); $('#reset').click();
-  window.__lab = { view, want, on, G, setFree, turn, still(o, w, h) { Object.assign(view, o); time = o.time ?? 0; sunK = on.sun ? 1 : .2; draw(w || cv.width, h || cv.height); }, ROOM, stand, project(p, w, h) { const { r, U, F } = basis(view.yaw, view.pitch), v = sub(p, view.c), z = dot(v, F), asp = w / h, fy = 1 / Math.tan(FOV_Y * D2R / 2) * (asp < 1.4 ? 1 : clamp(asp / 1.7778, 1, 1.12)); return [(dot(v, r) * fy / asp / z * .5 + .5) * w, (.5 - dot(v, U) * fy / z * .5) * h, z]; }, follow(az, el) { Object.assign(view, followPose(az, el), { az, el }); }, fps: () => $('#info').textContent };
+  window.__lab = { her, swayAt, view, want, on, G, setFree, turn, still(o, w, h) { Object.assign(view, o); time = o.time ?? 0; sunK = on.sun ? 1 : .2; draw(w || cv.width, h || cv.height); }, ROOM, stand, project(p, w, h) { const { r, U, F } = basis(view.yaw, view.pitch), v = sub(p, view.c), z = dot(v, F), asp = w / h, fy = 1 / Math.tan(FOV_Y * D2R / 2) * (asp < 1.4 ? 1 : clamp(asp / 1.7778, 1, 1.12)); return [(dot(v, r) * fy / asp / z * .5 + .5) * w, (.5 - dot(v, U) * fy / z * .5) * h, z]; }, follow(az, el) { Object.assign(view, followPose(az, el), { az, el }); }, fps: () => $('#info').textContent };
   if (Q.has('shot')) { size(); document.body.dataset.ready = 1; } else requestAnimationFrame(frame);
 }).catch((e) => { console.error(e); fail('The scene could not be loaded. ' + e.message); });
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail('The 3D view was closed by the phone. Reload the page to open it again.'); });

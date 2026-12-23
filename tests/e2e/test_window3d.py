@@ -6,7 +6,7 @@ import cv2, numpy as np, pytest
 from test_gameplay import server, browser  # noqa: F401
 from test_touch import Touch
 REF = os.path.join(os.path.dirname(__file__), "ref3d")
-SETTLE = "async (j) => { const L = __lab; Object.assign(L.on, { detail: true, cell: true, figure: true, yard: true, sun: true, clay: false, probe: false }, j.on || {}); if (j.follow) L.follow(...j.follow); L.still({ ...(j.view || {}), time: j.time || 0 }); await new Promise(r => setTimeout(r, 450)); L.still({ time: j.time || 0 }); await new Promise(r => setTimeout(r, 150)); L.still({ time: j.time || 0 }); return document.querySelector('#view').toDataURL('image/png'); }"
+SETTLE = "async (j) => { const L = __lab; L.her.fixed = j.turn ?? 0; Object.assign(L.on, { detail: true, cell: true, figure: true, yard: true, sun: true, clay: false, probe: false }, j.on || {}); if (j.follow) L.follow(...j.follow); L.still({ ...(j.view || {}), time: j.time || 0 }); await new Promise(r => setTimeout(r, 450)); L.still({ time: j.time || 0 }); await new Promise(r => setTimeout(r, 150)); L.still({ time: j.time || 0 }); return document.querySelector('#view').toDataURL('image/png'); }"
 
 
 def shot(page, **job):
@@ -46,6 +46,12 @@ def test_close_to_the_recorded_picture(lab):
         want = cv2.imread(os.path.join(REF, r["image"])).astype(np.float32); got = cv2.resize(shot(lab, view=r["view"]), (want.shape[1], want.shape[0]), interpolation=cv2.INTER_AREA).astype(np.float32); m = np.ones(want.shape[:2], bool); m[:8] = m[-8:] = False
         if r.get("box"): x0, y0, x1, y1 = r["box"]; m[y0:y1, x0:x1] = False
         d = np.abs(cv2.GaussianBlur(want, (0, 0), 1.5) - cv2.GaussianBlur(got, (0, 0), 1.5))[m].mean(); print(r["image"], "mean difference %.1f of 255" % d); assert d < 17
+
+
+def test_she_sways_as_recorded_and_turns_her_head_alone(lab):
+    v = np.array(lab.evaluate("() => Array.from({ length: 82 }, (_, i) => [...__lab.swayAt(i / 15)])")); assert np.abs(v[0] - v[81]).max() < .06, "the movement closes on itself"; assert .3 < np.ptp(v[:, 0]) < .6 and np.ptp(v[:, 6]) > np.ptp(v[:, 2]), "head sways about 4 cm, the ponytail swings further than the shoulders"
+    a, b, c = (shot(lab, follow=[19, -7], turn=t).astype(int) for t in (0, 14, -14)); h, w = a.shape[:2]; p = lab.evaluate("() => [__lab.project([-1.8, 1.1, 4.7], 896, 504), __lab.project([-.9, -2.9, 4.9], 896, 504)]"); box = lambda q, r: (slice(int(q[1]) - r, int(q[1]) + r), slice(int(q[0]) - r, int(q[0]) + r))
+    head = [np.abs(a - o)[box(p[0], 45)].mean() for o in (b, c)]; shirt = [np.abs(a - o)[box(p[1], 22)].mean() for o in (b, c)]; print("change in head", np.round(head, 1), "shirt", np.round(shirt, 1)); assert min(head) > 5 and max(shirt) < .3 * min(head)
 
 
 def test_sticks_and_stillness(server, browser):

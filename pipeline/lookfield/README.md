@@ -14,7 +14,8 @@ Both must use the same frame-rate flags or their frame numbers drift apart.
 | `hud4.py` | removes the recorded "Move the camera" help box from the frames that show it |
 | `views.py` | picks the views: recorded frames where the take has them, RIFE 4.26 in-betweens where it does not |
 | `mesh.py`, `prune.py` | triangles over yaw/pitch, a motion field per edge, removal of ghosted views |
-| `lmask.py`, `flowloop.py` | masks for Lucia and the yard, and the idle loop measured from the recorded dwell |
+| `lmask.py`, `dwell.py`, `life.py` | masks for Lucia and the yard; her idle motion and the yard's movement, measured from recordings of standing still |
+| `idles.py`, `stills.py`, `rail2.py` | the standing spots on the walk (see below) and the walk's last part |
 | `rail.py` | the walk, frames 736-1138 of the take, doubled to 60 fps with RIFE, plus a 16-frame bridge from the free camera |
 | `pack.py` | writes the browser files |
 | `rtest.py` | rebuilds recorded frames that were left out and compares them with the real ones |
@@ -22,7 +23,10 @@ Both must use the same frame-rate flags or their frame numbers drift apart.
 ## What is recorded and what is computed
 - 214 views: 92 recorded frames, the others computed between recorded frames. Every frame drawn between views is a blend.
 - Walk: every second frame is recorded, the ones between are computed; the first 16 frames are a computed bridge.
-- Idle: Lucia's sway and the yard's movement are measured from 3.2 s of recorded standing still and carried to the other angles.
+- Window idle: Lucia's motion comes from 5 s of recorded standing still, scaled to the strength measured with a fixed camera;
+  the yard's movement comes from two recordings (centre, far left) and is turned to the current angle. The recorded yard is quiet.
+- `table` and `zoey` spots: the recorded standing-still stretch itself, played at a wandering slower pace.
+- `step1`-`step3` spots: one recorded frame, Lucia moved by her recorded idle motion, inmates moved by the frames around it.
 
 ## Limits
 - Covered: yaw about -24 to +53 degrees, pitch about -23 to 0, up to +6 only at the far left. The recording never looks up

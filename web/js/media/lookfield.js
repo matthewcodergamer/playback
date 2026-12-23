@@ -7,8 +7,9 @@
 // still being decoded is softer for a moment and never missing.
 //
 // Walking is the same take continuing: the camera swings to the angle where Lucia turns, and from there the
-// picture runs on without a cut, only while MOVE is held (eased in and out). Scripted stretches, where Lucia
-// stands and someone else acts, run by themselves.
+// picture runs on without a cut while MOVE is held. The world never pauses: let go and she finishes her step to
+// the next standing spot, where she and everyone around her keep moving until the player goes on. The run-in with
+// the other inmate is a scripted moment and plays through once it has started.
 import { bus } from '../core/bus.js';
 import { metrics } from '../core/metrics.js';
 
@@ -18,7 +19,7 @@ void main(){ uv = vec2(p.x, 1.0 - p.y); vec2 s = view.xy + p * view.zw; gl_Posit
 const FS = `#version 300 es
 precision highp float; precision highp sampler2DArray; in vec2 uv; out vec4 o;
 uniform sampler2DArray lo, field, mask, sway; uniform sampler2D h0, h1, h2, yard;
-uniform vec3 layer, w, ready, el, es; uniform vec4 loopT, yardRect, yardGrid; uniform vec2 swayScale; uniform float life; uniform mat3 toHub; uniform vec2 foc;
+uniform vec3 layer, w, ready, el, es; uniform vec4 loopT, yardT, yardRect, yardGrid; uniform vec2 swayScale; uniform float life; uniform mat3 toHub; uniform vec2 foc;
 const vec2 PX = vec2(1.0 / 960.0, 1.0 / 540.0);
 vec3 yardAt(float i, vec2 c) { vec2 g = vec2(mod(i, yardGrid.x), floor(i / yardGrid.x)); return texture(yard, (g + clamp(c, 0.004, 0.996)) / yardGrid.xy).rgb - 128.0 / 255.0; }
 void main(){
@@ -33,12 +34,12 @@ void main(){
   vec3 col = k.x * ca + k.y * cb + k.z * cc;
   vec3 r = toHub * vec3((uv - 0.5) / foc, 1.0); vec2 y = ((r.xy / r.z) * foc + 0.5 - yardRect.xy) / yardRect.zw;
   if (life > 0.0 && m.g > 0.01 && y.x > 0.0 && y.y > 0.0 && y.x < 1.0 && y.y < 1.0)
-    col += mix(yardAt(loopT.x, y), yardAt(loopT.y, y), loopT.z) * yardGrid.z * m.g * life;
+    col += mix(yardAt(yardT.x, y), yardAt(yardT.y, y), yardT.z) * yardGrid.z * yardT.w * m.g * life;
   o = vec4(col, 1.0);
 }`;
 const FV = `#version 300 es
-precision highp float; in vec2 uv; out vec4 o; uniform sampler2D v; uniform vec3 pan;
-void main(){ o = vec4(texture(v, 0.5 + (uv - 0.5) / pan.z + pan.xy).rgb, 1.0); }`;
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D v, st; uniform vec3 pan; uniform float k;
+void main(){ vec2 u = 0.5 + (uv - 0.5) / pan.z + pan.xy; vec3 c = texture(v, u).rgb; if (k > 0.0) c = mix(c, texture(st, u).rgb, k); o = vec4(c, 1.0); }`;
 
 const HI = 18, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rotMat = ([x, y, z]) => {       // rotation vector -> row-major 3x3
@@ -56,6 +57,7 @@ export class LookField {
     this.active = false; this.mode = 'look'; this.yaw = def.start[0]; this.pitch = def.start[1]; this.vy = this.vp = 0; this.stick = { ls: { x: 0, y: 0, m: 0 }, rs: { x: 0, y: 0, m: 0 } };
     this.life = 1; this.rate = 0; this.pan = { x: 0, y: 0, vx: 0, vy: 0, z: 1 }; this.stats = { frames: 0, slow: 0, soft: 0 };
     const v = this.video = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.setAttribute('playsinline', ''); v.className = 'composite-src'; root.appendChild(v);
+    const q = this.still = document.createElement('video'); q.muted = true; q.loop = true; q.playsInline = true; q.preload = 'auto'; q.disablePictureInPicture = true; q.setAttribute('playsinline', ''); q.className = 'composite-src'; root.appendChild(q);
     bus.on('input-frame', st => { this.stick = st; });
     this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.supported = this.ready = false; metrics.push('decoderErrors', { kind: 'lookfield', msg: 'context lost' }); if (this.active) { this.stop(0); this.onFail?.(); } });
   }
@@ -86,6 +88,7 @@ export class LookField {
     this.hi = Array.from({ length: HI }, () => { const t = this.tex(gl.TEXTURE_2D); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, h.size[0], h.size[1]); return { t, view: -1, used: 0, a: 0 }; });
     this.slot = new Map(); this.pending = new Map(); this.inbox = [];
     this.tVid = this.tex(gl.TEXTURE_2D); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    this.tStill = this.tex(gl.TEXTURE_2D); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); this.urls = urls;
     this.rot = h.rot.map(rotMat);
     this.edge = new Map(h.edges.map(([a, b, s], i) => [a + '|' + b, [i, s * 127]]));    // snorm: 127 -> 1.0
     const cnt = new Map(); for (const t of h.tri) for (const [a, b] of [[0, 1], [1, 2], [0, 2]]) { const k = [t[a], t[b]].sort((x, y) => x - y).join('|'); cnt.set(k, (cnt.get(k) || 0) + 1); }
@@ -98,7 +101,7 @@ export class LookField {
     this.ready = true; metrics.push('startup', { kind: 'lookfield', ms: Math.round(performance.now() - t0) });
   }
   tex(target) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(target, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(target, k, v); return t; }
-  bless() { const v = this.video; if (this.active || !v.src) return; v.play().then(() => { if (this.mode === 'look') v.pause(); }, () => {}); }
+  bless() { const v = this.video; if (this.active || !v.src) return; this.still.play().then(() => { if (!this.idling) this.still.pause(); }, () => {}); v.play().then(() => { if (this.mode === 'look') v.pause(); }, () => {}); }
 
   // --- camera geometry ---
   locate(x, y) {                                  // triangle and weights around an angle, or null outside the covered area
@@ -126,7 +129,8 @@ export class LookField {
   start({ from = 'cut', at = 'window' } = {}) {
     if (!this.ready) return false;
     const [sy, sp] = this.def.start; this.vy = this.vp = 0; this.rate = 0; this.life = 1; this.done = false; this.said = -1; this.pan = { x: 0, y: 0, vx: 0, vy: 0, z: 1 };
-    if (at === 'zoey') { this.mode = 'walk'; this.done = true; this.video.currentTime = Math.max(0, this.video.duration - 0.02); this.gotFrame = false; this.watch(); }
+    this.idling = false; this.mix = 0; this.next = 0; this.cue();
+    if (at === 'zoey') { this.mode = 'walk'; this.next = this.def.walk.stops.length - 1; this.cue(); this.video.currentTime = this.def.walk.stops[this.next].t; this.gotFrame = false; this.watch(); }
     else { this.mode = 'look'; this.video.pause(); if (this.video.currentTime > 0.001) this.video.currentTime = 0; [this.yaw, this.pitch] = from === 'cinematic' ? [0, 0] : [sy, sp]; this.glide = from === 'cinematic' ? { t: -0.25, d: 1.1, a: [0, 0], b: [sy, sp] } : null; }
     this.active = true; this.paused = false; this.prev = performance.now(); cancelAnimationFrame(this.raf);
     const c = this.canvas; c.style.transition = 'none'; c.style.opacity = from === 'cinematic' ? 0 : 1; c.style.zIndex = 6;
@@ -134,11 +138,11 @@ export class LookField {
     return true;
   }
   stop(fade = 120) {
-    if (!this.active) return; this.active = false; cancelAnimationFrame(this.raf); this.video.pause(); this.hush();
+    if (!this.active) return; this.active = false; cancelAnimationFrame(this.raf); this.video.pause(); this.still.pause(); this.hush();
     const c = this.canvas; c.style.transition = fade ? `opacity ${fade}ms linear` : 'none'; c.style.opacity = 0; setTimeout(() => { if (!this.active) c.style.zIndex = 0; }, fade + 20);
   }
-  pause() { this.paused = true; this.video.pause(); this.hush(); }
-  resume() { this.paused = false; this.prev = performance.now(); }
+  pause() { this.paused = true; this.video.pause(); this.still.pause(); this.hush(); }
+  resume() { this.paused = false; this.prev = performance.now(); if (this.idling) this.still.play().catch(() => {}); }
 
   frame(now) {
     if (!this.active) return; this.raf = requestAnimationFrame(t => this.frame(t));
@@ -191,17 +195,44 @@ const avg = q.t / q.n, low = devicePixelRatio >= 2 ? 0.5 : 0.7; this.res ||= 1;
   walk(dt, now) {
     const v = this.video, W = this.def.walk, t = v.currentTime, { ls, rs } = this.stick; if (this.poll && v.readyState >= 2) this.gotFrame = this.fresh = true;
     // LOOK while walking leans the view a little inside the picture; it stays where you leave it
-    const P = this.pan, f = 1 - Math.exp(-dt / 0.09); P.vx += (rs.x * 0.09 - P.vx) * f; P.vy += (rs.y * 0.07 - P.vy) * f; if (!this.done || rs.m) P.z += ((rs.m || P.z > 1.02 ? 1.07 : 1) - P.z) * (1 - Math.exp(-dt / 0.35));
+    const P = this.pan, f = 1 - Math.exp(-dt / 0.09); P.vx += (rs.x * 0.09 - P.vx) * f; P.vy += (rs.y * 0.07 - P.vy) * f; P.z += ((rs.m || P.z > 1.02 ? 1.1 : 1) - P.z) * (1 - Math.exp(-dt / 0.35));
     const lim = 0.5 * (1 - 1 / P.z); P.x = clamp(P.x + P.vx * dt, -lim, lim); P.y = clamp(P.y + P.vy * dt, -lim, lim);
-    if (this.done) return;
-    if (v.ended || t >= v.duration - 0.02) { this.done = true; v.pause(); bus.emit('look-arrived', {}); return; }
-    const scripted = W.scripted.some(([a, b]) => t >= a && t < b), want = scripted ? 1 : ls.m > 0.3 ? (ls.m > 0.65 ? 1 : 0.7) : 0;
-    this.rate += (want - this.rate) * (1 - Math.exp(-dt / (want > this.rate ? 0.1 : 0.12)));
-    if (want === 1 && this.rate > 0.97) this.rate = 1;
-    if (this.rate < 0.12 && !want) { if (!v.paused) v.pause(); }
-    else { const r = Math.max(0.25, Math.round(this.rate * 20) / 20); if (v.playbackRate !== r) v.playbackRate = r; if (v.paused) v.play().catch(() => {}); }
+    const stop = W.stops[this.next], held = ls.m > 0.3;
+    if (this.idling) {                            // standing: she and the others live on until MOVE
+      this.mix = Math.min(1, this.mix + (this.stillReady ? dt / 0.09 : 0));
+      if (this.done && !stop.end) this.done = false;
+      if (held && !stop.end && this.mix >= 1 && !this.seeking) this.leaveStop(stop);
+      return;
+    }
+    this.mix = Math.max(0, this.mix - dt / 0.12); if (this.mix === 0 && this.cued !== stop?.id) this.cue();
+    if (t >= stop.t - 0.012 || v.ended) {
+      if (held && !stop.end) { this.next++; return; }                                   // walking straight through
+      return this.enterStop(stop);
+    }
+    const scripted = W.scripted.some(([a, b]) => t >= a && t < b), left = stop.t - t;
+    let want = scripted ? 1 : held ? (ls.m > 0.65 ? 1 : 0.7) : clamp(0.3 + left * 2.6, 0.3, 1); if (t < this.hurry) want = 1.7;   // letting go: she slows into the next spot
+    this.rate += (want - this.rate) * (1 - Math.exp(-dt / 0.09)); if (want === 1 && this.rate > 0.97) this.rate = 1;
+    const k = Math.max(0.25, Math.round(this.rate * 20) / 20); if (v.playbackRate !== k) v.playbackRate = k; if (v.paused) v.play().catch(() => {});
     this.speak(t, now);
   }
+  cue() {                                         // load the next standing spot ahead of time
+    const st = this.def.walk.stops[this.next]; if (!st || this.cued === st.id) return; this.cued = st.id; this.stillReady = false; const q = this.still; q.pause(); q.src = this.urls['idle_' + st.id]; q.load();
+  }
+  enterStop(st) {
+    const q = this.still; if (this.cued !== st.id) this.cue(); this.video.pause(); this.idling = true; this.rate = 0; this.stillReady = false; if (q.currentTime > 0.001) q.currentTime = 0; q.play().catch(() => {});
+    const seen = () => { this.stillReady = this.freshStill = true; };
+    if (q.requestVideoFrameCallback) { const cb = () => { if (this.cued !== st.id) return; if (this.idling) seen(); q.requestVideoFrameCallback(cb); }; q.requestVideoFrameCallback(cb); } else this.pollStill = true;
+    bus.emit('look-stand', { id: st.id }); if (st.end) { this.done = true; bus.emit('look-arrived', {}); }
+  }
+  leaveStop(st) {
+    const v = this.video, go = () => { this.seeking = false; this.idling = false; this.next++; this.rate = 0.8; this.gotFrame = this.fresh = true; v.play().catch(() => {}); };
+    this.hurry = 0; if (!st.u) return go();
+    // this spot is a stretch of the walk itself: carry on from exactly the moment on screen
+    const u = st.u[Math.min(st.u.length - 1, Math.round(this.still.currentTime * 30))]; this.seeking = true; this.hurry = st.t; let once = false; const f = () => { if (!once) { once = true; go(); } };
+    v.addEventListener('seeked', f, { once: true }); setTimeout(f, 400); v.currentTime = u;
+  }
+  // where the clip after the walk has to start, so the talk continues from the moment on screen
+  handover() { const st = this.def.walk.stops[this.next]; return this.lastHandover = this.idling && st?.clip0 != null ? Math.max(0, st.u[Math.min(st.u.length - 1, Math.round(this.still.currentTime * 30))] - st.clip0) : 0; }
   // recorded sound of the walk, in pieces cut at quiet moments: each starts when the picture reaches it and plays
   // to its end, so stopping never chops a word
   setAudio(ctx, dest, buffer) { this.au = { ctx, dest, buffer, on: new Set() }; }
@@ -249,13 +280,20 @@ const avg = q.t / q.n, low = devicePixelRatio >= 2 ? 0.5 : 0.7; this.res ||= 1;
     // the world keeps living at any angle; it settles while Lucia is about to turn
     this.life += ((this.leaving ? 0 : 1) - this.life) * (1 - Math.exp(-dt / 0.07)); if (this.mode === 'walk') this.life = 0;
     const L = h.loop, ph = (now / 1000 * L.fps) % L.n, i0 = Math.floor(ph), Y = L.yard;
-    gl.uniform4f(u.loopT, i0, (i0 + 1) % L.n, ph - i0, 0); gl.uniform2f(u.swayScale, L.sway_scale * 127, L.sway_scale * 127); gl.uniform1f(u.life, this.life); gl.uniform4f(u.yardRect, ...Y.rect); gl.uniform4f(u.yardGrid, Y.cols, Y.rows, Y.gain, 0);
-    const R = new Float32Array(9); at.v.forEach((v, i) => { for (let k = 0; k < 9; k++) R[k] += at.w[i] * this.rot[v][k]; }); gl.uniformMatrix3fv(u.toHub, false, R);   // row-major data read as columns = inverse rotation
+    gl.uniform4f(u.loopT, i0, (i0 + 1) % L.n, ph - i0, 0); gl.uniform2f(u.swayScale, L.sway_scale * 127, L.sway_scale * 127); gl.uniform1f(u.life, this.life); gl.uniform4f(u.yardGrid, Y.cols, Y.rows, Y.gain, 0);
+// the yard's own movement, seen from the nearest angle it was recorded at and turned to this one
+    const near = Y.src[this.yaw < -11 ? 1 : 0], yw = clamp((this.yaw < -11 ? -12.5 - this.yaw : this.yaw + 9.5) / 3, 0, 1), yp = (now / 1000 * L.fps) % near.n, y0 = Math.floor(yp);
+    gl.uniform4f(u.yardT, near.first + y0, near.first + (y0 + 1) % near.n, yp - y0, yw); gl.uniform4f(u.yardRect, ...near.rect);
+    const P = new Float32Array(9), S = near.m ||= rotMat(near.rot), H = new Float32Array(9); at.v.forEach((v, i) => { for (let k = 0; k < 9; k++) P[k] += at.w[i] * this.rot[v][k]; });
+    for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) H[b * 3 + a] = S[a * 3] * P[b * 3] + S[a * 3 + 1] * P[b * 3 + 1] + S[a * 3 + 2] * P[b * 3 + 2];   // S * P^T, column-major
+    gl.uniformMatrix3fv(u.toHub, false, H);
     gl.uniform2f(u.foc, h.focal, h.focal * 16 / 9); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   drawWalk() {
     const gl = this.gl, { p, u } = this.pv, v = this.video, view = this.viewport(); gl.useProgram(p); this.bind(0, gl.TEXTURE_2D, this.tVid);
     if (this.fresh && v.readyState >= 2) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); this.fresh = false; }
-    gl.uniform1i(u.v, 0); gl.uniform4f(u.view, ...view); gl.uniform3f(u.pan, this.pan.x, this.pan.y, this.pan.z); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (this.pollStill && this.idling && this.still.readyState >= 2) this.stillReady = this.freshStill = true;
+    this.bind(1, gl.TEXTURE_2D, this.tStill); if (this.freshStill && this.still.readyState >= 2) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.still); this.freshStill = false; }
+    gl.uniform1i(u.st, 1); gl.uniform1f(u.k, this.mix); gl.uniform1i(u.v, 0); gl.uniform4f(u.view, ...view); gl.uniform3f(u.pan, this.pan.x, this.pan.y, this.pan.z); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 }

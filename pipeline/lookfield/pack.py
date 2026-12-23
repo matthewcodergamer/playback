@@ -32,23 +32,21 @@ for k in views:
     body=b.astype(np.uint8); y=VM[k,...,1].copy(); y[cv2.dilate(body,np.ones((7,7)))>0]=0
     ML.append(np.dstack([cv2.GaussianBlur(cv2.dilate(body,np.ones((3,3)))*255,(0,0),3.2),cv2.GaussianBlur(y,(0,0),1.2)]))
 ML=np.array([cv2.resize(m,(120,68),interpolation=cv2.INTER_AREA) for m in ML],np.uint8)
-# living loop, frames 90-185 of the dwell: 2-frame steps, the tail crossfaded into the head
-fr=list(range(90,186,2)); XF=8; L=len(fr)-XF; blend=lambda S:np.array([S[i]*(i/XF)+S[L+i]*(1-i/XF) if i<XF else S[i] for i in range(L)])
-raw=np.load('sway_raw.npy')[(np.array(fr)-62)//2]; raw=np.array([cv2.GaussianBlur(f_,(0,0),2.0) for f_ in raw]); raw=np.array([sum(raw[min(max(i+o,0),len(fr)-1)]*w for o,w in ((-1,.25),(0,.5),(1,.25))) for i in range(len(fr))])
-S=blend(raw); S-=S.mean(0); S*=cv2.resize(ML[vi[0]][...,0],(48,27),interpolation=cv2.INTER_AREA)[None,...,None]/255.; S*=3.2/np.percentile(np.hypot(S[...,0],S[...,1]).max(0),97); S=np.clip(S,-5,5); print('sway loop',L,'max',np.abs(S).max().round(1)); ss=max(1e-3,np.abs(S).max()/127)
-mu=np.zeros((540,960),np.uint8)
-for i in fr: mu|=(np.abs(np.array(A[i]).astype(np.int16)-A[120]).mean(-1)>12).astype(np.uint8)
-mu[:20]=0;mu[-15:]=0; body=(cv2.resize(ML[vi[0]][...,0],(960,540))>60).astype(np.uint8); c,l,st,_=cv2.connectedComponentsWithStats(cv2.morphologyEx(mu,cv2.MORPH_OPEN,np.ones((3,3)))|body); big=1+np.argmax(st[1:,4]); ex=cv2.dilate(((l==big)|(body>0)).astype(np.uint8),np.ones((25,25)))
-ym=cv2.resize(VM[0,...,1],(960,540)); ym[ex>0]=0; ym[ym<200]=0; ym=cv2.GaussianBlur(cv2.erode(ym,np.ones((9,9))),(0,0),4).astype(np.float32)/255
-x0,y0,cw,ch=300,30,320,440; base=np.mean([np.array(A[i],np.float32) for i in fr],0); R_=[]
-for i in fr: r=(np.array(A[i]).astype(np.float32)-base)*ym[...,None]; R_.append(cv2.resize(cv2.GaussianBlur(r,(0,0),1.0)[y0:y0+ch,x0:x0+cw],(160,220),interpolation=cv2.INTER_AREA))
-R_=blend(np.array(R_)); R_-=R_.mean(0); cols=8; rows=(L+cols-1)//cols; at=np.full((rows*220,cols*160,3),128,np.uint8)
-for i in range(L): at[i//cols*220:i//cols*220+220,i%cols*160:i%cols*160+160]=np.clip(128+R_[i]*2,0,255)
+# living loop (life.py): Lucia's own motion, and the yard's movement at two angles, played by the same clock
+S=np.load('sway2.npy'); L=len(S); m48=cv2.resize(ML[vi[0]][...,0],(48,27),interpolation=cv2.INTER_AREA)[None,...,None]/255.; S=S*m48; ss=np.abs(S).max()/127
+LF=np.load('life.npy',allow_pickle=True).item(); cells=[]; ysrc=[]
+for name,ref in (('hub',120),('left',561)):
+    R_,rect=LF[name][:2]; en=cv2.GaussianBlur(np.abs(R_).mean(-1).max(0),(0,0),4); g=np.clip((en-4)/5,0,1); g[:8]=0; g[:,-3:]=0; g=cv2.GaussianBlur(g.astype(np.float32),(0,0),3)[...,None]      # only where somebody really moves
+    ysrc.append({'first':len(cells),'n':len(R_),'rect':[rect[0]/960,rect[1]/540,rect[2]/960,rect[3]/540],'ref':ref}); cells+=[np.clip(128+r*g*2.6,0,255).astype(np.uint8) for r in R_]
+cols=12; rows=(len(cells)+cols-1)//cols; at=np.full((rows*216,cols*192,3),128,np.uint8)
+for i,c in enumerate(cells): at[i//cols*216:i//cols*216+216,i%cols*192:i%cols*192+192]=c
 cv2.imwrite('atlas.png',at[...,::-1])
 # camera rotation of every view, relative to the hub view: carries the yard loop to any angle (the yard is far away)
 def Rk(k):
     a,b,t=N[k][3],N[k][4],N[k][5]; Ra,_=camera(a);Rb,_=camera(b); return Ro.from_matrix(Ra)*Ro.from_rotvec((Ro.from_matrix(Ra).inv()*Ro.from_matrix(Rb)).as_rotvec()*t)
 R0=Ro.from_matrix(camera(120)[0]); q=np.array([(Rk(k)*R0.inv()).as_rotvec() for k in views]); 
+
+for y in ysrc: y['rot']=(Ro.from_matrix(camera(y.pop('ref'))[0])*R0.inv()).as_rotvec().round(5).tolist()
 E=np.array([D[eix[e]] for e in edges]); es=np.maximum(np.abs(E).max((1,2,3))/127,1e-4); E8=np.round(E/es[:,None,None,None]).astype(np.int8)
 jpg=lambda im,q_:cv2.imencode('.jpg',im[...,::-1],[cv2.IMWRITE_JPEG_QUALITY,q_,cv2.IMWRITE_JPEG_OPTIMIZE,1])[1].tobytes()
 hi=[jpg(np.array(V9[k]),Q) for k in views]; lo=[jpg(cv2.resize(np.array(V5[k]),(400,225),interpolation=cv2.INTER_AREA),78) for k in views]
@@ -59,7 +57,7 @@ def index(bl):
 z=lambda a:gzip.compress(a.tobytes(),9,mtime=0)
 seg={'edges':z(E8),'masks':z(ML),'sway':z(np.round(S/ss).astype(np.int8)),'yard':jpg(at,88),'lo':b''.join(lo)}
 head={'v':1,'size':[1600,900],'lo_size':[400,225],'pts':pts,'tri':T,'views':len(views),'hub':vi[0],'edges':[[vi[a],vi[b],round(float(s),6)] for (a,b),s in zip(edges,es)],'field':[96,54],'mask':[120,68],
- 'rot':q.round(5).tolist(),'focal':float(f)/960,'loop':{'n':L,'fps':15,'sway':[48,27],'sway_scale':float(ss),'yard':{'cols':cols,'rows':rows,'rect':[x0/960,y0/540,cw/960,ch/540],'gain':.5}},
+ 'rot':q.round(5).tolist(),'focal':float(f)/960,'loop':{'n':L,'fps':15,'sway':[48,27],'sway_scale':float(ss),'yard':{'cols':cols,'rows':rows,'gain':1.3/2.6,'src':ysrc}},
  'lo_index':index(lo),'hi_index':index(hi),'real':[N[k][2]=='real' for k in views],'seg':{}}
 o=0
 for k,b in seg.items(): head['seg'][k]=[o,len(b)]; o+=len(b)
@@ -68,7 +66,8 @@ files={'core':struct.pack('<I',len(h))+h+b''.join(seg.values()),'views':b''.join
 for k,b in files.items(): fn=f'window.{k}.bin'; open(OUT+fn,'wb').write(b); man[k]={'url':'look/'+fn,'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}
 
 import shutil
-for k,src,fn in (('walk','walk_web.mp4','window.walk.bin'),('sound','walk.m4a','window.sound.bin')): shutil.copy(src,OUT+fn); b=open(src,'rb').read(); man[k]={'url':'look/'+fn,'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}
-au=json.load(open('walk_audio.json'))
-json.dump({'id':'window','beat':'window','to':'zoey','start':[-0.2003,-10.7087],'speed':[78,50],'files':man,'walk':{'from':json.load(open('rail.json'))['P0'],'via':[[-16,-10.4,-20.5,-12],[-1.5,-90,0,-9]],'scripted':[[5.07,7.27]],'quiet':au['quiet']}},open('/home/claude/playback/web/data/lookfield.json','w'),indent=1); print({k:len(b)//1024 for k,b in seg.items()},{k:round(len(b)/1048576,1) for k,b in files.items()},'views',len(views),'tris',len(T),'edges',len(edges))
+for k,src,fn in (('walk','walk_web.mp4','window.walk.bin'),('sound','walk.m4a','window.sound.bin'),*[('idle_'+k,f'idle_{k}.mp4',f'window.idle_{k}.bin') for k in ('table','step1','step2','step3','zoey')]): shutil.copy(src,OUT+fn); b=open(src,'rb').read(); man[k]={'url':'look/'+fn,'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}
+au=json.load(open('walk_audio.json')); tm=lambda u:round((16+(u-736)*2)/60,4); W=json.load(open('idles.json'))
+stops=[{'id':'table','t':tm(1033),'u':[tm(x) for x in W['table']['u']]},*[{'id':k,'t':tm(n)} for k,n in (('step1',1052),('step2',1080),('step3',1108))],{'id':'zoey','t':tm(1139+42),'u':[tm(x) for x in W['zoey']['u']],'clip0':tm(1139),'end':True}]
+json.dump({'id':'window','beat':'window','to':'zoey','start':[-0.2003,-10.7087],'speed':[78,50],'files':man,'walk':{'from':json.load(open('rail.json'))['P0'],'via':[[-16,-10.4,-20.5,-12],[-1.5,-90,0,-9]],'scripted':[[0,tm(1012)]],'quiet':au['quiet'],'stops':stops}},open('/home/claude/playback/web/data/lookfield.json','w'),indent=1); print({k:len(b)//1024 for k,b in seg.items()},{k:round(len(b)/1048576,1) for k,b in files.items()},'views',len(views),'tris',len(T),'edges',len(edges))
 cv2.imwrite('ml.jpg',np.vstack([np.hstack([np.dstack([m[...,1],m[...,1]*0,m[...,0]]) for m in ML[i:i+12]]) for i in range(0,144,12)]))

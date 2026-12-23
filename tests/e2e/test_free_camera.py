@@ -65,17 +65,30 @@ def test_no_jump_while_turning(game):
     assert worst < 2.6
 
 
-def test_walk_to_zoey_only_while_held(game):
-    page, t = game; info = lambda: page.evaluate(INFO)
+def alive(page, n=6):
+    """Smallest picture change over 0.3 s while nobody touches the controls."""
+    g = [grab(page) for _ in range(n) if not time.sleep(0.3)]; return min(float(np.abs(a - b).mean()) for a, b in zip(g, g[1:]))
+
+
+def test_world_never_pauses_on_the_way_to_zoey(game):
+    page, t = game; info = lambda: page.evaluate(INFO); standing = "() => __playback.look.idling && __playback.look.mix >= 1"
+    w = alive(page); print(f"at the window: change {w:.2f}"); assert w > 0.8
     stick(page, t, "rs", -1, 0); time.sleep(0.9); t.up(1); time.sleep(0.3)      # start from the far left: the camera has to find its way
-    stick(page, t, "ls", 0, -1); page.wait_for_function("() => __playback.look.mode === 'walk' && __playback.look.video.currentTime > 2", timeout=15000); t.up(1); time.sleep(0.8)
-    a = info(); time.sleep(0.8); b = info(); assert abs(a["t"] - b["t"]) < 0.02, "Lucia kept walking after release"
-    stick(page, t, "ls", 0, -1); page.wait_for_function("() => __playback.look.done", timeout=60000); t.up(1); time.sleep(0.3)
-    c = info(); assert c["beat"] == "zoey" and c["errors"] == 0, c
+    stick(page, t, "ls", 0, -1); page.wait_for_function("() => __playback.look.mode === 'walk'", timeout=15000); time.sleep(0.5); t.up(1)
+    for k in range(5):
+        page.wait_for_function(standing, timeout=60000); a = info(); w = alive(page); b = info(); sid = page.evaluate("() => __playback.look.def.walk.stops[__playback.look.next].id")
+        print(f"standing at {sid}: walk stays at {a['t']:.2f} s, change {w:.2f}"); assert abs(a["t"] - b["t"]) < 0.02, "she walked on without MOVE"; assert w > 0.8, "the world stood still"
+        if k < 4: stick(page, t, "ls", 0, -1); page.wait_for_function("() => !__playback.look.idling", timeout=5000); time.sleep(0.1); t.up(1)
+    c = info(); assert c["beat"] == "zoey" and c["done"] and c["errors"] == 0, c
     assert page.is_visible(".hud-prompt"); page.screenshot(path=str(SHOTS / "free_camera_zoey.png")); last = grab(page)
     page.evaluate("() => __playback.bus.emit('action', { action: 'INTERACT' })"); page.wait_for_function("() => __playback.engine.state.playback.edge === 'zoey_press_x' && !__playback.look.active", timeout=10000)
-    url = page.evaluate("() => __playback.engine.state.playback.variant"); cap = cv2.VideoCapture(str(WEB / url)); _, first = cap.read()
-    d = np.abs(cv2.resize(first, (320, 180), interpolation=cv2.INTER_AREA)[..., ::-1].astype(np.int16) - last).mean(); print("difference from the end of the walk to the first frame of the talk", round(float(d), 2)); assert d < 12
+    at = page.evaluate("() => __playback.look.lastHandover"); cap = cv2.VideoCapture(str(WEB / page.evaluate("() => __playback.engine.state.playback.variant"))); cap.set(cv2.CAP_PROP_POS_FRAMES, round(at * 30)); _, first = cap.read()
+    d = np.abs(cv2.resize(first, (320, 180), interpolation=cv2.INTER_AREA)[..., ::-1].astype(np.int16) - last).mean(); print(f"talk starts {at:.2f} s in; difference to the picture before it {d:.2f}"); assert d < 12
+
+
+def test_holding_move_walks_straight_through(game):
+    page, t = game; page.evaluate("() => { window.__stands = []; __playback.bus.on('look-stand', x => __stands.push(x.id)); }")
+    stick(page, t, "ls", 0, -1); page.wait_for_function("() => __playback.look.done", timeout=60000); t.up(1); assert page.evaluate("() => __stands") == ["zoey"]
 
 
 def test_opening_hands_over_to_free_camera(server, browser):

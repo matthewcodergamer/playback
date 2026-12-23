@@ -69,8 +69,8 @@ export class Engine {
       // recorded sound only where it belongs to a scripted moment; moves and idles sit on the continuous room bed,
       // so the sound never cuts when the picture changes
       const keepAudio = !!choice.asset.actual?.audio && (edge.kind === 'cutscene' || edge.kind === 'interact');
-      const shown = await this.stage.show(choice.id, { method: method === 'short_crossfade' ? 'short_crossfade' : 'cut', crossfadeMs: blend ? 300 : 110, loop: false, audio: keepAudio });
-      if (fromLook) this.look.stop(this.look.done && this.look.pan.z < 1.01 ? 0 : 140);   // the walk ends on the frame before the talk: no blend needed
+      const shown = await this.stage.show(choice.id, { method: method === 'short_crossfade' ? 'short_crossfade' : 'cut', crossfadeMs: blend ? 300 : 110, loop: false, audio: keepAudio, startAt: fromLook && edge.from === this.look.def.to ? this.look.handover() : 0 });
+      if (fromLook) this.look.stop(this.look.done && this.look.pan.z < 1.01 ? 60 : 160);   // the talk starts at the very moment on screen
       else if (fromComposite) this.compositor.stop(110);
       if (action) metrics.inputVisible(choice.id, shown);
       if (before) this.recordSeam(edge, prevKey, choice, before);

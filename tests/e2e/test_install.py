@@ -16,7 +16,8 @@ def test_new_version_wipes_and_installs_everything(server, browser):
       await (await caches.open('playback-shell-v1')).put('index.html', new Response('old shell'));
       localStorage.setItem('playback.cache.index', JSON.stringify({ deadbeef: { url: 'media/old/v4_clip.mp4', bytes: 9, used: 1, pinned: true } }));
       localStorage.setItem('playback.library.installed', 'v4:1700000000'); localStorage.removeItem('playback.library.installing'); }""")
-    # 2. reload: the new version is detected
+    # 2. reload: the new version is detected (one file is held back, so a fast machine cannot finish before we look)
+    held = []; hold = {"on": True}; page.route("**/look/window.views.bin*", lambda route: held.append(route) if hold["on"] else route.continue_())
     page.reload()
     page.wait_for_selector(".boot-install", timeout=20000)
     msg = page.text_content("#boot .msg")
@@ -33,6 +34,8 @@ def test_new_version_wipes_and_installs_everything(server, browser):
     page.click(".boot-install button")
     page.wait_for_function("() => window.__playback && __playback.ready", timeout=30000)
     assert page.is_visible(".install-badge") or page.evaluate(f"() => localStorage.getItem('playback.library.installed') === '{stamp}'")
+    assert held, "the held file was never requested"; hold["on"] = False
+    for x in held: x.continue_()
     # 4. it finishes: every video of the current library is cached, verified and pinned
     page.wait_for_function(f"() => localStorage.getItem('playback.library.installed') === '{stamp}'", timeout=600000, polling=1000)
     res = page.evaluate("""async () => { const need = new Set(__playback.required);

@@ -27,7 +27,7 @@ const body = new THREE.Group(), chest = new THREE.Bone(), head = new THREE.Bone(
 part(new THREE.SphereGeometry(1, 32, 24), skin, head, 0, .13, .03).scale.set(.074, .092, .087); part(new THREE.SphereGeometry(1, 24, 16), skin, head, 0, .055, .075).scale.set(.054, .080, .052); part(new THREE.CapsuleGeometry(.045, .10, 6, 16), skin, head, 0, -.02, .005);
 part(new THREE.CapsuleGeometry(.058, .27, 8, 20), shirt, chest, 0, .185, -.005).rotation.z = Math.PI / 2; part(new THREE.SphereGeometry(1, 28, 20), shirt, chest, 0, .03, 0).scale.set(.165, .20, .095); part(new THREE.CylinderGeometry(.13, .15, .42, 28), shirt, chest, 0, -.18, 0).scale.z = .68;
 
-const hair = await addPonytail(renderer, { head, chest, center: new THREE.Vector3(0, 1.68, .03), width: .152, forward: new THREE.Vector3(0, 0, 1), light: sun, sky: [.55, .62, .72], ground: [.24, .20, .17] });
+const hair = await addPonytail(renderer, { head, chest, center: new THREE.Vector3(0, 1.68, .03), width: .152, forward: new THREE.Vector3(0, 0, 1), light: sun, sky: [.55, .62, .72], ground: [.24, .20, .17], look: { glow: .4, haze: .10 } });
 
 const size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 let time = 0, last = 0; const step = (dt) => {

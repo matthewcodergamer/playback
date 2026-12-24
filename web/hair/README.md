@@ -18,6 +18,7 @@ const hair = await addPonytail(renderer, {
   width: .152,                              // the bare skull at its widest, without ears, in world units
   forward: new THREE.Vector3(0, 0, 1),      // where the face looks
   light: sun,                               // a DirectionalLight, or { direction, color }
+  look: true,                               // optional: the soft glowing film look over the whole picture
 });
 
 // every frame, after the scene
@@ -39,6 +40,17 @@ hair.update(dt);
 hair.draw({ view, projection, width, height, light: { direction, color, sky, ground } });
 ```
 
+## The look: glow, haze, no flicker
+
+`look.js` works over the finished picture, hair and everything else. It steadies thin hairs from one picture to the next so they do not shimmer, melts them a little into brush strokes, lets bright places glow, adds warm haze and grades it like film. In three.js pass `look: true`, or `look: { glow: .6, haze: .2, hazeColor: [.82, .62, .45] }`. In plain WebGL 2:
+
+```js
+import { createLook } from './hair/look.js';
+const look = createLook(gl);
+look.apply({ width, height, glow: .4, haze: .1 });   // last thing every frame
+look.reset();                                        // after a cut
+```
+
 ## Adjust it
 
 | What | How |
@@ -58,7 +70,9 @@ It does all of this by itself:
 - Only 53 guide strands have physics; the graphics chip hangs all other hairs on them.
 - A smaller head on screen gets fewer, wider hairs with fewer points.
 - When pictures take too long it draws less hair, samples the shadow less often and uses a smaller shadow map, step by step. When there is time again it goes back up. For a game locked to 30 pictures a second pass `fps: 30`.
-- Collisions use one smooth shape for head and shoulders, never the character's triangles.
+- Collisions use one smooth shape for head and shoulders, never the character's triangles. Locks also keep clear of each other, and on the shoulder they slide off instead of sticking and snapping.
+- Detail glides from one level to the next, so hairs do not pop in and out, and the shadow moves in whole steps, so it does not crawl.
+- Every picture simulates exactly the time that has passed, so an uneven frame rate does not make the hair stutter.
 - Hairs behind the head are left out. Out of the picture it costs almost nothing, and at rest the physics and the shadow stop.
 - Shadows are worked out along each hair, not at every pixel.
 
@@ -71,6 +85,7 @@ It does all of this by itself:
 | `ponytail.js` | the way in for any WebGL 2 page |
 | `three.js` | the way in for three.js |
 | `strands.js` | drawing |
+| `look.js` | the glowing film look, and the steadying against flicker |
 | `hairsim.js` | movement |
 | `hair.bin`, `hair.json` | the hairs (4.0 MB), written by `pipeline/hair/ponytail.py` |
 | `example.html` | the smallest complete example |

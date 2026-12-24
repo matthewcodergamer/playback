@@ -78,7 +78,7 @@ def clean(q,lo,hi):      # stains that are not the cloth: someone's shadow or a 
 for n_ in parts:
     if n_.startswith(('towel 1',)): clean(has(n_),.86 if n_.startswith('towel 10') else .62,1.9)
 clean(has('b0 blanket')&~has('b0 blanket low')&(P[:,2]>11),.45,2.0); nz=np.clip((P[:,2]-7.2)/3.,0,1).astype(np.float32); paint(mi('blanket')&has('b0'),(84,86,70),keep=.12,far=nz)     # the near bunk's blanket: only its window end was ever filmed cleanly
-clean(has('b0 mattress top')&(P[:,2]>11),.4,2.0)
+clean(has('b0 mattress top')&(P[:,2]>11),.4,2.0); clean(has('ew left','ew low'),.66,1.45)
 # spots no picture shows: they take the look of what is next to them on the same part
 from scipy.spatial import cKDTree as KD
 pw=pid[yy,xx]; order=np.argsort(pw,kind='stable'); bd=np.searchsorted(pw[order],np.arange(len(parts)+1)); big=lambda n: n.startswith(('wall','floor','panel','door leaf','base','table','stool'))
@@ -93,6 +93,33 @@ for i_,n_ in enumerate(parts):
     un[u_]=un[u_]*(1-w_)+c_*w_*(det[u_]/np.maximum(np.median(det[u_],0),1e-3) if big(n_) else 1.)
 fin=un*(1-cf[:,None])+cap*cf[:,None]
 fin=fin.astype(np.float32); mod=np.asarray(mod,np.float32)
+# ---- walls laid flat: where a bunk, the partition or a passer-by stood between the camera and the wall, the picture of it is taken off and the wall carried on from round it
+def smooth_fill(R_,ok_,S):
+    out_=R_*ok_[...,None]; w_=ok_.astype(np.float32); res=np.where(ok_[...,None]>0,R_,0); hav=ok_.copy().astype(np.float32); lay=[]
+    for s_ in (64,32,16,8,4,2,1):
+        b_=cv2.GaussianBlur(out_,(0,0),s_*S/10); k_=cv2.GaussianBlur(w_,(0,0),s_*S/10); lay.append((b_/np.maximum(k_,1e-5)[...,None],np.clip(k_/.35,0,1)**1.5))
+    f_=lay[0][0]
+    for b_,k_ in lay[1:]: f_=f_*(1-k_[...,None])+b_*k_[...,None]
+    return f_
+def flat(names,ax,lo,hi,holes=(),keep=(),soften=(),nosrc=(),S=10):
+    t_=np.flatnonzero(np.isin(pid[yy,xx],[i for i,n in enumerate(parts) if n in names])); u_=P[t_,ax]; v_=P[t_,1]; W2,H2=int((hi-lo)*S)+2,int(33*S); ui=np.clip(((u_-lo)*S).astype(int),0,W2-1); vi=np.clip(((v_+17)*S).astype(int),0,H2-1); bs=np.maximum(lum(mod[t_]*A2[t_])[:,None]*det[t_],1e-5); r_=np.log(np.clip(fin[t_]/bs,1e-3,1e3)).astype(np.float32); n_=np.bincount(vi*W2+ui,minlength=W2*H2).reshape(H2,W2).astype(np.float32); R_=np.stack([np.bincount(vi*W2+ui,weights=r_[:,c],minlength=W2*H2).reshape(H2,W2) for c in range(3)],-1).astype(np.float32)/np.maximum(n_,1)[...,None]
+    U,V=np.meshgrid((np.arange(W2)+.5)/S+lo,(np.arange(H2)+.5)/S-17); box=lambda b,e=.0: ((U>b[0]-e)&(U<b[1]+e)&(V>b[2]-e)&(V<b[3]+e)); bad=np.zeros((H2,W2),bool)
+    for b in holes: bad|=box(b)
+    for b in keep: bad&=~box(b)
+    ok_=(n_>0)&~bad
+    for b in tuple(keep)+tuple(nosrc): ok_&=~box(b,.3)
+    F_=smooth_fill(R_,ok_.astype(np.float32),S); B_=cv2.GaussianBlur(bad.astype(np.float32),(0,0),.22*S); B_=np.where(bad,np.maximum(B_,.999*(cv2.erode(bad.astype(np.uint8),np.ones((3,3)))>0)),B_*1.2).clip(0,1); fl_=F_[vi,ui]; w_=B_[vi,ui][:,None]; nr=r_*(1-w_)+fl_*w_
+    for b,sg in soften: G_=smooth_fill(R_,ok_.astype(np.float32),S); wk=(n_>0).astype(np.float32)*(~bad); G_=cv2.GaussianBlur(R_*wk[...,None],(0,0),sg*S)/np.maximum(cv2.GaussianBlur(wk,(0,0),sg*S),1e-3)[...,None]; k_=cv2.GaussianBlur((box(b)).astype(np.float32),(0,0),.5*S)[vi,ui][:,None]; nr=nr*(1-k_)+np.where(wk[vi,ui][:,None]>0,G_[vi,ui],fl_)*k_
+    ch=np.abs(nr-r_).max(1)>1e-4; fin[t_[ch]]=np.clip(np.exp(nr[ch])*bs[ch],0,.62); print('  wall',names[0],'taken off',int((w_>.5).sum())); return t_,u_,v_
+ww=('wall window','wall window b','wall window c'); flat(ww,0,-17.3,67.8,holes=[(-17.3,-10.3,-16.4,.6),(39.8,41.4,5.8,9.2),(4.35,5.6,5.7,9.)],soften=[((-17.3,5.4,-16.4,5.4),1.5),((51.2,67.8,-14.5,5),.9)])
+flat(('wall back',),0,-17.3,67.8,holes=[(-.6,5.4,-14.5,5.6),(6.2,13.2,-5.3,-2.2),(-16.6,-12.6,-13,-9.4),(3,11,2.2,4)],nosrc=[(13.2,29.6,-17,11.5),(-17.4,-6.3,-17,16)]); flat(('wall end',),2,0,64.2,holes=[(0,26.6,-15,12.),(26,31,5,9.8),(22,33.5,-16,-9),(31.2,33.4,-9.5,-6)],keep=[(18.9,22.7,2.9,5.2)]); flat(('door leaf',),0,14.2,28.3,holes=[(14.2,17.3,-9,.2)])
+# the strip of sun beside the door, with its edges
+t_=np.flatnonzero(np.isin(pid[yy,xx],[parts.index('wall back')])); e_=lambda v,a,b,s: np.clip((v-a)/s+.5,0,1)*np.clip((b-v)/s+.5,0,1); k_=(e_(P[t_,0],6.8,20.,.35)*e_(P[t_,1]+(P[t_,0]-10)*.03,-4.65,-3.0,.22))[:,None]*.95; fin[t_]=fin[t_]*(1-k_)+k_*lin(np.array([244,206,140],np.float32)/255)*det[t_]/np.median(det[t_])
+# the narrow panes over the windows: evening sky behind wired glass, a painted frame round them
+for x0,x1 in((18.7,27.2),(41.9,50.4)):
+    t_=np.flatnonzero(np.isin(pid[yy,xx],[i for i,n in enumerate(parts) if n in ww])&(P[:,0]>x0-1.2)&(P[:,0]<x1+1.2)&(P[:,1]>5.55)&(P[:,1]<9.4)); X_,Y_=P[t_,0],P[t_,1]; g_=np.clip((Y_-6.1)/2.3,0,1)[:,None]; sky=np.array([238,176,128],np.float32)*(1-g_)+np.array([247,222,196],np.float32)*g_; wr=np.minimum(np.abs(((X_*1.02+Y_)/.335)%1-.5),np.abs(((X_*1.02-Y_)/.335)%1-.5)); sky=sky*(.93+.14*noise(P[t_],1.4))[:,None]*(1-.16*(wr<.06))[:,None]
+    pane=(e_(X_,x0,x1,.10)*e_(Y_,6.15,8.35,.10))[:,None]; rim=(e_(X_,x0-.55,x1+.55,.10)*e_(Y_,5.6,8.9,.10))[:,None]; fr_=lin(np.array([66,70,92],np.float32)/255)*(.8+.4*noise(P[t_],2.))[:,None]; q3=np.clip(1-np.minimum(np.minimum(X_-x0,x1-X_),np.minimum(Y_-6.15,8.35-Y_))/.35,0,1)[:,None]; c_=fin[t_]*(1-rim)+fr_*rim; fin[t_]=c_*(1-pane)+lin(sky/255)*(1-.45*q3)*pane
+fin=fin.astype(np.float32)
 for k_ in ('un','cap','cf','det','cor','A2','gg','W_','W','T_','order','Lm','away','part_','warm','bk','mb','od','sd','o','q'):
     globals().pop(k_,None)
 import gc; gc.collect()

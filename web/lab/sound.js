@@ -15,7 +15,7 @@ export const ready = () => !!room;
 export function setMuted(m) { muted = m; try { localStorage.setItem('cellMuted', m ? '1' : '0'); } catch { /* private window */ } if (out) out.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, .05); }
 const aim = (o, k, p) => { if (o[k + 'X']) { o[k + 'X'].value = p[0]; o[k + 'Y'].value = p[1]; o[k + 'Z'].value = p[2]; } };
 function play(name, at, gain, rate = 1) {
-  heard.push([name, performance.now()]); if (!room) return null; const [t, d] = S.at[name], s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createPanner(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = gain;
+  heard.push([name, performance.now()]); if (!room) return null; const [t, d] = S.at[name], s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createPanner(); s.buffer = buf; s.playbackRate.value = rate; g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(gain, ctx.currentTime + .012);
   p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = 16; p.rolloffFactor = .55; if (p.positionX) aim(p, 'position', at); else p.setPosition(...at); s.connect(g); g.connect(p); p.connect(out); s.start(0, t, d); return s;
 }
 export function listen(c, yaw, pitch) { if (!ctx) return; const l = ctx.listener, f = [Math.sin(yaw * D2R) * Math.cos(pitch * D2R), Math.sin(pitch * D2R), -Math.cos(yaw * D2R) * Math.cos(pitch * D2R)]; if (l.positionX) { aim(l, 'position', c); aim(l, 'forward', f); l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0; } else { l.setPosition(...c); l.setOrientation(...f, 0, 1, 0); } }

@@ -28,7 +28,7 @@ Page: `web/drive/index.html` (main menu entry "Drive"). Everything runs in the b
 
 | | On-screen / pad | Keys |
 |---|---|---|
-| Gas, brake and reverse | RT, LT | W, S |
+| Gas, brake and reverse | Gas and brake pedals on a phone; RT, LT on a pad | W, S |
 | Steer | Left stick | A, D |
 | Handbrake | RB or A | Space |
 | Look round | Right stick | Arrows |

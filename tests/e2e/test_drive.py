@@ -38,6 +38,22 @@ def test_the_on_screen_controller_reaches_the_car(page):
     c.send("Input.dispatchTouchEvent", dict(type="touchEnd", touchPoints=[])); page.wait_for_timeout(200); free = page.evaluate("() => { for (let k = 0; k < 30; k++) __drive.read(); return { ...__drive.game.input }; }"); assert free["gas"] == 0 and abs(free["steer"]) < .05, free
 
 
+def test_the_pedals(server, browser):
+    """On a phone two pedals sit under the right thumb: hold gas, slide to brake without lifting, let go. Nothing overlaps them."""
+    ctx = browser.new_context(viewport={"width": 808, "height": 364}, has_touch=True, is_mobile=True); p = ctx.new_page(); p.set_default_timeout(180000)
+    p.goto(f"{server}/drive/index.html?q=low"); p.wait_for_function("document.body.dataset.ready === '1'"); p.tap("#go"); p.wait_for_function("!document.querySelector('#pedals').hidden"); p.wait_for_timeout(500)
+    box = p.evaluate("() => Object.fromEntries([...document.querySelectorAll('.pedal, #touch .tc')].filter(e => getComputedStyle(e).display !== 'none').map(e => { const r = e.getBoundingClientRect(); return [e.dataset.p || e.dataset.id, [r.left, r.top, r.right, r.bottom]]; }))")
+    assert not {"rt", "lt", "rs"} & set(box), "the pedals take their place"; names = list(box)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]: assert min(box[a][2], box[b][2]) - max(box[a][0], box[b][0]) < 2 or min(box[a][3], box[b][3]) - max(box[a][1], box[b][1]) < 2, (a, b)
+    c = p.context.new_cdp_session(p); mid = lambda k: ((box[k][0] + box[k][2]) / 2, (box[k][1] + box[k][3]) / 2); g, b = mid("gas"), mid("brake")
+    touch = lambda kind, *at: c.send("Input.dispatchTouchEvent", dict(type=kind, touchPoints=[dict(x=x, y=y, id=1) for x, y in at])); held = lambda: p.evaluate("() => { __drive.read(); const i = __drive.game.input; return [i.gas, i.brake]; }")
+    touch("touchStart", g); p.wait_for_timeout(300); assert held() == [1, 0]
+    for k in range(1, 7): touch("touchMove", (g[0] + (b[0] - g[0]) * k / 6, g[1])); p.wait_for_timeout(80)
+    p.wait_for_timeout(300); assert held() == [0, 1]; touch("touchEnd"); p.wait_for_timeout(300); assert held() == [0, 0]
+    ctx.close()
+
+
 def test_it_pulls_away_stops_and_backs_up(page):
     page.evaluate("() => __drive.game.reset()"); play(page, 1); fast = play(page, 4, gas=1); assert fast["kmh"] > 35 and fast["health"] > .95, fast
     slow = play(page, 1.5, brake=1); assert slow["kmh"] < 15, slow

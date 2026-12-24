@@ -3,11 +3,11 @@
     python3 pipeline/hair/fit.py            how close the settings in use are now
     python3 pipeline/hair/fit.py 500        tries 500 variations (about 4 minutes) and prints the best, ready to paste
 
-Needs numpy and gcc. The settings are DEFAULTS and GAIT in web/lab/hairsim.js. Always look at the page afterwards: a small number is not yet a good picture.
+Needs numpy and gcc. The settings are DEFAULTS and GAIT in web/hair/hairsim.js. Always look at the page afterwards: a small number is not yet a good picture.
 """
 import json, os, re, subprocess, sys, tempfile; import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); LAB = os.path.join(HERE, '../../web/lab/')
-J = json.load(open(LAB + 'w3d/hair.json')); raw = open(LAB + 'w3d/hair.bin', 'rb').read(); R = json.load(open(os.path.join(HERE, 'hallway.json')))
+HERE = os.path.dirname(os.path.abspath(__file__)); LAB = os.path.join(HERE, '../../web/hair/')
+J = json.load(open(LAB + 'hair.json')); raw = open(LAB + 'hair.bin', 'rb').read(); R = json.load(open(os.path.join(HERE, 'hallway.json')))
 NG, MG, n = J['guides'], J['joints'], J['grid']['n']; tmp = tempfile.mkdtemp()
 with open(os.path.join(tmp, 'in.bin'), 'wb') as f:
     f.write(np.array([NG, MG, *n, len(R['head']), len(R['body']), len(R['tail'])], '<i4').tobytes()); f.write(np.array(J['grid']['lo'] + J['grid']['hi'] + [J['grid']['k']], '<f4').tobytes()); f.write(raw[J['off'][3]:J['off'][3] + NG * MG * 12])

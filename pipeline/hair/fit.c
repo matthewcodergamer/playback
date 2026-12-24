@@ -1,4 +1,4 @@
-// The movement of web/lab/hairsim.js again in C, so hundreds of settings can be tried in a few minutes. Run it with fit.py. If you change the physics in one of the two files, change it in the other.
+// The movement of web/hair/hairsim.js again in C, so hundreds of settings can be tried in a few minutes. Run it with fit.py. If you change the physics in one of the two files, change it in the other.
 // It plays three things and adds up how far the tail is from the recorded one: the walk down the hallway (hallway.json), the turn from the window (TH, TB, TA below) and the outline of the tail at rest (SD, SW).
 #include <stdio.h>
 #include <stdlib.h>

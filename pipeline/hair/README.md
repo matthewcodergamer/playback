@@ -1,13 +1,13 @@
 # Hair
 
-`ponytail.py` grows the hair and the plain mannequin it is shown on. Everything is made here from numbers: no model, scan or texture is taken from anywhere. Where to find every part, and how to put the hair on a character: [AGENTS.md](../../AGENTS.md).
+`ponytail.py` grows the hair and the plain mannequin it is shown on. Everything is made here from numbers: no model, scan or texture is taken from anywhere. Where to find every part, and how to put the hair on a character: [web/hair/README.md](../../web/hair/README.md).
 
     python3 pipeline/hair/ponytail.py        # needs numpy, scipy, scikit-image; about 10 seconds
 
-| File it writes (`web/lab/w3d/`) | What it is |
+| File it writes | What it is |
 |---|---|
-| `hair.bin`, `hair.json` | 9,816 hairs of 34 points, 53 guides (one for the combed part, one for each of 52 locks), a distance grid of head and shoulders for collisions |
-| `stand.bin` | the mannequin |
+| `web/hair/hair.bin`, `web/hair/hair.json` | 9,816 hairs of 34 points, 53 guides (one for the combed part, one for each of 52 locks), a distance grid of head and shoulders for collisions |
+| `web/lab/w3d/stand.bin` | the mannequin |
 
 Page: `web/lab/hair.html`. Take hold of the tail to pull it, drag beside it to turn the head. **Hallway walk** and **Window turn** play her measured head and shoulder movement; the hair itself is simulated live each time.
 
@@ -20,7 +20,7 @@ Page: `web/lab/hair.html`. Take hold of the tail to pull it, drag beside it to t
 
 ## The movement
 
-`web/lab/hairsim.js`. Every lock is a chain of 16 joints with weight, springiness and air drag. Neighbours keep apart, cling a little and rub. Hair grips on top of the shoulders and glides down her back. Each lock has its own drag, so they drift apart when they swing.
+`web/hair/hairsim.js`. Every lock is a chain of 16 joints with weight, springiness and air drag. Neighbours keep apart, cling a little and rub. Hair grips on top of the shoulders and glides down her back. Each lock has its own drag, so they drift apart when they swing.
 
 One lesson worth keeping: every push between two joints needs its counter-push. An earlier version left it out, and the lower half of the tail folded up at every quick turn.
 

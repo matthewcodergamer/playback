@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Ponytail on a character</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#20242a;color:#e9e6df;font:14px/1.4 system-ui,sans-serif}canvas{display:block}#info{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));opacity:.75}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="info">Loading</div>
+<script type="module">
+// The whole job: a character with a head bone and a chest bone, and six lines to give it the hair.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { addPonytail } from './three.js';
+
+const shot = new URLSearchParams(location.search).has('shot'), renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: shot }); document.body.append(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, .05, 50); scene.background = new THREE.Color(0x39424d); camera.position.set(.75, 1.62, -1.75);
+const orbit = new OrbitControls(camera, renderer.domElement); orbit.target.set(0, 1.42, 0); orbit.update();
+const sun = new THREE.DirectionalLight(0xffe2bd, 3); sun.position.set(-2, 3.4, -1.6); scene.add(sun, new THREE.HemisphereLight(0xb9c8dc, 0x5a4c40, 1.6));
+
+// a plain figure in metres, looking towards +z. With a glTF character, take the bones from it: gltf.scene.getObjectByName('Head')
+const skin = new THREE.MeshStandardMaterial({ color: 0xc79f86, roughness: .6 }), shirt = new THREE.MeshStandardMaterial({ color: 0x3f6f78, roughness: .85 }), part = (g, m, to, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); to.add(o); return o; };
+const body = new THREE.Group(), chest = new THREE.Bone(), head = new THREE.Bone(); scene.add(body); body.add(chest); chest.position.y = 1.25; chest.add(head); head.position.set(0, .30, .01);
+part(new THREE.SphereGeometry(1, 32, 24), skin, head, 0, .13, .03).scale.set(.074, .092, .087); part(new THREE.SphereGeometry(1, 24, 16), skin, head, 0, .055, .075).scale.set(.054, .080, .052); part(new THREE.CapsuleGeometry(.045, .10, 6, 16), skin, head, 0, -.02, .005);
+part(new THREE.CapsuleGeometry(.058, .27, 8, 20), shirt, chest, 0, .185, -.005).rotation.z = Math.PI / 2; part(new THREE.SphereGeometry(1, 28, 20), shirt, chest, 0, .03, 0).scale.set(.165, .20, .095); part(new THREE.CylinderGeometry(.13, .15, .42, 28), shirt, chest, 0, -.18, 0).scale.z = .68;
+
+const hair = await addPonytail(renderer, { head, chest, center: new THREE.Vector3(0, 1.68, .03), width: .152, forward: new THREE.Vector3(0, 0, 1), light: sun, sky: [.55, .62, .72], ground: [.24, .20, .17], color: [.052, .031, .020] });
+
+const size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+let time = 0, last = 0; const step = (dt) => {
+  time += dt; const look = Math.sin(time * 1.1) * Math.min(1, time); head.rotation.y = 1.05 * look * Math.abs(look); chest.rotation.y = .28 * Math.sin(time * 1.1 - .4); body.position.y = .012 * Math.sin(time * 11); body.position.x = .02 * Math.sin(time * 5.5);
+  renderer.render(scene, camera); hair.render(camera, dt); };
+window.__example = { hair, step, camera, orbit, renderer, scene, head, chest, body };
+if (shot) { step(1 / 60); document.body.dataset.ready = 1; } else renderer.setAnimationLoop((t) => { const dt = Math.min(.1, (t - last) / 1000); last = t; step(dt); if (Math.round(t) % 30 === 0) document.querySelector('#info').textContent = `${hair.stats.hairs.toLocaleString('en')} hairs`; });
+</script>
+</body>
+</html>

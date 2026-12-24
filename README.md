@@ -13,7 +13,7 @@ by the project owner; not affiliated with Rockstar Games.
 | Play | `web/index.html` — GitHub Pages once enabled (*Settings → Pages → Source: GitHub Actions*) |
 | Asset browser, segments, coverage, reviews | `web/browser.html` |
 | Offline pipeline | `pipeline/` — `python -m playback_pipeline run <zip/mp4/mkv/dir>` |
-| The ponytail (3D hair) | [AGENTS.md](AGENTS.md) says where every part is and how to use it; live at `web/lab/hair.html` |
+| The ponytail (3D hair) | [web/hair/](web/hair/README.md): one folder, ready to put on any character; for AI agents see [AGENTS.md](AGENTS.md) |
 | What works and what doesn't | [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) |
 
 ## Library v5 (current)

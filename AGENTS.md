@@ -2,41 +2,32 @@
 
 ## The hair: a low wavy ponytail
 
-**See it:** https://matthewcodergamer.github.io/playback/lab/hair.html
-**Read next:** [pipeline/hair/README.md](pipeline/hair/README.md)
+**It is one folder: [`web/hair/`](web/hair/). Its [README](web/hair/README.md) is all you need to put the hair on a character.**
+
+See it: https://matthewcodergamer.github.io/playback/hair/example.html (on a character) and https://matthewcodergamer.github.io/playback/lab/hair.html (to play with)
+
+```js
+import { addPonytail } from './hair/three.js';
+const hair = await addPonytail(renderer, { head: headBone, chest: chestBone, center, width, forward, light });   // once
+renderer.render(scene, camera); hair.render(camera, dt);                                                           // every frame
+```
+
+Plain WebGL 2 without three.js: `web/hair/ponytail.js`, same idea.
 
 | What | Where |
 |---|---|
-| The hair itself: 9,816 hairs, 52 locks, collision shape of head and shoulders | `web/lab/w3d/hair.bin`, `web/lab/w3d/hair.json` |
-| The plain mannequin it is shown on | `web/lab/w3d/stand.bin` |
-| Drawing it (WebGL 2) | `web/lab/strands.js` |
-| Its movement: weight, swing, lying on the shoulders. Settings: `DEFAULTS` | `web/lab/hairsim.js` |
-| The page with the buttons | `web/lab/hair.html`, `web/lab/hairlab.js` |
-| The script that grows it: length, width, waves, tie, loose curls | `pipeline/hair/ponytail.py` |
+| The hair, ready to use | `web/hair/` |
+| The smallest complete example | `web/hair/example.html` |
+| The page with the buttons, on a mannequin | `web/lab/hair.html`, `web/lab/hairlab.js` |
+| The script that grows the hair: length, width, waves, tie, loose curls | `pipeline/hair/ponytail.py` |
 | The movement read off the recording, and the tool that fits ours to it | `pipeline/hair/hallway.json`, `pipeline/hair/fit.py`, `pipeline/hair/fit.c` |
-
-### Put it on a character
-
-```js
-import { loadHair } from './strands.js';
-const hair = await loadHair({ gl, prog, CAM, get });   // gl: WebGL 2; prog, CAM and get as in hairlab.js
-// every frame
-hair.H.r = headRotation;  hair.H.o = headOffset;       // head bone: rotation as three rows, then where it is
-hair.B.r = chestRotation; hair.B.o = chestOffset;      // chest bone: this is what the tail lies on
-hair.move(dt);                                         // seconds since the last picture
-hair.shadow(lightDirection, drawBodyIntoShadow);       // then draw the body, then hair.draw(...): see draw() in hairlab.js
-```
-
-- One unit is 9 cm. The head looks towards -z, y is up. Skull centre (0, 1.60, -0.42), tie (0, 0.52, 0.70).
-- After a cut or a jump call `hair.settle()`, or the tail whips across the picture.
-- Another head or other shoulders: change `head()` and `bust()` in `ponytail.py` to its shape and run the script again. The tail then lies on the new shoulders.
 
 ### Change it
 
 | To change | Do this |
 |---|---|
 | Length, width, waves | `LEN`, `RX`, `lam` and `am` in `ponytail.py`, then `python3 pipeline/hair/ponytail.py` (10 seconds) |
-| How it swings | `DEFAULTS` in `hairsim.js`; check with `python3 pipeline/hair/fit.py` |
+| How it swings | `DEFAULTS` in `web/hair/hairsim.js`; check with `python3 pipeline/hair/fit.py` |
 | Colour | `hair.S.dye`, or `DYES` in `hairlab.js` |
 
 ### Rules

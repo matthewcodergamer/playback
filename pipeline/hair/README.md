@@ -14,7 +14,7 @@ Page: `web/lab/hair.html`. Take hold of the tail to pull it, drag beside it to t
 ## What the recording shows
 
 - **Shape at rest** (six moments, in widths of her head): the tail ends 1.58 below the tie, is 0.83 wide at most, narrow at the tie, rounded at the end.
-- **Curls:** thin ribbons with their own S-waves, about one wave every 9 cm, starting just under the tie. Single curls float round the outside. From about halfway down the tail thins out: most strands end on the way, the rest hang as separate wisps with bigger curls, and the shirt shows between them.
+- **Curls:** thin ribbons with their own S-waves, about one loose wave every 12 cm, starting just under the tie. Single curls float round the outside. From about halfway down the tail thins out: most strands end on the way, the rest hang as separate wisps with bigger curls, and the shirt shows between them.
 - **Turn from the window:** the shoulders follow the head after about a tenth of a second. The tail swings out to 30 degrees and spreads to 1.1 head-widths, then settles at 20 degrees against her back.
 - **Hallway walk:** while she looks left the tail lies over her right shoulder. When she looks ahead again the outer locks stay there for about half a second, so the tail opens like a fan, then they slide off and the whole tail swings across.
 

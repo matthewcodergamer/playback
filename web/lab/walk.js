@@ -4,7 +4,7 @@
 const D2R = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, { sin, cos, hypot, atan2, acos, PI } = Math;
 export const wrap = (a) => ((a + 540) % 360 + 360) % 360 - 180;
 export const PSI = 16, AX = [-.93, 0, 5.24];               // how far her back is turned from the room's axis while she looks out, and the line she turns about
-const PACE = 9, STRIDE = .875, STAND = .62, REL = [-23, 50];   // 0.8 m a second (1 unit is 9 cm); strides a second; share of a stride a foot is on the ground; how far round her the camera may be before she turns with it
+const PACE = 9, STRIDE = .875, STAND = .62, REL = [-18, 38], HOME = [-14, 38];   // 0.8 m a second (1 unit is 9 cm); strides a second; share of a stride a foot is on the ground; how far round her the camera may be before she turns with it
 const FL = -16.39, HIP = [.86, -7.9, 0], L1 = 3.7013, L2 = 3.9051, LEG = 7.54, ANKLE = .89, HEEL = .75, BALL = -.95;
 const foot = () => ({ x: 0, z: 0, yaw: 0, up: false, w: 0, dur: .4, from: [0, 0, 0, 0, 0], a: [0, 0, 0], pitch: 0 });
 export const who = {};
@@ -18,11 +18,11 @@ const at = (r, k, h = who.h) => { const b = (h + PSI) * D2R, c = cos(b), s = sin
 const own = (x, z) => { const b = (who.h + PSI) * D2R, c = cos(b), s = sin(b), dx = x - AX[0] - who.x, dz = z - AX[2] - who.z; return [dx * c - dz * s, dx * s + dz * c]; };
 const place = (i, wide, h) => at(i ? wide : -wide, .05, h);
 
-// boxes she cannot walk through (bunks with their ladders, desk, partition, sink) and round things (table and its seats)
-const BOX = [[4.4, 18.7, -9, 25.1], [27.6, 41.9, -9, 25], [50.8, 65.1, -9, 24.9], [-17.4, -10.6, 12.8, 31.6], [1.6, 2.8, 43, 64.4], [-10.6, -5.8, 56, 64.4], [-20, 70, -9, 1.2]], ROUND = [[37.89, 43.82, 7.5], [30.14, 36.13, 2], [30.2, 51.63, 2], [45.99, 51.59, 2], [45.99, 36.1, 2]], R = 1.75, WALL = [-15.4, 65.9, 2.8, 62.4];
+// boxes she cannot walk through (bunks with their ladders, desk, partition, sink) and round things (table, its seats, the net bags on the bunk ends)
+const BOX = [[4.4, 18.7, -9, 25.1], [27.6, 41.9, -9, 25], [50.8, 65.1, -9, 24.9], [-17.4, -10.6, 12.8, 31.6], [1.6, 2.8, 43, 64.4], [-10.6, -5.8, 56, 64.4], [-20, 70, -9, 1.2]], ROUND = [[37.89, 43.82, 7.5], [30.14, 36.13, 2], [30.2, 51.63, 2], [45.99, 51.59, 2], [45.99, 36.1, 2], [7.1, 25.7, 1.7], [17.3, 25.7, 1.5], [29.3, 25.6, 1.2], [38.8, 25.8, 1.5], [63, 25.8, 1.3]], R = 2.0, WALL = [-15.4, 65.9, 2.8, 62.4];
 export const free = (x, z) => x > WALL[0] && x < WALL[1] && z > WALL[2] && z < WALL[3] && !BOX.some(([a, b, c, d]) => hypot(Math.max(a - x, 0, x - b), Math.max(c - z, 0, z - d)) < R - .25) && !ROUND.some(([a, b, r]) => hypot(x - a, z - b) < r + R - .35);
 // what stops the camera on its way back from her: walls, ceiling, the bunks up to their top blankets, the desk, the partition
-const SOLID = [...[4.9, 28.1, 51.3].flatMap((x) => [[x, x + 13.3, -16.4, 3.2, 0, 24.7]]), [-17.4, -10.9, -16.4, -2.2, 13, 31.4], [1.5, 2.9, -13, 5, 43, 64.4], [-10.6, -5.8, -16.4, -5, 56, 64.4]];
+const SOLID = [...[4.9, 28.1, 51.3].flatMap((x) => [[x, x + 13.3, -16.4, 3.2, 0, 24.7]]), [-17.4, -10.9, -16.4, -2.2, 13, 31.4], [1.5, 2.9, -13, 5, 43, 64.4], [-10.6, -5.8, -16.4, -5, 56, 64.4], [4.9, 9.3, -12.4, -3, 24, 27.4], [15.6, 19, -7.5, -1.3, 24, 27.2], [28, 30.7, -5.7, -1, 24, 26.8], [37, 40.4, -7.1, -1.2, 24, 27.3], [61.5, 64.5, -10.5, -2.7, 24, 27.1]];
 const inside = (p) => p[0] < -16.7 || p[0] > 67.2 || p[1] < -15.8 || p[1] > 13.6 || p[2] < .9 || p[2] > 63.7 || SOLID.some((s) => p[0] > s[0] - .45 && p[0] < s[1] + .45 && p[1] > s[2] - .35 && p[1] < s[3] + .35 && p[2] > s[4] - .45 && p[2] < s[5] + .45);
 
 const rot = (h, x, z) => { const c = cos(h * D2R), s = sin(h * D2R); return [x * c + z * s, -x * s + z * c]; };
@@ -79,7 +79,7 @@ function hairAndCloth(dt) {
     for (let i = 0; i < 6; i++) {
       const p = S.p[i], v = S.v[i], T = [0, 1, 2].map((a) => mix(S.w[i][a], W[i][a], t)), Tv = [0, 1, 2].map((a) => (W[i][a] - S.w[i][a]) / dt); T[0] += ox * .92; T[1] += oy * .92; T[2] += oz * .92;
       for (let a = 0; a < 3; a++) { v[a] += ((T[a] - p[a]) * STIFF[i] - (v[a] - Tv[a] * .25) * DAMP[i]) * h; p[a] += v[a] * h; }
-      if (i) { const q = S.p[i - 1], e = p.map((v, a) => v - q[a]), l = hypot(...e) || 1; e[1] = Math.min(e[1], .25 * l); const m = LINK[i] / (hypot(...e) || 1); for (let a = 0; a < 3; a++) { const to = q[a] + e[a] * m, d = to - p[a]; p[a] = to; v[a] += d / h * .55; } }   // hair neither stretches nor stands up
+      if (i) { const q = S.p[i - 1], e = p.map((v, a) => v - q[a]), l = hypot(...e) || 1; { const f = hypot(e[0], e[2]), most = .5 * l; if (f > most) { e[0] *= most / f; e[2] *= most / f; } e[1] = -Math.sqrt(Math.max(l * l - Math.min(f, most) ** 2, 0)); } const m = LINK[i] / (hypot(...e) || 1); for (let a = 0; a < 3; a++) { const to = q[a] + e[a] * m, d = to - p[a]; p[a] = to; v[a] += d / h * .55; } }   // hair neither stretches nor stands up
       ox = p[0] - mix(S.w[i][0], W[i][0], t); oy = p[1] - mix(S.w[i][1], W[i][1], t); oz = p[2] - mix(S.w[i][2], W[i][2], t);
       const k = ox * s + oz * c; if (k < -.10 && i) { const d = -.10 - k; p[0] += d * s; p[2] += d * c; ox += d * s; oz += d * c; const u = v[0] * s + v[2] * c; if (u < 0) { v[0] -= u * s; v[2] -= u * c; } }   // it rests on her back, never in it
     }
@@ -110,8 +110,8 @@ export function walk(dt, t, mx, my, looked, view, want) {
     const ang = atan2(mx, my) / D2R; if (who.ref === null || Math.abs(wrap(ang - who.ang)) > 28 || Math.abs(ang) < 40) { who.ref = view.yaw; who.ang = ang; }
     if (who.last !== undefined && looked) who.ref += wrap(view.yaw - who.last); goal = -(who.ref + ang) - PSI; sp = PACE * (.42 + .58 * m);
   } else {
-    who.ref = null; const rel = wrap(view.az - who.h);
-    if (rel > REL[1]) goal = view.az - REL[1] + 12; else if (rel < REL[0]) goal = view.az - REL[0] - 12;
+    who.ref = null; const rel = wrap(view.az - who.h), home = !who.x && !who.z && !who.h; if (home) want.az = clamp(wrap(want.az), HOME[0], HOME[1]);      // at the window the view goes as far round her as she can be seen well
+    if (home) goal = null; else if (rel > REL[1]) goal = view.az - REL[1] + 12; else if (rel < REL[0]) goal = view.az - REL[0] - 12;
     else if (hypot(who.x, who.z) < 2.4 && Math.abs(wrap(who.h)) < 34 && who.v < .5 && (who.x || who.z || who.h)) { const e = 1 - Math.exp(-dt * 2.6); who.x -= who.x * e; who.z -= who.z * e; who.h -= wrap(who.h) * e; if (hypot(who.x, who.z) < .01 && Math.abs(who.h) < .1) who.x = who.z = who.h = 0; }   // back at her window
   }
   who.last = view.yaw;

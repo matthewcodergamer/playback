@@ -17,15 +17,16 @@ def stick(t):
         if t < d: k = min(1, t / .15, (d - t) / .1 + .3); return [x * k for x in v]
         t -= d
     return [0, 0, 0, 0]
-FRAME = """async (j) => { const L = __lab; L.still({ tick: [...j.s, 1 / 60, j.n], time: j.time }); const y = L.G.yard.m; y.pause(); const at = j.time % Math.max(.1, y.duration - .05); if (j.pic && Math.abs(y.currentTime - at) > .02) { y.currentTime = at; await new Promise(r => { y.onseeked = r; setTimeout(r, 200); }); }
-  if (j.pic) { for (let i = 0; i < 60 && L.G.detail.busy; i++) await new Promise(r => setTimeout(r, 5)); L.still({ time: j.time }); } const w = L.who; return [j.pic ? document.querySelector('#view').toDataURL('image/jpeg', .93) : '', w.steps, w.landed, Math.hypot(w.x, w.z), w.v]; }"""
+FRAME = """async (j) => { const L = __lab; L.still({ tick: [...j.s, 1 / 60, j.n], time: j.time, quiet: 1 }); const y = L.G.yard.m; y.pause(); const at = j.time % Math.max(.1, y.duration - .05); if (j.pic && Math.abs(y.currentTime - at) > .02) { y.currentTime = at; await new Promise(r => { y.onseeked = r; setTimeout(r, 200); }); }
+  if (j.pic) { L.still({ time: j.time }); if (L.G.detail.busy) for (let i = 0; i < 60 && L.G.detail.busy; i++) await new Promise(r => setTimeout(r, 5)); if (j.late) L.still({ time: j.time }); } const w = L.who; return [j.pic ? document.querySelector('#view').toDataURL('image/jpeg', .93) : '', w.steps, w.landed, Math.hypot(w.x, w.z), w.v]; }"""
 J = json.load(open(os.path.join(WEB, "lab/w3d/scene.json")))["sound"]; ev, pics = [], []; W, HT = 1280, 592
 pcm = lambda f: np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(WEB, "lab/w3d", f), "-ac", "2", "-ar", "48000", "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2)
 ff = None if EVERY else subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{HT}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "20", "-preset", "medium", "-pix_fmt", "yuv420p", OUT + ".v.mp4"], stdin=subprocess.PIPE)
 def caption(im, t):
     for e, at, *_ in ev:
         for a, b, words in J["say"].get(e, []):
-            if a <= t - at < b: s, th = .72, 2; (w, h), _ = cv2.getTextSize(words, cv2.FONT_HERSHEY_DUPLEX, s, 1); o = (W // 2 - w // 2, HT - 40); cv2.putText(im, words, o, cv2.FONT_HERSHEY_DUPLEX, s, (0, 0, 0), 4, cv2.LINE_AA); cv2.putText(im, words, o, cv2.FONT_HERSHEY_DUPLEX, s, (255, 255, 255), 1, cv2.LINE_AA)
+            if a <= t - at < b:
+                (w, h), _ = cv2.getTextSize(words, cv2.FONT_HERSHEY_DUPLEX, .72, 1); m = np.zeros(im.shape[:2], np.uint8); cv2.putText(m, words, (W // 2 - w // 2, HT - 40), cv2.FONT_HERSHEY_DUPLEX, .72, 255, 1, cv2.LINE_AA); o = cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3))), (0, 0), 1.6); im = (im * (1 - np.minimum(o[..., None] / 255. * 1.5, .85))).astype(np.uint8); im = np.maximum(im, m[..., None])
     return im
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH") or None, args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"]); pg = b.new_page(viewport=dict(width=W, height=HT)); pg.goto("http://127.0.0.1:8797/lab/window3d.html?shot"); pg.wait_for_selector("body[data-ready]", timeout=90000); pg.evaluate("() => { __lab.her.fixed = undefined; __lab.still({ play: [[0, 0, .02]] }); }"); was = 0; said = set(); last = -9

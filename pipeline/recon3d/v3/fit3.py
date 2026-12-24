@@ -47,7 +47,7 @@ q=mi('floor'); p=P[q]; det[q]=((.62+.76*fb(p,.35,4))*(.9+.2*noise(p,6)))[:,None]
 for n,am in (('steel',.36),('steel_warm',.36),('metal_blue',.22),('metal',.25),('locker',.3)):
     q=mi(n); 
     if q.any(): p=P[q]; det[q]=(1-am/2+am*fb(p,1.1,4))[:,None]; ch=np.clip((fb(p,3.6,4)-.735)*14,0,1)[:,None]*(n!='metal'); A2[q]=A2[q]*(1-ch)+np.array([.20,.085,.045])*ch
-q=mi('blanket'); p=P[q]; ln=np.minimum(np.abs(((p[:,2]-.7)%3.3)-1.65),np.abs(((p[:,0]+p[:,1]*.9*(p[:,0]<5)-.4)%3.3)-1.65)); det[q]=((.72+.55*fb(p,3.1,3))*(1+.55*np.clip(1-ln/.09,0,1)))[:,None]
+q=mi('blanket'); p=P[q]; ln=np.minimum(np.abs(((p[:,2]-.7)%3.3)-1.65),np.abs(((p[:,0]+p[:,1]*.9*(p[:,0]<5)-.4)%3.3)-1.65)); det[q]=((.72+.55*fb(p,3.1,3))*(1+.16*np.clip(1-ln/.09,0,1)))[:,None]
 q=mi('linen_stripe'); p=P[q]; det[q]=((.88+.18*(np.sin((p[:,0]*.94+p[:,2]*.34)*2*np.pi/.33)>0))*(.9+.2*fb(p,1.2,2)))[:,None]; q=mi('linen')|mi('mattress')|mi('towel'); det[q]=(.86+.28*fb(P[q],1.3,3))[:,None]
 W_=W.astype(np.float32); mod=gg@W_; lum=lambda c: c@np.array([.3,.55,.15],np.float32); warm=lum(gg[:,[0,1,3]]@W_[[0,1,3]]); share=np.clip(warm/np.maximum(lum(mod),1e-5),0,1)
 # what the footage says about the light, carried on from the seen places to the unseen ones close by (in 3D, same material)
@@ -77,7 +77,8 @@ def clean(q,lo,hi):      # stains that are not the cloth: someone's shadow or a 
     l_=lum(cap[q]); md=np.median(l_[cf[q]>.5]) if (cf[q]>.5).any() else np.median(l_); r=l_/max(md,1e-4); w=np.clip((r-lo)/.16,0,1)*np.clip((hi-r)/.5,0,1); cf[q]*=w; print('  cleaned',int((w<.5).sum()),'of',int(q.sum()))
 for n_ in parts:
     if n_.startswith(('towel 1',)): clean(has(n_),.86 if n_.startswith('towel 10') else .62,1.9)
-clean(has('b0 blanket')&~has('b0 blanket low')&(P[:,2]>11),.45,2.0); clean(has('b0 mattress top')&(P[:,2]>11),.4,2.0)
+clean(has('b0 blanket')&~has('b0 blanket low')&(P[:,2]>11),.45,2.0); nz=np.clip((P[:,2]-7.2)/3.,0,1).astype(np.float32); paint(mi('blanket')&has('b0'),(84,86,70),keep=.12,far=nz)     # the near bunk's blanket: only its window end was ever filmed cleanly
+clean(has('b0 mattress top')&(P[:,2]>11),.4,2.0)
 # spots no picture shows: they take the look of what is next to them on the same part
 from scipy.spatial import cKDTree as KD
 pw=pid[yy,xx]; order=np.argsort(pw,kind='stable'); bd=np.searchsorted(pw[order],np.arange(len(parts)+1)); big=lambda n: n.startswith(('wall','floor','panel','door leaf','base','table','stool'))

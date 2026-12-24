@@ -1,0 +1,29 @@
+/* Drive mode. The on-screen controller comes from ../css/playback.css, the same one the rest of the game uses. */
+body.drive { margin: 0; background: #0d0e12; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; color: #f3efe8; font: 600 17px/1.25 'Barlow Condensed', system-ui, sans-serif; }
+body.drive #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+body.drive #touch { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); z-index: 4; }
+#dhud { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+#dhud[hidden], #panel[hidden], #menu[hidden], #paused[hidden] { display: none; }
+#map { position: absolute; left: max(20px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); width: 168px; height: 106px; border-radius: 9px; opacity: .9; }
+body.touching #map { left: calc(max(3vw, 10px) + env(safe-area-inset-left) + min(13vw, 100px)); width: 124px; height: 78px; bottom: auto; top: 13px; }
+#speed { position: absolute; left: calc(max(20px, env(safe-area-inset-left)) + 184px); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px rgba(0,0,0,.75); }
+body.touching #speed { left: calc(max(3vw, 10px) + env(safe-area-inset-left) + min(13vw, 100px) + 128px); bottom: auto; top: 14px; }
+#speed b { font-size: 34px; line-height: 1; min-width: 1.6em; text-align: right; } #speed span { font-size: 15px; opacity: .8; } #speed i { font-style: normal; font-size: 18px; padding: 1px 7px; border-radius: 5px; background: rgba(10,11,15,.55); margin-left: 4px; }
+#hint { position: absolute; left: 50%; bottom: 24%; transform: translateX(-50%); padding: 7px 14px; border-radius: 8px; background: rgba(10,11,15,.68); font-size: 19px; opacity: 0; transition: opacity .25s; display: flex; gap: 9px; align-items: center; white-space: nowrap; } #hint.on { opacity: 1; }
+#panel { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center start; padding: max(14px, env(safe-area-inset-top)) max(4vw, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(4vw, env(safe-area-inset-left)); overflow: auto; touch-action: pan-y; background: linear-gradient(90deg, rgba(11,12,17,.82), rgba(11,12,17,.42) 55%, rgba(11,12,17,.12)); }
+#panel .card { width: min(370px, 100%); }
+#panel h1 { font-size: 52px; line-height: .95; margin: 0 0 8px; letter-spacing: -.01em; }
+#panel p { margin: 0 0 12px; font-size: 18px; max-width: 34ch; } #panel .note { font-size: 15.5px; color: #c9c5bd; margin: 6px 0 12px; }
+#panel .bar { height: 4px; background: rgba(243,239,232,.18); border-radius: 2px; margin-bottom: 14px; } #panel .bar i { display: block; height: 100%; width: 0; background: #35b8b0; border-radius: 2px; transition: width .3s; }
+#panel button, #panel .file span, #panel select { font: inherit; color: inherit; min-height: 46px; padding: 0 16px; border-radius: 9px; border: 1px solid rgba(243,239,232,.24); background: rgba(20,22,29,.72); cursor: pointer; }
+#panel button.main { width: 100%; font-size: 23px; min-height: 54px; background: #35b8b0; border-color: #35b8b0; color: #06201f; margin: 4px 0 10px; }
+#panel .file { display: block; position: relative; } #panel .file input { position: absolute; opacity: 0; inset: 0; width: 100%; } #panel .file span { display: grid; place-items: center; }
+#panel :is(button, select, a, summary):focus-visible, #panel .file input:focus-visible + span { outline: 3px solid #ffd479; outline-offset: 2px; }
+#cars { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 8px; } #cars button { min-height: 44px; } #cars button[aria-checked=true] { background: #f3efe8; color: #14161d; }
+#panel .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 46px; font-size: 19px; } #panel .row input { flex: 1; max-width: 200px; accent-color: #35b8b0; }
+#panel .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; } #panel summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-size: 19px; } #keys { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; font-size: 17px; margin: 2px 0 10px; } #keys b { color: #8fe0da; }
+#panel .back { color: #d9d5cd; display: inline-flex; align-items: center; min-height: 44px; }
+#turn { display: none; position: fixed; inset: 0; z-index: 20; background: #0d0e12; place-items: center; font-size: 24px; }
+@media (orientation: portrait) and (max-width: 700px) { #turn { display: grid; } }
+@media (max-height: 430px) { #panel h1 { font-size: 38px; } #speed b { font-size: 27px; } }
+@media (prefers-reduced-motion: reduce) { #hint, #panel .bar i { transition: none; } }

@@ -21,6 +21,7 @@ export const CATEGORIES = [
   { id: 'graphics', label: 'Video Quality', items: [
     { key: 'quality', label: 'Texture Resolution', type: 'choice', options: [['auto', 'Automatic'], ['v1080', '1080p'], ['v2160', '4K (2160p)']], desc: '4K needs Unlock 4K Ultra (main menu, 30 minutes per unlock). Automatic picks the best your device handles smoothly.' },
     { key: 'adaptiveQuality', label: 'Adaptive Quality', type: 'toggle', desc: 'Drop from 4K to 1080p once if this device drops too many frames. Never switches back and forth.' },
+    { key: 'driveGraphics', label: 'Drive Graphics', type: 'choice', options: [['auto', 'Automatic'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['max', 'Maximum']], desc: 'For the Drive mode. Medium is meant for an iPhone 11. Maximum turns everything on: sharpest shadows, live reflections, four times the smoothing, the most smoke and grass. It needs strong hardware.' },
     { key: 'transitionStyle', label: 'Camera Transitions', type: 'choice', options: [['measured', 'Smooth'], ['cuts', 'Instant']], desc: 'Smooth blends camera turns; Instant switches immediately.' },
     { key: 'freeCamera', label: 'Free Camera', type: 'toggle', desc: 'Look anywhere around Lucia with the LOOK stick. Restart the scene after changing this.' },
     { key: 'directControl', label: 'Stick-Driven Camera', type: 'toggle', desc: 'The camera and walking follow your thumb: let go and they stop, push back and they turn back. The camera recentres behind Lucia after a moment. Off = each push plays a full move.' },

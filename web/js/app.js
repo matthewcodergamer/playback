@@ -208,7 +208,7 @@ async function boot() {
   const main = new MainMenu(ui, {
     background: async () => { const v = firstIdleVariant(); return v ? loader.get(v) : ''; }, poster: bgStill,
     items: [['continue', 'Continue', 'Resume at your last position'], ['start', 'Start Prologue', 'Opening cinematic, then Lucia at the window'],
-            ['window', 'Skip to Gameplay', 'Begin at the prison window'], ['room3d', 'Explore the Cell', 'Beta: walk through the room with a free camera'], ['downloads', 'Downloads', 'Offline scenes & storage'],
+            ['window', 'Skip to Gameplay', 'Begin at the prison window'], ['room3d', 'Explore the Cell', 'Beta: walk through the room with a free camera'], ['drive', 'Drive', 'Take a car around town: crash it, scratch it, wash it, repair it'], ['downloads', 'Downloads', 'Offline scenes & storage'],
             ['ultra', 'Unlock 4K Ultra', 'Watch a short ad: 4K picture for 30 minutes'], ['settings', 'Settings'], ['layout', 'Controller Layout']],
     onSelect: id => {
       // full-screen ad breaks on menu choices (Google shows one at most every 30 s; otherwise this returns at once)
@@ -220,6 +220,7 @@ async function boot() {
       else if (id === 'downloads') { main.hide(); ads.interstitial('browse', 'menu_downloads').then(() => { downloads.show().then(() => ads.display(downloads.root)); }); }
       else if (id === 'layout') { main.hide(); ads.interstitial('browse', 'menu_layout').then(() => chooser.show()); }
       else if (id === 'room3d') location.href = 'lab/window3d.html';
+      else if (id === 'drive') location.href = 'drive/index.html';
       else if (id === 'ultra') unlockUltra();
     } });
   // Rewarded ad: 4K picture for 30 minutes (real: the 2160p copies are only streamed while unlocked).

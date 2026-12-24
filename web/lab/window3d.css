@@ -21,5 +21,7 @@ button:focus-visible, label:focus-within { outline: 2px solid var(--sun); outlin
 .stick i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: rgba(244,239,233,.34); border: 1px solid rgba(244,239,233,.5); }
 .stick b { position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font-size: 12px; letter-spacing: .06em; color: var(--dim); }
 #move { left: max(22px, env(safe-area-inset-left)); } #look { right: max(22px, env(safe-area-inset-right)); }
-#move.off { opacity: .35; }
+#say { position: fixed; left: 160px; right: 160px; bottom: max(26px, env(safe-area-inset-bottom)); text-align: center; font: 500 19px/1.3 system-ui, sans-serif; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); pointer-events: none; z-index: 2; }
+#tap { position: fixed; left: 50%; top: 26%; transform: translateX(-50%); padding: 9px 16px; border-radius: 8px; background: var(--pane); color: var(--ink); pointer-events: none; z-index: 2; }
+#tap[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { #load { transition: none; } }

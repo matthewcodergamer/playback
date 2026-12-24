@@ -32,29 +32,83 @@ fr('obs',30.9,43.8,-5.5,10.,1.15,'metal_blue',.8); quad('obs glass',[(42.8,9.,ZB
 fr('door',13.1,29.4,FL,11.2,1.15,'metal_blue',.8); box('door leaf',14.2,28.3,FL+.1,10.1,ZB-.2,ZB+.05,'metal_blue',.04,.9); quad('door glass',[(23.7,6.1,ZB-.23),(21.5,6.1,ZB-.23),(21.5,-2.,ZB-.23),(23.7,-2.,ZB-.23)],'dark',1.); box('door plate',14.9,16.3,-6.4,-3.4,ZB-.3,ZB-.15,'metal',.04,.8)
 box('mirror',-10.15,-6.15,-.15,4.45,ZB-.18,ZB,'metal',.05,1.2)
 # sink and toilet: one steel unit
-box('sink back',-9.2,-5.2,-9.,-4.9,ZB-1.2,ZB,'metal',.1,1.); lathe('sink bowl',[(0,-7.6),(1.1,-7.5),(1.75,-6.6),(1.85,-5.9),(1.95,-5.8),(1.9,-5.7),(1.7,-5.9),(1.2,-6.9),(0,-7.1)],(-7.2,0,ZB-2.9),'metal',28,1.); box('sink body',-9.,-5.4,FL,-8.4,ZB-2.6,ZB,'metal',.2,.8); lathe('toilet',[(1.1,FL),(1.2,-14.),(1.75,-12.2),(1.85,-11.4),(1.9,-11.2),(1.35,-11.2),(1.2,-12.),(0,-12.8)],(-7.2,0,ZB-4.6),'metal',28,1.)
+# measured from five camera positions: back panel with the taps, basin, body with bevelled front, bowl with rim
+SX,SY,SW=-8.2,-6.42,2.235; box('sink back',SX-SW,SX+SW,SY-.1,-5.24,ZB-.85,ZB,'metal',.05,1.6)
+def steel_unit():
+    pl=[(-SW,ZB),(-SW,61.5),(-1.18,59.62),(1.18,59.62),(SW,61.5),(SW,ZB)]; bm=bmesh.new()
+    lo=[bm.verts.new(b(SX+x,FL,z)) for x,z in pl]; hi=[bm.verts.new(b(SX+x,SY,z)) for x,z in pl]
+    for q in range(5): bm.faces.new((lo[q],lo[q+1],hi[q+1],hi[q]))
+    n=48; per=[]; seg=[math.dist(pl[q],pl[(q+1)%6]) for q in range(6)]; T=sum(seg)
+    for a in range(n):                                              # outline points in the same directions as the basin's rim
+        w=2*math.pi*a/n; dx,dz=math.cos(w),math.sin(w); c=(0,61.95); best=None
+        for q in range(6):
+            (x0,z0),(x1,z1)=pl[q],pl[(q+1)%6]; ex,ez=x1-x0,z1-z0; det=dx*(-ez)+dz*ex
+            if abs(det)<1e-9: continue
+            t=((x0-c[0])*(-ez)+(z0-c[1])*ex)/det; u=(dx*(z0-c[1])-dz*(x0-c[0]))/det
+            if t>0 and -1e-6<=u<=1+1e-6: best=t if best is None else min(best,t)
+        per.append((c[0]+dx*best,c[1]+dz*best))
+    out=[bm.verts.new(b(SX+x,SY+.06,z)) for x,z in per]; prev=out
+    skirt=[bm.verts.new(b(SX+x,SY-.12,z)) for x,z in per]
+    for a in range(n): bm.faces.new((skirt[a],skirt[(a+1)%n],out[(a+1)%n],out[a]))
+    for rx,rz,y in ((1.74,1.52,SY+.07),(1.66,1.44,SY+.02),(1.56,1.34,SY-.16),(1.36,1.15,SY-.62),(1.0,.82,SY-.98),(.45,.36,SY-1.12),(.14,.12,SY-1.16)):
+        ring_=[bm.verts.new(b(SX+rx*math.cos(2*math.pi*a/n),y,61.75+rz*math.sin(2*math.pi*a/n))) for a in range(n)]
+        for a in range(n): bm.faces.new((prev[a],prev[(a+1)%n],ring_[(a+1)%n],ring_[a]))
+        prev=ring_
+    bm.faces.new(prev); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); me=bpy.data.meshes.new('sink body'); bm.to_mesh(me); return obj('sink body',me,'metal',1.5)
+steel_unit()
+def steel_bowl():                                                   # toilet: an oval that grows out of the front of the unit
+    n=40; bm=bmesh.new(); prev=None; pr=[(1.50,1.75,FL,58.9),(1.46,1.70,-14.7,58.9),(1.62,1.9,-13.6,58.6),(1.92,2.2,-12.5,58.35),(2.05,2.36,-11.85,58.25),(2.06,2.38,-11.55,58.22),(1.98,2.29,-11.42,58.22),(1.62,1.86,-11.46,58.2),(1.50,1.72,-11.75,58.2),(1.30,1.45,-12.7,58.35),(.85,.95,-13.5,58.6),(.42,.5,-13.75,58.75)]
+    for rx,rz,y,cz in pr:
+        r=[bm.verts.new(b(SX-.1+rx*math.cos(2*math.pi*a/n),y,cz+rz*math.sin(2*math.pi*a/n))) for a in range(n)]
+        if prev: 
+            for a in range(n): bm.faces.new((prev[a],prev[(a+1)%n],r[(a+1)%n],r[a]))
+        prev=r
+    bm.faces.new(prev); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); me=bpy.data.meshes.new('toilet'); bm.to_mesh(me); return obj('toilet',me,'metal',1.7,True)
+steel_bowl()
+for x in (-1.05,0.,.95): tube('tap%d'%int(x*10),[(SX+x,-5.78,ZB-.86),(SX+x,-5.78,ZB-1.02-(.55 if x==0 else 0)),*([(SX,-6.02,ZB-1.72)] if x==0 else [])],.12 if x==0 else .17,'metal',10,1.4)
 # partition: post from floor to ceiling, holed panel, small ledge
 box('post',1.85,2.75,FL,CE,43.6,44.5,'metal_blue',.05,1.1); box('post foot',1.5,3.1,FL,FL+.15,43.2,44.9,'metal_blue',.03,.8); box('panel',2.18,2.42,-12.1,2.8,44.5,ZB-1.4,'steel',.03,1.1); poly('panel arm',[(2.3,3.7,ZB-1.5),(2.3,3.7,ZB-.3),(2.3,-1.,ZB-.3),(2.3,-1.,ZB-1.5)],.25,0,'metal_blue',.03,.5); box('ledge',.9,2.2,-5.5,-5.3,49.,54.,'steel',.03,.8)
-tube('rope',[(2.3-13.3*t,11.3-1.9*4*t*(1-t)-.6*t,44.-1.5*t) for t in np.linspace(0,1,16)],.09,'linen',6,.4)
+tube('rope',[(2.3-13.3*t,11.3-1.9*4*t*(1-t)-.6*t,44.-1.5*t) for t in np.linspace(0,1,22)],.15,'linen',8,.8)
 def curtain():
     bm=bmesh.new(); bmesh.ops.create_grid(bm,x_segments=70,y_segments=24,size=.5)
     for v in bm.verts: s,t=v.co.x+.5,.5-v.co.y; x=-17.0+s*(5.2+1.6*(1-t)); v.co=b(x,11.-t*27.,42.6-.4*s+math.sin(s*34)*.55*(.55+.45*t)+.2*math.sin(s*11+t*3))
     me=bpy.data.meshes.new('curtain'); bm.to_mesh(me); return obj('curtain',me,'linen',.8,True)
 curtain()
 # desk along the left wall, with books, a blue cloth and paper rolls
-box('desk top',X0+.05,-10.95,-4.5,-4.2,13.2,30.65,'metal',.05,1.5); box('desk side',-11.2,-10.95,FL,-4.24,13.2,30.6,'metal_blue',.03,1.1); box('desk end',X0+.1,-11.,FL,-4.3,30.4,30.62,'metal_blue',.03,.8); box('desk front',X0+.1,-11.,FL,-4.3,13.2,13.4,'metal_blue',.03,.4)
-bin_('desk bin',(-13.5,FL,31.9),(3.,2.2),5.2,'dark',.7)
+DY=-4.55; box('desk top',X0+.05,-10.98,DY-.3,DY,13.2,31.35,'metal',.05,1.7); box('desk side',-11.24,-11.0,FL,DY-.04,13.2,31.3,'metal_blue',.03,1.1); box('desk end',X0+.1,-11.05,FL,DY-.1,31.1,31.33,'metal_blue',.03,.8); box('desk front',X0+.1,-11.05,FL,DY-.1,13.2,13.4,'metal_blue',.03,.4)
+bin_('desk bin',(-13.5,FL,33.4),(3.,2.2),5.2,'dark',.7)
 def slab(n,c,y0,y1,m,d):   # flat thing with four corners
     bm=bmesh.new(); lo=[bm.verts.new(b(x,y0,z)) for x,z in c]; hi=[bm.verts.new(b(x,y1,z)) for x,z in c]; bm.faces.new(hi); bm.faces.new(lo[::-1])
     for i in range(4): bm.faces.new((lo[i],lo[(i+1)%4],hi[(i+1)%4],hi[i]))
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces); me=bpy.data.meshes.new(n); bm.to_mesh(me); return obj(n,me,m,d)
-slab('book red',[(-14.55,26.4),(-12.35,26.25),(-12.1,28.85),(-14.2,29.2)],-4.2,-3.95,'redcan',1.8); slab('book',[(-14.2,24.45),(-11.9,24.1),(-11.35,25.95),(-13.75,26.35)],-4.2,-3.4,'snack',1.8)
-box('books flat',X0+.15,-14.5,-4.2,-2.5,19.5,22.2,'snack',.05,1.6,.06); box('books upright',X0+.15,-14.6,-4.2,-1.4,15.2,19.2,'redcan',.05,1.6)
-for i,(x,z,h,k) in enumerate(((-15.25,25.0,1.75,1.),(-16.35,24.0,1.75,1.),(-16.3,25.7,2.9,1.))): lathe('desk roll%d'%i,[(.2,-4.2),(.6*k,-4.18),(.64*k,-4.12),(.64*k,-4.26+h),(.6*k,-4.2+h),(.2,-4.22+h)],(x,0,z),'paper_white',26,1.5)
-lathe('desk cup',[(0,.04),(.455,.04),(.47,0),(.49,.02),(.585,1.38),(.62,1.43),(.62,1.49),(.57,1.49),(.475,.14),(0,.12)],(-15.6,-4.2,22.9),'cup',30,1.5)
-pillow('desk cloth',(-12.9,-4.12,22.1),(4.4,2.9),.25,'blanket',1.7,.24,.02,2)
+slab('book red',[(-12.22,28.94),(-14.10,29.25),(-14.60,26.5),(-12.70,26.2)],DY,-4.12,'redcan',2.4); slab('book',[(-11.25,25.70),(-13.76,26.23),(-14.05,24.6),(-11.6,23.96)],DY,-3.92,'snack',2.4)
+slab('books stack a',[(-14.9,18.05),(-14.93,21.83),(-17.15,21.83),(-17.15,18.05)],DY,-3.78,'snack',1.9); slab('books stack b',[(-14.85,18.2),(-14.88,21.45),(-17.1,21.45),(-17.1,18.2)],-3.78,-3.06,'snack',1.9); slab('books stack c',[(-14.44,18.42),(-14.45,20.85),(-16.99,21.06),(-16.8,18.44)],-3.06,-2.35,'dark',2.1)
+for i,(z0,z1,h,m_) in enumerate(((16.94,17.82,2.35,'redcan'),(16.38,16.88,2.2,'redcan'),(15.68,16.3,2.25,'metal_blue'),(15.16,15.62,2.05,'green'),(14.5,15.1,2.3,'snack'))): box('books upright%d'%i,X0+.12,-14.92-.05*i,DY,DY+h,z0,z1,m_,.05,1.7)
+for i,(x,z,y) in enumerate(((-15.18,24.70,DY),(-16.11,23.62,DY),(-16.20,25.98,DY),(-15.83,24.72,-3.13))): lathe('desk roll%d'%i,[(.2,0),(.60,.02),(.64,.08),(.64,1.32),(.60,1.40),(.2,1.40),(.2,.7)],(x,y,z),'paper_white',30,2.0)
+lathe('desk cup',[(0,.04),(.455,.04),(.47,0),(.49,.02),(.60,1.50),(.64,1.55),(.64,1.62),(.59,1.62),(.475,.14),(0,.12)],(-16.2,DY,22.42),'cup',32,2.0)
+def desk_towel():                                                   # dark blue towelling: hangs over the edge, folds across the top
+    S,T=46,34; V=[]; q=lambda t: (1-t)**2*np.array([-14.29,20.89])+2*t*(1-t)*np.array([-15.9,22.55])+t*t*np.array([-14.16,24.11])
+    for i in range(S):
+        s_=i/(S-1)
+        for k in range(T):
+            t=k/(T-1); e=np.array([-10.9,21.1+3.2*t]); hz=20.95+1.6*t+.25*math.sin(t*7)
+            if s_<.30: w=s_/.30; x=-10.80-.03*math.sin(t*11); y=DY+.14-(1-w)*(3.0-.9*t); z=hz*(1-w)+e[1]*w; x+=.10*math.sin(t*13+w*3)*(1-w)
+            else:
+                w=(s_-.30)/.70; p=e*(1-w)+q(t)*w; x,z=p; u=(t-.5); ridge=.42*math.exp(-((u-.10+.30*w)/.13)**2)*math.sin(min(1,w*1.6+.15)*math.pi*.62)+.26*math.exp(-((u+.28-.12*w)/.10)**2)*(.3+w*.7); y=DY+.10+ridge+.05*math.sin(w*9+t*5)
+                if w<.1: y+=.03
+            V.append((x,y,z))
+    me=bpy.data.meshes.new('towel desk'); me.from_pydata([b(*v) for v in V],[],[(i*T+k,i*T+k+1,(i+1)*T+k+1,(i+1)*T+k) for i in range(S-1) for k in range(T-1)]); return obj('towel desk',me,'blanket',2.4,True)
+desk_towel()
 # ---------------------------------------------------------------- lamps
-for i,x in enumerate((2.8,22.6,42.4,62.2)): box('lamp%d'%i,x-1.9,x+1.9,CE-.6,CE,28.8,47.5,'steel',.04,.3); quad('lamp%d light'%i,[(x-1.6,CE-.64,29.1),(x+1.6,CE-.64,29.1),(x+1.6,CE-.64,47.2),(x-1.6,CE-.64,47.2)],'lamp',.5)
+for i,x in enumerate((4.35,24.15,43.95,63.75)):                      # louvred panels 62 x 160 cm in a dark frame (outer pair of edges measured: 60.1-67.3, 29.0-46.6)
+    for n,a in (('l',(x-3.62,x-3.42,28.7,46.9)),('r',(x+3.42,x+3.62,28.7,46.9)),('n',(x-3.42,x+3.42,28.7,28.95)),('f',(x-3.42,x+3.42,46.65,46.9))): box('lamp%d frame %s'%(i,n),a[0],a[1],CE-.62,CE,a[2],a[3],'dark',.03,.3)
+    quad('lamp%d light'%i,[(x-3.42,CE-.45,28.95),(x+3.42,CE-.45,28.95),(x+3.42,CE-.45,46.65),(x-3.42,CE-.45,46.65)],'lamp',.7)
+for i,(x,z,wx,wz) in enumerate(((9.35,53.8,1.3,2.0),(33.3,10.3,1.45,1.75),(53.2,9.4,1.45,1.75),(9.4,10.0,1.45,1.75))):   # air vents (the last one invented, by the pattern of the others)
+    for n,a in (('l',(x-wx,x-wx+.35,z-wz,z+wz)),('r',(x+wx-.35,x+wx,z-wz,z+wz)),('n',(x-wx+.35,x+wx-.35,z-wz,z-wz+.35)),('f',(x-wx+.35,x+wx-.35,z+wz-.35,z+wz))): box('ceiling vent%d %s'%(i,n),a[0],a[1],CE-.16,CE,a[2],a[3],'ceiling',.03,1.)
+    quad('ceiling vent%d dark'%i,[(x-wx+.3,CE-.02,z-wz+.3),(x+wx-.3,CE-.02,z-wz+.3),(x+wx-.3,CE-.02,z+wz-.3),(x-wx+.3,CE-.02,z+wz-.3)],'dark',.4)
+    for k in range(9): c=z-wz+.35+(2*wz-.7)*(k+.5)/9; box('ceiling vent%d slat%d'%(i,k),x-wx+.35,x+wx-.35,CE-.14,CE-.06,c-.07,c+.05,'metal',0,.6)
+for i,(x,z) in enumerate(((34.8,39.3),(13.8,39.3))): lathe('ceiling detector%d'%i,[(0,-.62),(.55,-.6),(.72,-.5),(.78,-.36),(1.02,-.30),(1.08,-.18),(1.08,0)],(x,CE,z),'ceiling',28,1.)
+lathe('ceiling post plate',[(.5,-.28),(.62,-.22),(1.05,-.10),(1.10,0)],(2.3,CE,44.05),'metal_blue',26,1.); box('conduit box',X1-.55,X1,10.9,12.0,32.2,33.3,'ceiling',.05,1.); tube('conduit',[(X1-.18,11.45,1.0),(X1-.18,11.45,32.2)],.12,'ceiling',8,.5)
 # ---------------------------------------------------------------- round table, stools, drain
 T=(37.89,43.82); TY=-7.80
 lathe('table',[(0,TY-.56),(7.3,TY-.56),(7.42,TY-.5),(7.42,TY-.16),(7.5,TY-.13),(7.5,TY-.03),(7.46,TY),(0,TY)],(T[0],0,T[1]),'metal_blue',96,1.5)

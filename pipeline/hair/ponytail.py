@@ -71,7 +71,7 @@ xs=np.linspace(-1,5,1200); sm=lambda v: gaussian_filter(np.interp(xs,[0,.11,.28,
 RX,RY=sm([.12,.14,.27,.42,.53,.57,.54,.49,.38,.25,.14]),sm([.12,.15,.25,.31,.34,.35,.35,.33,.29,.22,.16]); Rx=np.interp(s,xs,RX); Ry=np.interp(s,xs,RY)
 wi=ss(.05,.9,s)[...,None]; ho_=ho[:,None]*(1.15-.95*ss(.45,1.,t))[None,:,None]; sl_=s/LEN; open_=ss(.22,.85,sl_)[...,None]; off=LC[lock][:,None]*(1-.04*wi)+ro[rib][:,None]*(1+.55*open_)+(wo[wis]-ro[rib])[:,None]*(1.05-.80*open_)+ho_*(1-.45*open_); tw=.55*rng.normal(0,1,NL)[lock][:,None]*ss(.2,2.5,s); off=np.stack([off[...,0]*np.cos(tw)-off[...,1]*np.sin(tw),off[...,0]*np.sin(tw)+off[...,1]*np.cos(tw)],-1); nrm_=np.linalg.norm(off,axis=-1,keepdims=True); off=off/np.maximum(nrm_,1)*np.minimum(nrm_,1.18)
 # each lock's own wave: slack at first, tighter towards the ends, turning like a loose corkscrew
-lam=(np.clip(rng.normal(.95,.09,NL),.75,1.2)[lock]*rng.normal(1,.045,NR)[rib])*rng.normal(1,.008,n); am=np.clip(rng.normal(.100,.020,NR),.060,.135)[rib]*rng.uniform(.92,1.08,NW)[wis]; ph=(rng.random(NL)*6.28)[lock]+rng.normal(0,.42,NR)[rib]+rng.normal(0,.15,NW)[wis]+rng.normal(0,.06,n); sg=np.where(rng.random(NL)<.5,1,-1)[lock]; fi=ph[:,None]+2*np.pi*s/lam[:,None]*(1+.16*(s/LEN)**2); amp=(am*np.where(fz_:=rng.random(n)<.055,.7,1))[:,None]*ss(.16,.85,s)*(.95+.75*ss(.35,.95,s/LEN)); cx=off[...,0]*Rx+amp*np.cos(fi)*1.05; cy=off[...,1]*Ry+amp*np.sin(fi)*.75*sg[:,None]
+tight=(rng.random(NR)<.25); lam=(np.clip(rng.normal(1.04,.10,NL),.82,1.3)[lock]*(rng.normal(1,.05,NR)*np.where(tight,.80,1.))[rib])*rng.normal(1,.008,n); am=(np.clip(rng.normal(.104,.022,NR),.062,.145)*np.where(tight,.86,1.))[rib]*rng.uniform(.92,1.08,NW)[wis]; ph=(rng.random(NL)*6.28)[lock]+rng.normal(0,.42,NR)[rib]+rng.normal(0,.15,NW)[wis]+rng.normal(0,.06,n); sg=np.where(rng.random(NL)<.5,1,-1)[lock]; fi=ph[:,None]+2*np.pi*s/lam[:,None]*(1+.20*(s/LEN)**2); amp=(am*np.where(fz_:=rng.random(n)<.055,.7,1))[:,None]*ss(.16,.85,s)*(.95+.75*ss(.35,.95,s/LEN)); cx=off[...,0]*Rx+amp*np.cos(fi)*1.05; cy=off[...,1]*Ry+amp*np.sin(fi)*.82*sg[:,None]
 fz=fz_; fa=np.where(fz,.034,.0075)[:,None]*ss(.1,.8,s); cx=cx+fa*np.sin(s*rng.uniform(3,8,(n,1))+rng.random((n,1))*6.28)+fz[:,None]*rng.normal(0,.19,(n,1))*ss(.1,1.1,s); cy=cy+fa*np.sin(s*rng.uniform(3,8,(n,1))+rng.random((n,1))*6.28)+fz[:,None]*rng.normal(.03,.12,(n,1))*ss(.2,1.6,s)
 T=at(s,mid)+at(s,mx)*cx[...,None]+at(s,my)*cy[...,None]
 def clear(Q,m=.02,it=4,first=2):
@@ -86,7 +86,7 @@ def fly(n):            # short broken hairs that stand off the smooth part
     i=rng.integers(0,NHEAD,n); a=rng.integers(0,NP-12,n); m=rng.integers(5,11,n); q=np.empty((n,NP,3))
     for k in range(n): c=H[i[k],a[k]:a[k]+m[k]+1]; q[k]=np.stack([np.interp(u*m[k],np.arange(m[k]+1),c[:,b]) for b in range(3)],1)
     nr=grad(q.reshape(-1,3),f0).reshape(q.shape); up=(rng.uniform(.015,.10,n)*(1-.55*ss(2.1,2.55,q[:,0,1])))[:,None]*np.sin(np.pi*.80*u)[None]; sw=rng.normal(0,.07,(n,3)); return smooth(q+nr*up[...,None]+sw[:,None]*(u[None]**1.7)[...,None]+np.array([0,-.10,0])*(u**2.6)[None,:,None]*rng.random((n,1,1)),2)
-F1=fly(230)
+F1=fly(420)
 def curl(r,to,ln,am,lam_,out,n):       # wisps let go at the hairline
     k=len(r); nr=grad(r,f0); L=np.linalg.norm(to,axis=1,keepdims=True); q=np.empty((k,NP,3)); g=rng.random(k)*.6+rng.random()*6.28
     for j,x in enumerate(u): q[:,j]=r+to*x**.9*ln[:,None]+nr*(out[:,None]*np.sin(np.pi*min(x*.9+.05,1)))+np.array([0,-.42,0])*(x**2.0*ln[:,None]*L)+unit(np.cross(nr,to))*(am*np.sin(x*ln*L[:,0]*6.28/lam_+g)*x**.7)[:,None]
@@ -100,7 +100,12 @@ def ringlet(c,to,ln,am,lam_,per,spread,phase):      # one soft curl of a few hai
     for j,x in enumerate(u): sg_=x*l; a=am*ss(0,.35,x)*(1+.5*x); w_=f+6.283*sg_/lam_*(1+.5*x); q[:,j]=r+to*sg_[:,None]*(1-.18*x)+nr*(.05+a*(1+np.sin(w_)))[:,None]*ss(0,.15,x)+sd_*(a*np.cos(w_))[:,None]+np.array([0,-.42,0])*(x*x*l)[:,None]
     return clear(smooth(q,1),.02,2)
 for a in [((-.10,2.04,-1.28),(-.80,.18,.02),.50,.030,.95,5,.018,.4),((.30,2.04,-1.22),(.85,.02,.06),.62,.034,1.0,5,.018,2.),((-.44,1.93,-1.12),(-.45,-.62,.04),.62,.036,.85,4,.016,1.1),((.60,1.86,-1.0),(.22,-.85,.0),.55,.032,.80,4,.014,3.2),((-.81,1.50,-.66),(-.03,-1.,-.06),.85,.036,.80,5,.014,.2),((.81,1.50,-.66),(.03,-1.,-.06),.66,.034,.75,4,.014,2.4),((-.34,.42,.34),(-.05,-1.,.10),.50,.028,.8,4,.03,.7),((.38,.42,.32),(.08,-1.,.10),.62,.030,.9,5,.03,1.9)]: Q.append(ringlet(*a))
-b=roots(110,lambda p:(p[:,1]-hairline(p)<.06)); nn=grad(b,f0); to=unit(K-b); to=unit(to-nn*(to*nn).sum(1,keepdims=True)+rng.normal(0,.28,(len(b),3))); Q.append(curl(b,to*rng.uniform(.06,.17,(len(b),1)),np.ones(len(b)),np.full(len(b),.012),np.full(len(b),.5),rng.uniform(.01,.05,len(b)),0)); LOOSE=np.concatenate(Q)
+# baby hairs: fine curls let go all along the hairline, most of them in front of and behind the ears and at the nape
+for sd0 in (-1,1):
+    for th0 in (18,34,50,64,73,79,106,118,133,150,167):
+        for _ in range(2 if 70<th0<80 else 1):
+            th=np.radians(th0+rng.normal(0,4)); y=np.interp(np.degrees(th),TH,HL)+rng.uniform(-.03,.06); c=(sd0*np.sin(th)*.86,y,C[2]-np.cos(th)*.95); front=th0<50; to=(sd0*(.45 if front else .12)+rng.normal(0,.2),(-.35 if front else -1.)+rng.normal(0,.15),(.25 if front else (.25 if th0<100 else -.05))+rng.normal(0,.25)); Q.append(ringlet(c,to,rng.uniform(.22,.52)*(1.35 if 60<th0<85 else 1),rng.uniform(.022,.042),rng.uniform(.55,.95),int(rng.integers(1,4)),.009,rng.random()*6.28))
+b=roots(170,lambda p:(p[:,1]-hairline(p)<.06)); nn=grad(b,f0); to=unit(K-b); to=unit(to-nn*(to*nn).sum(1,keepdims=True)+rng.normal(0,.28,(len(b),3))); Q.append(curl(b,to*rng.uniform(.05,.13,(len(b),1)),np.ones(len(b)),np.full(len(b),.018),np.full(len(b),.11),rng.uniform(.01,.05,len(b)),0)); LOOSE=np.concatenate(Q)
 # loops that sag out of the tie at the nape
 i=rng.integers(0,NHEAD,90); q=H[i].copy(); nr=grad(q.reshape(-1,3),f0).reshape(q.shape); q+=nr*(rng.uniform(.01,.035,90)[:,None]*np.sin(np.pi*u)[None]**2)[...,None]; LOOP=smooth(q,2)
 # ---- all together. kind 0 combed, 1 tail, 2 flyaway, 3 tie

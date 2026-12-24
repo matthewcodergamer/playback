@@ -6,7 +6,7 @@
 
 | File it writes | What it is |
 |---|---|
-| `web/hair/hair.bin`, `web/hair/hair.json` | 7,616 hairs of 34 points, 53 guides (one for the combed part, one for each of 52 locks), a distance grid of head and shoulders for collisions |
+| `web/hair/hair.bin`, `web/hair/hair.json` | 7,920 hairs of 34 points, 53 guides (one for the combed part, one for each of 52 locks), a distance grid of head and shoulders for collisions |
 | `web/lab/w3d/stand.bin` | the mannequin |
 
 Page: `web/lab/hair.html`. Take hold of the tail to pull it, drag beside it to turn the head. **Hallway walk** and **Window turn** play her measured head and shoulder movement; the hair itself is simulated live each time.
@@ -18,9 +18,11 @@ Page: `web/lab/hair.html`. Take hold of the tail to pull it, drag beside it to t
 - **Turn from the window:** the shoulders follow the head after about a tenth of a second. The tail swings out to 30 degrees and spreads to 1.1 head-widths, then settles at 20 degrees against her back.
 - **Hallway walk:** while she looks left the tail lies over her right shoulder. When she looks ahead again the outer locks stay there for about half a second, so the tail opens like a fan, then they slide off and the whole tail swings across.
 
+- **Hair type:** dark brunette, loose waves that turn into curls towards the ends, a smooth combed-back top, fine baby hairs along the hairline, round the ears and at the nape.
+
 ## The movement
 
-`web/hair/hairsim.js`. Every lock is a chain of 16 joints with weight, springiness and air drag. Neighbours keep apart, cling a little and rub. Hair grips on top of the shoulders and glides down her back. Each lock has its own drag, so they drift apart when they swing.
+`web/hair/hairsim.js`. Every lock is a chain of 16 joints with weight, springiness and air drag. Neighbours keep apart, cling a little and rub. Hair grips on top of the shoulders and glides down her back. Each lock has its own drag, so they drift apart when they swing. A lock that moves broadside catches the air: it billows, its end lifts and it sinks back slowly. The fine hairs round the face have their own quick springs: they stay behind when the head goes, fly up and flutter back.
 
 One lesson worth keeping: every push between two joints needs its counter-push. An earlier version left it out, and the lower half of the tail folded up at every quick turn.
 
@@ -29,16 +31,16 @@ One lesson worth keeping: every push between two joints needs its counter-push. 
 | Turn from the window, seconds | .27 | .37 | .47 | .57 | .67 | .87 | 1.27 |
 |---|---|---|---|---|---|---|---|
 | How far the tail swings out, recorded | 17° | 25° | 30° | 28° | 25° | 22° | 20° |
-| Ours | 14° | 24° | 30° | 30° | 26° | 19° | 21° |
+| Ours | 12° | 22° | 28° | 29° | 26° | 20° | 21° |
 | How wide it spreads, recorded (units of 9 cm) | 1.90 | 1.72 | 1.27 | 1.05 | 1.00 | .95 | .90 |
-| Ours | 1.51 | 1.56 | 1.44 | 1.36 | 1.13 | .81 | .84 |
+| Ours | 1.50 | 1.52 | 1.37 | 1.31 | 1.07 | .86 | .84 |
 
 | Hanging still: depth below the tie, in head-widths | .15 | .27 | .40 | .55 | .80 | 1.05 | 1.25 | 1.40 |
 |---|---|---|---|---|---|---|---|---|
 | Width, recorded | .45 | .68 | .76 | .79 | .83 | .83 | .75 | .57 |
 | Ours | .44 | .58 | .70 | .76 | .70 | .59 | .45 | loose wisps |
 
-On the hallway walk the outline is 0.31 units (2.8 cm) off on average. The recorded numbers were read off the pictures, so they are good to a few hundredths and a few degrees.
+On the hallway walk the outline is 0.31 units (2.7 cm) off on average. The recorded numbers were read off the pictures, so they are good to a few hundredths and a few degrees.
 
 What still differs: the tail opens a little late at the start of the turn, fewer locks stay on the shoulder at 2.8 to 3.4 seconds of the walk, and the lower half is a little narrower than hers.
 

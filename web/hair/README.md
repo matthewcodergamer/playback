@@ -1,6 +1,6 @@
 # Ponytail: ready-made 3D hair for any character
 
-Real strands with real movement: up to 15,200 hairs, 52 locks that swing, open and lie on the shoulders. No build step and nothing to install. Copy this folder (`web/hair/`) into a project and use it.
+Real strands with real movement: up to 15,800 hairs, 52 locks that swing, open and lie on the shoulders. The hair type: thick dark brunette, wavy to curly, combed back into a low ponytail, with thin see-through ends and fine loose hairs round the face, ears and nape that lift and flutter when the head moves. No build step and nothing to install. Copy this folder (`web/hair/`) into a project and use it.
 
 **See it on a character:** https://matthewcodergamer.github.io/playback/hair/example.html (the whole code is in `example.html`)
 **Play with it:** https://matthewcodergamer.github.io/playback/lab/hair.html
@@ -43,7 +43,7 @@ hair.draw({ view, projection, width, height, light: { direction, color, sky, gro
 
 | What | How |
 |---|---|
-| Colour | `hair.color = [r, g, b]` (linear). Dark brown `[.052,.031,.020]`, copper `[.180,.055,.018]`, honey `[.270,.150,.068]`, black `[.016,.013,.012]` |
+| Colour | `hair.color = [r, g, b]` (linear). Dark brunette `[.034,.022,.0155]` (as it comes), brown `[.066,.032,.018]`, copper `[.180,.055,.018]`, honey `[.270,.150,.068]`, black `[.016,.013,.012]` |
 | The scalp pokes through, or the hair floats | make `width` a little bigger or smaller, or move `center` |
 | It sits crooked | `forward` and `up` must be right for the moment `bind` runs |
 | After a cut or a teleport | `hair.settle()` |
@@ -72,5 +72,5 @@ It does all of this by itself:
 | `three.js` | the way in for three.js |
 | `strands.js` | drawing |
 | `hairsim.js` | movement |
-| `hair.bin`, `hair.json` | the hairs (3.9 MB), written by `pipeline/hair/ponytail.py` |
+| `hair.bin`, `hair.json` | the hairs (4.0 MB), written by `pipeline/hair/ponytail.py` |
 | `example.html` | the smallest complete example |

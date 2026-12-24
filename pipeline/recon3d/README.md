@@ -7,7 +7,7 @@ Everything runs on a normal computer without a graphics card. Nothing is compute
 |---|---|---|
 | Modelled room | 303 parts built in Blender at positions measured in the recordings; textures pulled from the solved frames, the rest from matched materials and fitted light | `cell.bin`, `atlas.webp`, `share.webp` |
 | Captured room | 39,720 3D splats trained from the recordings with her masked out: the bunk, blanket, pillows, shelf and tray beside the window | `detail.bin` |
-| Lucia | 22 cut-outs with soft hair edges over an 80 degree sweep, each on a relief with measured depth; plain hem, trousers and arms below for views from further back | `f00..f21.webp`, `figure.bin`, `legs.bin` |
+| Her | a skinned, animated model of our own, dressed by `character.py`, playing two standing idles | `her.bin`, `her_pose.bin`, `her.json`, `her_face.webp`, `her_iris.webp` |
 | Yard | living 3.2 s loop joined from three stretches, on a relief 9 to 170 units behind the glass | `yard.mp4`, `yard.bin` |
 | Sun and air | one sun direction for shafts, dust and light share | in the page |
 
@@ -21,6 +21,9 @@ Work folder `/tmp/h/w`; the scripts keep their absolute work paths. Input: camer
 5. `mkatlas.py`, `atlas.cpp`, `fit.py`: textures from the frames, light fitted, sheet finished.
 6. `yard.py`, `ymos.py`, `yliv.py`, `yrel.py`: distance of the yard, its picture, the living loop, brightness.
 7. `cut.py`: cut-outs. 8. `packw.py`: files for the browser.
+
+`character.py model.glb` builds her from a rigged model (the model file itself is not kept here). The `f??.webp`, `figure.bin`
+and `legs.bin` cut-outs from steps 7 and 8 are no longer loaded by the page.
 
 ## The whole cell (`room/`)
 The first version only covered the window corner. `room/` holds the scripts that extended it to the whole cell, from the recording that walks through it. Work folder `/tmp/c`; it reads the results of the steps above.

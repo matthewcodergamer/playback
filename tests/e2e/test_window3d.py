@@ -1,11 +1,12 @@
 """The 3D window scene (web/lab/window3d.html), inspected from outside: is it a real space?
 Objects must move against each other exactly as their distance says, no hole may open anywhere a player can stand, the picture must
 stay close to what was recorded from the same spots, and the sticks must behave: no input, no camera movement, but a living scene."""
-import base64, os, time
+import base64, json, os, time
 import cv2, numpy as np, pytest
 from test_gameplay import server, browser  # noqa: F401
 from test_touch import Touch
 REF = os.path.join(os.path.dirname(__file__), "ref3d")
+HER = os.path.join(os.path.dirname(__file__), "..", "..", "web", "lab", "w3d")
 SETTLE = "async (j) => { const L = __lab; L.her.fixed = j.turn ?? 0; Object.assign(L.on, { detail: true, cell: true, figure: true, yard: true, sun: true, clay: false, probe: false }, j.on || {}); if (j.follow) L.follow(...j.follow); L.still({ ...(j.view || {}), time: j.time || 0 }); await new Promise(r => setTimeout(r, 450)); L.still({ time: j.time || 0 }); await new Promise(r => setTimeout(r, 150)); L.still({ time: j.time || 0 }); return document.querySelector('#view').toDataURL('image/png'); }"
 
 
@@ -41,17 +42,31 @@ def test_no_hole_anywhere_a_player_can_stand(lab):
 
 
 def test_close_to_the_recorded_picture(lab):
-    import json
     for r in json.load(open(os.path.join(REF, "views.json"))):                    # four places at the window, four along the walk through the cell; people are masked out
         want = cv2.imread(os.path.join(REF, r["image"])).astype(np.float32); m = cv2.imread(os.path.join(REF, r["mask"]), 0) > 0; got = cv2.resize(shot(lab, view=r["view"], on=dict(figure=r["her"])), (want.shape[1], want.shape[0]), interpolation=cv2.INTER_AREA).astype(np.float32)
         d = np.abs(cv2.GaussianBlur(want, (0, 0), 1.5) - cv2.GaussianBlur(got, (0, 0), 1.5))[m].mean(); print(r["image"], "mean difference %.1f of 255" % d); assert d < 20
 
 
-def test_she_sways_as_recorded_and_turns_her_head_alone(lab):
-    v = np.array(lab.evaluate("() => Array.from({ length: 153 }, (_, i) => [...__lab.swayAt(i / 15)])")).reshape(153, 36, 28, 2); step = np.abs(np.diff(v, axis=0)).max((1, 2, 3))
-    print("largest step between frames %.3f, over the seam %.3f, widest swing %.2f" % (step[:-1].max(), step[-1], np.ptp(v[..., 0], axis=0).max())); assert np.abs(v[0] - v[152]).max() < .02 and step[-1] <= step.max() + 1e-6, "the movement closes on itself without a jump"; assert .3 < np.ptp(v[..., 0], axis=0).max() < 1.5
-    a, b, c = (shot(lab, follow=[23, -6], turn=t).astype(int) for t in (0, 14, -14)); h, w = a.shape[:2]; p = lab.evaluate("() => [__lab.project([-1.32, 1.3, 4.81], 896, 504), __lab.project([-.4, -2.7, 5.1], 896, 504)]"); box = lambda q, r: (slice(int(q[1]) - r, int(q[1]) + r), slice(int(q[0]) - r, int(q[0]) + r))
-    head = [np.abs(a - o)[box(p[0], 45)].mean() for o in (b, c)]; shirt = [np.abs(a - o)[box(p[1], 22)].mean() for o in (b, c)]; print("change in head", np.round(head, 1), "shirt", np.round(shirt, 1)); assert min(head) > 5 and max(shirt) < .3 * min(head)
+def her_mesh():
+    """Her file as the page reads it: 32 bytes a vertex (position, normal and material, texture place, four bones, four weights)."""
+    H = json.load(open(os.path.join(HER, "her.json"))); v = np.frombuffer(open(os.path.join(HER, "her.bin"), "rb").read(), np.uint8, H["verts"] * 32).reshape(-1, 32)
+    return H, v[:, :12].copy().view(np.float32), v[:, 15], v[:, 20:28].copy().view(np.uint16), v[:, 28:32] / 255.0
+
+
+def test_she_moves_without_a_jump(lab):
+    """She is a skinned figure playing two idles in turn: she is never frozen, one idle crosses into the other and the loop closes without a jump."""
+    m = np.array(lab.evaluate("() => { const h = __lab.G.her, P = h.clips.reduce((a, n) => a + n / h.fps - .9, 0), N = Math.round(P * 30); return Array.from({ length: N + 1 }, (_, i) => Array.from(__lab.poseAt(P + i * P / N))); }"))
+    H, p, _, j, w = her_mesh(); p, j, w = p[::7], j[::7], w[::7]; q = np.c_[p, np.ones(len(p))]; m = m.reshape(len(m), H["joints"], 3, 4)
+    at = np.array([np.einsum("vb,vbij,vj->vi", w, f[j], q) for f in m]); step = np.linalg.norm(np.diff(at, axis=0), axis=2).max(1) * 100; wide = np.linalg.norm(at - at[0], axis=2).max() * 100
+    print("fastest point per frame: typical %.2f cm, most %.2f cm, seam %.2f cm; widest movement %.1f cm" % (np.median(step), step.max(), np.linalg.norm(at[0] - at[-1], axis=1).max() * 100, wide))
+    assert np.linalg.norm(at[0] - at[-1], axis=1).max() < .005; assert step.max() < 5; assert wide > 2
+
+
+def test_she_is_dressed():
+    """Only her face, neck and forearms are bare: nothing from the collar to the ankles is skin."""
+    H, p, kind, _, _ = her_mesh()
+    body = (np.abs(p[:, 0]) < .14) & (p[:, 1] > H["ground"] + .1) & (p[:, 1] < .36)
+    assert body.sum() > 1000 and set(np.unique(kind[body])) <= {3, 4}, "shirt and trousers only"
 
 
 def test_going_round_her_is_smooth(lab):

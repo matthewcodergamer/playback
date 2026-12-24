@@ -1,4 +1,4 @@
-// The window scene as a real 3D place: a modelled room, captured detail, Lucia as her own layer, a living yard and one sun for all of them.
+// The window scene as a real 3D place: a modelled room, captured detail, Lucia as an animated figure, a living yard and one sun for all of them.
 // Room axes: x right along the window wall, y up, z from the glass into the room. The main game does not load this file.
 const $ = (q) => document.querySelector(q), Q = new URLSearchParams(location.search), D2R = Math.PI / 180;
 const cv = $('#view'), DIR = new URL('w3d/', import.meta.url);
@@ -10,7 +10,8 @@ const on = { detail: true, cell: true, figure: true, yard: true, sun: true, clay
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
-const HEAD = [-1.32, 1.33, 4.81], FOV_Y = 49;            // where she stands; the recorded camera's opening angle
+const HEAD = [-1.32, 1.33, 4.81], FOV_Y = 49;            // where her head is; the recorded camera's opening angle
+const FLOOR = -16.4, TALL = 11;                             // the cell's floor; room units in a metre
 
 // ------------------------------------------------------------------ shaders
 const HEADER = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp usampler2D;\n';
@@ -22,12 +23,6 @@ const prog = (v, f, name) => {
   return { p, u };
 };
 const CAM = 'uniform mat3 uR;uniform vec3 uC;uniform vec4 uP;vec4 proj(vec3 w){vec3 v=uR*(w-uC);const float n=.1,f=700.;return vec4(v.x*uP.x,v.y*uP.y,(f+n)/(f-n)*v.z-2.*f*n/(f-n),v.z);}\n';
-// her pose: sway of head, both shoulders and ponytail as followed in a recording; the head can turn on its own
-const POSE = `const vec2 SPINE=vec2(-1.33,4.71);uniform float uTurn;
-float turnAt(vec3 w){float k=clamp((w.y+2.5)/2.5,0.,1.);return uTurn*k*k*k*(k*(k*6.-15.)+10.);}
-uniform sampler2D uMove;uniform vec4 uBox;uniform vec2 uRt;vec2 moved(vec3 w){vec2 g=vec2(textureSize(uMove,0))-1.,p=clamp(vec2((dot(w.xz-vec2(-1.32,4.81),uRt)-uBox.x)/(uBox.y-uBox.x),(w.y-uBox.z)/(uBox.w-uBox.z)),0.,.9999)*g;ivec2 i=ivec2(p);vec2 f=p-vec2(i);return mix(mix(texelFetch(uMove,i,0).xy,texelFetch(uMove,i+ivec2(1,0),0).xy,f.x),mix(texelFetch(uMove,i+ivec2(0,1),0).xy,texelFetch(uMove,i+ivec2(1,1),0).xy,f.x),f.y);}
-vec3 pose(vec3 w){vec2 d=moved(w)*smoothstep(-16.2,-3.,w.y);float a=turnAt(w);vec2 q=w.xz-SPINE;w.xz=SPINE+vec2(cos(a)*q.x+sin(a)*q.y,-sin(a)*q.x+cos(a)*q.y)+uRt*d.x;w.y+=d.y;return w;}
-`;
 const S = {
   cell: [CAM + 'layout(location=0)in vec4 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aU;uniform vec3 uLo,uHi;uniform vec2 uFuzz;out vec2 vU;out vec3 vN,vW;flat out float vM;void main(){vec3 w=mix(uLo,uHi,aP.xyz);vU=aU;vN=aN;vM=floor(aP.w*16.+.5);if(uFuzz.x>0.)w+=normalize(aN)*uFuzz.x*uFuzz.y;w.y-=uFuzz.x*uFuzz.x*uFuzz.y*.7;vW=w;gl_Position=proj(w);}',
     `in vec2 vU;in vec3 vN,vW;flat in float vM;uniform sampler2D uT,uShare;uniform float uSun,uClay;uniform vec3 uC;uniform vec2 uFuzz;out vec4 o;
@@ -53,14 +48,20 @@ const S = {
     'vec2 u1=unpackHalf2x16(b.x),u2=unpackHalf2x16(b.y),u3=unpackHalf2x16(b.z);mat3 S=mat3(u1.x,u1.y,u2.x,u1.y,u2.y,u3.x,u2.x,u3.x,u3.y)/64.;S=uR*S*transpose(uR);vec2 f=uP.xy*uV*.5;mat3x2 J=mat3x2(f.x/z,0.,0.,f.y/z,-f.x*v.x/(z*z),-f.y*v.y/(z*z));mat2 s=J*S*transpose(J);s[0][0]+=.22;s[1][1]+=.22;' +
     'float m=(s[0][0]+s[1][1])*.5,r=length(vec2((s[0][0]-s[1][1])*.5,s[0][1]));float l1=m+r,l2=max(m-r,.05);vec2 e=normalize(vec2(s[0][1],l1-s[0][0])+vec2(1e-6,0.));vec2 A=min(sqrt(l1),300.)*e,B=min(sqrt(l2),300.)*vec2(e.y,-e.x);uint k=a.w;vK=vec4(float(k&255u),float((k>>8)&255u),float((k>>16)&255u),float(k>>24))/255.;vK.a*=smoothstep(1.4,3.6,z)*(b.w==0u?uSet.x:b.w==1u?uSet.y:uSet.z);if(vK.a<.012)return;vQ=aQ*2.9;vec2 p=ce+(vQ.x*A+vQ.y*B)/(uV*.5);const float n=.1,F=700.;float q=max(z-2.2,.12);gl_Position=vec4(p,(F+n)/(F-n)-2.*F*n/(F-n)/q,1.);}',
     'in vec4 vK;in vec2 vQ;uniform float uSun,uFade;out vec4 o;void main(){float e=dot(vQ,vQ);if(e>8.4)discard;float a=vK.a*exp(-.5*e)*uFade;vec3 c=vK.rgb;float w=clamp((c.r-c.b)*2.6,0.,1.);c*=mix(1.,uSun,w*.8+.1);o=vec4(c*a,a);}'],
-  // she is one surface that bends from each recorded angle into the next: every vertex knows its place in both, and how far it has turned decides where between the two it stands
-  figure: [CAM + POSE + `layout(location=0)in vec3 aA;layout(location=1)in vec3 aB;layout(location=2)in vec2 aU;layout(location=3)in vec2 aW;uniform vec3 uLo,uHi;uniform vec3 uAz;uniform vec2 uEnd;out vec2 vU,vW;out float vT;
-    void main(){vec3 a=mix(uLo,uHi,aA),b=mix(uLo,uHi,aB);float t=(uAz.x-turnAt(a)*57.29578-uAz.y)/(uAz.z-uAz.y);vT=t;float k=clamp(t,uEnd.x>.5?0.:-.35,uEnd.y>.5?1.:1.35);vU=aU;vW=aW*1.5-.25;gl_Position=proj(pose(mix(a,b,k)));const float n=.1,f=700.;float q=max(gl_Position.w-1.5,.12);gl_Position.z=((f+n)/(f-n)-2.*f*n/(f-n)/q)*gl_Position.w;}`,
-    `in vec2 vU,vW;in float vT;uniform sampler2D uT0,uT1;uniform float uA,uSun,uClay,uSolid;uniform vec2 uEnd;out vec4 o;void main(){if((vT<-.07&&uEnd.x<.5)||(vT>=1.07&&uEnd.y<.5))discard;float w=smoothstep(.1,.9,vT);vec4 a=texture(uT0,vU),b=texture(uT1,vW);a.rgb*=a.a;b.rgb*=b.a;vec4 t=mix(a,b,w);if(t.a<.004||t.a*uA<uSolid)discard;vec3 c=t.rgb/t.a;float al=t.a*uA;if(uClay>.5)c=vec3(.8,.62,.5)*(.5+.5*dot(c,vec3(.4)));float s=clamp((c.r-c.b)*2.4,0.,1.);c*=mix(1.,uSun,s*.75+.1);o=vec4(c*al,al);}`],
-  // the rest of her: shirt, sleeves, hands, trousers, shoes, with the ribbed weave of the cloth
-  legs: [CAM + POSE + 'layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aK;uniform vec3 uLo,uHi;out vec3 vK,vW,vN,vO;flat out float vM;void main(){vK=aK.rgb;vM=floor(aK.a*255.+.5);vO=mix(uLo,uHi,aP);vN=aN;vW=pose(vO);gl_Position=proj(vW);}',
-    `in vec3 vK,vW,vN,vO;flat in float vM;uniform float uSun,uClay,uA;uniform vec3 uC;out vec4 o;float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-    void main(){float d=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);if(d>uA)discard;vec3 n=normalize(vN),v=normalize(uC-vW);vec3 c=vK;float far=length(uC-vW);if(uClay>.5)c=vec3(.62,.5,.42)*(.4+.6*abs(dot(n,v)));else{float a=atan(vO.x+.97,(vO.z-5.2)*1.7);float cloth=step(vM,1.5)+step(2.5,vM)*step(vM,3.5);float fine=clamp(1.-(far-7.)/14.,0.,1.);float rib=sin(a*150.)*.5+.5;float wv=n3(vO*vec3(9.,5.,9.))*.6+n3(vO*vec3(26.,18.,26.))*.4;c*=1.+cloth*(fine*.10*(rib-.5)+.20*(wv-.5));float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);c+=c*rim*.35*vec3(1.2,1.,.8);c*=mix(1.,uSun,.6);}o=vec4(c,1);}`],
+  // her: a skinned figure. Each vertex follows up to four bones; this moment's bone matrices are three texels a bone
+  her: [CAM + `layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec2 aU;layout(location=3)in uvec4 aJ;layout(location=4)in vec4 aW;uniform sampler2D uPose;uniform vec3 uAt;uniform vec2 uFit;out vec2 vU;out vec3 vN,vW,vO;flat out int vM;
+    void main(){vec4 x=vec4(0),y=vec4(0),z=vec4(0);for(int i=0;i<4;i++){int j=int(aJ[i]);x+=aW[i]*texelFetch(uPose,ivec2(0,j),0);y+=aW[i]*texelFetch(uPose,ivec2(1,j),0);z+=aW[i]*texelFetch(uPose,ivec2(2,j),0);}
+    vec4 h=vec4(aP,1);vec3 p=vec3(dot(x,h),dot(y,h),dot(z,h)),n=vec3(dot(x.xyz,aN.xyz),dot(y.xyz,aN.xyz),dot(z.xyz,aN.xyz));
+    vU=aU;vM=int(floor(aN.w*127.+.5));vO=aP;vN=n;vW=uAt+vec3(p.x,p.y-uFit.y,p.z)*uFit.x; // soles on the floor
+    gl_Position=proj(vW);const float nr=.1,f=700.;float q=max(gl_Position.w-1.5,.12);gl_Position.z=((f+nr)/(f-nr)-2.*f*nr/(f-nr)/q)*gl_Position.w;}`,
+    `in vec2 vU;in vec3 vN,vW,vO;flat in int vM;uniform sampler2D uFace,uIris;uniform vec3 uSkin,uC;uniform float uSun,uClay,uA;out vec4 o;
+    float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+    void main(){if(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)>uA)discard;vec3 n=normalize(vN),v=normalize(uC-vW);bool cloth=vM==3||vM==4;if(!gl_FrontFacing&&!cloth)n=-n; // parts of the head are wound inside out: light whichever side is seen
+      vec3 c=vM==0?texture(uFace,vU).rgb:vM==1?texture(uIris,vU).rgb:vM==2?uSkin:vM==3?vec3(.80,.78,.73):vM==4?vec3(.72,.34,.12):vec3(.66,.64,.61);
+      if(uClay>.5)c=vec3(.66,.56,.49);else if(vM>2){float fine=clamp(1.-(length(uC-vW)-8.)/18.,0.,1.);c*=1.+fine*.07*(n3(vO*vec3(260.,200.,260.))-.5)+.10*(n3(vO*vec3(18.,11.,18.))-.5);}
+      if(!gl_FrontFacing&&cloth&&dot(n,v)<0.){n=-n;c*=.7;} // the inside of a sleeve or a collar
+      vec3 L=normalize(vec3(.25,.3,-1.));float sun=max(dot(n,L),0.),rim=pow(1.-clamp(dot(n,v),0.,1.),3.)*clamp(dot(-v,L)+.6,0.,1.);
+      vec3 k=vec3(.56,.47,.43)+.16*n.y+.10*max(n.x,0.)+vec3(.46,.33,.21)*sun*uSun;o=vec4(c*k+vec3(1.,.66,.38)*rim*.34*uSun*(uClay>.5?0.:1.),1);}`],
   air: ['out vec2 vP;void main(){vP=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;gl_Position=vec4(vP,0,1);}',
     `in vec2 vP;uniform sampler2D uZ;uniform mat3 uR;uniform vec3 uC,uL;uniform vec4 uP;uniform vec2 uWin;uniform float uT,uOn;out vec4 o;
     float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -97,9 +98,10 @@ const SORTER = `let P,N;onmessage=(e)=>{const d=e.data;if(d.p){P=d.p;N=P.length/
 
 const G = {}; let P = {}, J, rt = null;
 async function load() {
-  J = await (await fetch(new URL('scene.json', DIR))).json(); total = 10 + J.figure.views.length;
+  J = await (await fetch(new URL('scene.json', DIR))).json(); total = 11;
+  const H = await (await fetch(new URL('her.json', DIR))).json();
   for (const k in S) P[k] = prog(...S[k], k);
-  const [legs, cell, detail, fig, yard, atlas, share, still, ...faces] = await Promise.all([get('legs.bin', 'arrayBuffer'), get('cell.bin', 'arrayBuffer'), get('detail.bin', 'arrayBuffer'), get('figure.bin', 'arrayBuffer'), get('yard.bin', 'arrayBuffer'), image('atlas.webp', { mips: true }), image('share.webp'), image('yard.jpg'), ...J.figure.views.map((v) => image(v.f))]);
+  const [body, pose, cell, detail, yard, atlas, share, still, face, iris] = await Promise.all([get('her.bin', 'arrayBuffer'), get('her_pose.bin', 'arrayBuffer'), get('cell.bin', 'arrayBuffer'), get('detail.bin', 'arrayBuffer'), get('yard.bin', 'arrayBuffer'), image('atlas.webp', { mips: true }), image('share.webp'), image('yard.jpg'), image('her_face.webp', { mips: true }), image('her_iris.webp', { mips: true })]);
   { // modelled room
     const v = gl.createVertexArray(), vb = J.cell.verts * 16; gl.bindVertexArray(v); buffer(new Uint8Array(cell, 0, vb));
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, true, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 16, 8); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.UNSIGNED_SHORT, true, 16, 12); buffer(new Uint32Array(cell, vb, J.cell.index), gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); G.cell = { v, n: J.cell.index, atlas, share };
@@ -112,16 +114,11 @@ async function load() {
     const w = new Worker(URL.createObjectURL(new Blob([SORTER], { type: 'text/javascript' }))); w.postMessage({ p: pos }); G.detail = { v, t, ib, N, n: 0, w, busy: false, last: [9, 9, 9], spare: null };
     w.onmessage = (e) => { gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Uint32Array(e.data)); G.detail.n = N; G.detail.busy = false; G.detail.spare = e.data; };
   }
-  { const v = gl.createVertexArray(), n = J.legs.verts * 16; gl.bindVertexArray(v); buffer(new Uint8Array(legs, 0, n)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.UNSIGNED_SHORT, true, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 16, 8); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 16, 12); buffer(new Uint32Array(legs, n, J.legs.index), gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); G.legs = { v, n: J.legs.index }; }
-  { // Lucia: for each pair of neighbouring angles one mesh with both places of every vertex
-    const [nx, ny] = J.figure.grid, N = nx * ny, V = J.figure.views, P = new Uint16Array(fig, 0, V.length * N * 3), U = new Uint16Array(fig, V.length * N * 6, V.length * N * 2), uv = gridUV(nx, ny), idx = buffer(gridIndex(nx, ny), gl.ELEMENT_ARRAY_BUFFER), count = (nx - 1) * (ny - 1) * 6;
-    G.figure = V.map((v, i) => ({ ...v, t: faces[i] })); G.pairs = [];
-    for (let i = 0; i < V.length - 1; i++) {
-      const B = new Uint16Array(N * 3), at = (i + 1) * N * 3;
-      for (let k = 0; k < N; k++) { const x = clamp((U[(i * N + k) * 2] / 65535 * 1.5 - .25) * (nx - 1), 0, nx - 1.001), y = clamp((U[(i * N + k) * 2 + 1] / 65535 * 1.5 - .25) * (ny - 1), 0, ny - 1.001), x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, q = at + (y0 * nx + x0) * 3; for (let c = 0; c < 3; c++) B[k * 3 + c] = mix(mix(P[q + c], P[q + 3 + c], fx), mix(P[q + nx * 3 + c], P[q + nx * 3 + 3 + c], fx), fy); }
-      const v = gl.createVertexArray(); gl.bindVertexArray(v); const put = (l, d, n, t, norm) => { buffer(d); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, norm, 0, 0); };
-      put(0, P.slice(i * N * 3, (i + 1) * N * 3), 3, gl.UNSIGNED_SHORT, true); put(1, B, 3, gl.UNSIGNED_SHORT, true); put(2, uv, 2, gl.FLOAT, false); put(3, U.slice(i * N * 2, (i + 1) * N * 2), 2, gl.UNSIGNED_SHORT, true); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx); gl.bindVertexArray(null); G.pairs.push({ v, n: count });
-    }
+  { // her
+    const v = gl.createVertexArray(), n = H.verts * 32; gl.bindVertexArray(v); buffer(new Uint8Array(body, 0, n)); for (let i = 0; i < 5; i++) gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 32, 12); gl.vertexAttribPointer(2, 2, gl.UNSIGNED_SHORT, true, 32, 16); gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_SHORT, 32, 20); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 32, 28); buffer(new Uint32Array(body, n, H.index), gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null);
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 3, H.joints); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST);
+    G.her = { ...H, v, t, face, iris, keys: new Int16Array(pose), now: new Float32Array(H.joints * 12) };
   }
   { const [nx, ny] = J.yard.grid; const v = gl.createVertexArray(), i = gridIndex(nx, ny); gl.bindVertexArray(v); buffer(new Float32Array(yard)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12); buffer(i, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null);
     gl.bindTexture(gl.TEXTURE_2D, still); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT); G.yard = { v, n: i.length, t: still, live: false };
@@ -147,15 +144,14 @@ const stand = (c, n) => { let [x, y, z] = n; x = clamp(x, ROOM[0], ROOM[1]); y =
 
 // ------------------------------------------------------------------ drawing
 let time = 0, sunK = 1;
-// Lucia's movement. sway: followed in a recording with a still camera, 5.4 s, closes on itself. turn: her head, in degrees, looking about now and then; kept to angles she was seen from.
-const her = { turn: 0, fixed: null }, swayAt = (t) => { // the recorded movement of her whole back at this moment: a few shared shapes, each with its own curve through the recorded frames
-  const m = J.move, K = m.k, f = ((t * m.fps) % m.n + m.n) % m.n, i = Math.floor(f), x = f - i, at = (q, k) => m.c[((q + m.n) % m.n) * K + k], N = m.grid[0] * m.grid[1] * 2, o = new Float32Array(N);
-  for (let k = 0; k < K; k++) { const a = at(i - 1, k), b = at(i, k), c = at(i + 1, k), d = at(i + 2, k), v = (b + .5 * x * (c - a + x * (2 * a - 5 * b + 4 * c - d + x * (3 * (b - c) + d - a)))) / 127; for (let n = 0, s = k * N; n < N; n++) o[n] += v * m.b[s + n]; }
-  return o; };
-const GLANCE = [[0, 0], [3.2, 0], [4.1, 13], [6.4, 11], [7.5, 0], [10.5, 0], [11.3, -12], [13.2, -14], [14.4, 2], [17, 0], [18, 7], [19.6, 6], [20.8, 0], [23, 0]];
-const glance = (t) => { t %= 23; let i = 0; while (GLANCE[i + 1][0] <= t) i++; const [a, x] = GLANCE[i], [b, y] = GLANCE[i + 1], k = (t - a) / (b - a); return mix(x, y, k * k * k * (k * (k * 6 - 15) + 10)); };
-const posed = (p) => { gl.uniform1i(p.u.uMove, 7); gl.uniform4fv(p.u.uBox, J.move.box); gl.uniform2fv(p.u.uRt, J.move.right); gl.uniform1f(p.u.uTurn, her.turn * D2R); };
-const moveHer = () => { const [w, h] = J.move.grid; gl.activeTexture(gl.TEXTURE7); if (!G.move) { G.move = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, G.move); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG32F, w, h); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); } gl.bindTexture(gl.TEXTURE_2D, G.move); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RG, gl.FLOAT, swayAt(time)); gl.activeTexture(gl.TEXTURE0); };
+// Lucia's movement: the model's two quiet standing loops, one after the other, each melting into the next. fixed: hold one moment (for pictures).
+const her = { fixed: null }, FADE = .9, poseAt = (t) => { // the matrices of all her bones at this moment
+  const m = G.her, { clips, fps, keys, now } = m, W = m.joints * 12, len = clips.map((n) => n / fps), period = len.reduce((a, b) => a + b - FADE, 0);
+  const read = (c, at, w) => { const n = clips[c], f = ((at * fps) % n + n) % n, i = Math.floor(f), x = f - i, base = clips.slice(0, c).reduce((a, b) => a + b, 0), A = (base + i) * W, B = (base + (i + 1) % n) * W; for (let k = 0; k < W; k++) now[k] += w * mix(keys[A + k], keys[B + k], x) / (k % 4 === 3 ? 8192 : 16384); };
+  let u = ((t % period) + period) % period, c = 0; while (u >= len[c] - FADE) u -= len[c++] - FADE; now.fill(0);
+  // the first FADE seconds of a loop still hold the end of the one before it
+  if (u < FADE && t >= FADE) { const p = (c + clips.length - 1) % clips.length, k = u / FADE, s = k * k * (3 - 2 * k); read(p, len[p] - FADE + u, 1 - s); read(c, u, s); } else read(c, u, 1);
+  return now; };
 const EXPO = [[-29, 1.03, 1.06, 1.04], [-4, 1.07, 1.12, 1.08], [16, .98, 1.04, 1.0], [34, .92, .86, .78], [48, .85, .74, .71]];   // measured in the recordings by direction of view
 // the game opens its exposure away from the bright window: 1 there, 1.5 towards the room, and cooler light far inside (measured the same way)
 const exposure = () => { const y = Math.abs(((view.yaw + 540) % 360) - 180), away = clamp((y - 55) / 40, 0, 1), deep = clamp((view.c[2] - 17) / 15, 0, 1), side = clamp((y - 40) / 45, 0, 1), n = [1 + .55 * away, 1 + .45 * away, 1 + .38 * away], d = [mix(1.27, 1.47, side), mix(1.04, 1.28, side), mix(.82, 1.02, side)]; return n.map((v, i) => mix(v, d[i], deep)); };
@@ -171,23 +167,15 @@ function draw(w, h) {
   if (on.cell) { const p = P.cell; gl.useProgram(p.p); bind(0, G.cell.atlas); bind(1, G.cell.share); gl.uniformMatrix3fv(p.u.uR, false, R); gl.uniform3fv(p.u.uC, C); gl.uniform4fv(p.u.uP, pr); gl.uniform1f(p.u.uSun, sunK); gl.uniform1f(p.u.uClay, clay); gl.uniform1i(p.u.uT, 0); gl.uniform1i(p.u.uShare, 1); gl.uniform3fv(p.u.uLo, J.cell.lo); gl.uniform3fv(p.u.uHi, J.cell.hi); gl.bindVertexArray(G.cell.v);
     const [plain, wool, terry] = J.cell.fuzz; gl.uniform2f(p.u.uFuzz, 0, 0); gl.drawElements(gl.TRIANGLES, plain, gl.UNSIGNED_INT, 0); gl.uniform2f(p.u.uFuzz, 0, 1); gl.drawElements(gl.TRIANGLES, wool + terry, gl.UNSIGNED_INT, plain * 4);
     if (on.fuzz !== false && !clay) for (let i = 1, k = scale < .8 ? 4 : 7; i <= k; i++) { gl.uniform2f(p.u.uFuzz, i / k, .095); gl.drawElements(gl.TRIANGLES, terry, gl.UNSIGNED_INT, (plain + wool) * 4); if (i % 2) { gl.uniform2f(p.u.uFuzz, i / k, .06); gl.drawElements(gl.TRIANGLES, wool, gl.UNSIGNED_INT, plain * 4); } } }
-  const a = Math.atan2(C[0] - HEAD[0], C[2] - HEAD[2]) / D2R;
-  const dist = Math.hypot(C[0] - HEAD[0], C[2] - HEAD[2]), show = clamp((a + 58) / 10, 0, 1) * clamp((82 - a) / 10, 0, 1) * clamp((dist - 4) / 1.2, 0, 1) * clamp((75 - dist) / 5, 0, 1) * clamp((7 - C[1]) / 1.5, 0, 1) * clamp((C[1] + 5) / 2, 0, 1); G.show = show; her.turn = clamp(her.fixed ?? glance(time), Math.max(-22, a - 50), Math.min(22, a + 26.5)); if (a > 50 || a < -26.5) her.turn = 0;
-  if (on.figure && show > .01) moveHer();
-  if (on.figure && on.body !== false && show > .01) { cam(P.legs); posed(P.legs); gl.uniform1f(P.legs.u.uA, show); gl.uniform3fv(P.legs.u.uLo, J.legs.lo); gl.uniform3fv(P.legs.u.uHi, J.legs.hi); gl.bindVertexArray(G.legs.v); gl.drawElements(gl.TRIANGLES, G.legs.n, gl.UNSIGNED_INT, 0); }
+  const show = clamp((Math.hypot(C[0] - HEAD[0], (C[1] - HEAD[1]) * .5, C[2] - HEAD[2]) - 2) / 1.2, 0, 1); G.show = show; // solid from every side; she only thins out if the camera is about to go through her 
+  if (on.figure && show > .01) { const m = G.her, p = P.her; cam(p); bind(0, m.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 3, m.joints, gl.RGBA, gl.FLOAT, poseAt(her.fixed ?? time)); bind(1, m.face); bind(2, m.iris);
+    gl.uniform1i(p.u.uPose, 0); gl.uniform1i(p.u.uFace, 1); gl.uniform1i(p.u.uIris, 2); gl.uniform3f(p.u.uAt, HEAD[0], FLOOR, HEAD[2]); gl.uniform2f(p.u.uFit, TALL, m.ground); gl.uniform3fv(p.u.uSkin, m.skin); gl.uniform1f(p.u.uA, show); gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.index, gl.UNSIGNED_INT, 0); }
   gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   // the captured detail belongs to the corner at her window; further back it steps away and the model carries the room
   const h0 = clamp((17 - C[2]) / 4, 0, 1) * clamp((5.6 - C[0]) / 1.4, 0, 1) * clamp((C[1] + 5) / 2, 0, 1) * clamp((7 - C[1]) / 2, 0, 1); G.near = h0;
   if (on.detail && !clay && h0 > .01) {
     const d = G.detail, p = P.detail; if (!d.busy && dot(F, d.last) < .99985) { d.busy = true; d.last = F; const b = d.spare; d.spare = null; d.w.postMessage({ f: F, b }, b ? [b] : []); }
     if (d.n) { cam(p); gl.uniform2f(p.u.uV, w, h); gl.uniform1f(p.u.uFade, 1); gl.uniform3f(p.u.uSet, h0, 0, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, d.t); gl.uniform1i(p.u.uD, 0); gl.bindVertexArray(d.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, d.n); }
-  }
-  if (on.figure && show > .01) {
-    const V = G.figure, p = P.figure, m = V.length - 1, q = clamp(a, V[0].az - 6, V[m].az + 8), lo = Math.min(q, q - her.turn), hi = Math.max(q, q - her.turn); cam(p); posed(p); gl.uniform1i(p.u.uT0, 0); gl.uniform1i(p.u.uT1, 1); gl.uniform1f(p.u.uA, show); gl.uniform3fv(p.u.uLo, J.figure.lo); gl.uniform3fv(p.u.uHi, J.figure.hi);
-    // first her solid parts into the depth picture, so that the sunlit haze lies behind her and not over her
-    for (const solid of [.55, 0]) { gl.uniform1f(p.u.uSolid, solid); gl.colorMask(!solid, !solid, !solid, !solid); gl.depthMask(!!solid);
-      for (let i = 0; i < m; i++) if ((V[i + 1].az > lo || i === m - 1) && (V[i].az <= hi || i === 0)) { bind(1, V[i + 1].t); bind(0, V[i].t); gl.uniform3f(p.u.uAz, q, V[i].az, V[i + 1].az); gl.uniform2f(p.u.uEnd, i === 0 ? 1 : 0, i === m - 1 ? 1 : 0); gl.bindVertexArray(G.pairs[i].v); gl.drawElements(gl.TRIANGLES, G.pairs[i].n, gl.UNSIGNED_SHORT, 0); } }
-    gl.depthMask(false);
   }
   if (!clay && sunK > .25) {
     const win = J.window; if (on.sun) { const p = P.dust; cam(p); gl.uniform3fv(p.u.uL, Ld); gl.uniform2fv(p.u.uWin, win); gl.uniform1f(p.u.uPx, h * fy * .5); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(null); gl.drawArrays(gl.POINTS, 0, 260); }
@@ -226,7 +214,7 @@ function frame(t) {
 if (!gl) fail('This browser cannot show the 3D scene (WebGL 2 is missing).');
 else load().then(() => {
   $('#hud').hidden = false; $('#load').classList.add('done'); $('#reset').click();
-  window.__lab = { her, swayAt, view, want, on, G, setFree, turn, still(o, w, h) { Object.assign(view, o); time = o.time ?? 0; sunK = on.sun ? 1 : .2; draw(w || cv.width, h || cv.height); }, ROOM, stand, project(p, w, h) { const { r, U, F } = basis(view.yaw, view.pitch), v = sub(p, view.c), z = dot(v, F), asp = w / h, fy = 1 / Math.tan(FOV_Y * D2R / 2) * (asp < 1.4 ? 1 : clamp(asp / 1.7778, 1, 1.12)); return [(dot(v, r) * fy / asp / z * .5 + .5) * w, (.5 - dot(v, U) * fy / z * .5) * h, z]; }, follow(az, el) { Object.assign(view, followPose(az, el), { az, el }); }, fps: () => $('#info').textContent };
+  window.__lab = { her, poseAt, view, want, on, G, setFree, turn, still(o, w, h) { Object.assign(view, o); time = o.time ?? 0; sunK = on.sun ? 1 : .2; draw(w || cv.width, h || cv.height); }, ROOM, stand, project(p, w, h) { const { r, U, F } = basis(view.yaw, view.pitch), v = sub(p, view.c), z = dot(v, F), asp = w / h, fy = 1 / Math.tan(FOV_Y * D2R / 2) * (asp < 1.4 ? 1 : clamp(asp / 1.7778, 1, 1.12)); return [(dot(v, r) * fy / asp / z * .5 + .5) * w, (.5 - dot(v, U) * fy / z * .5) * h, z]; }, follow(az, el) { Object.assign(view, followPose(az, el), { az, el }); }, fps: () => $('#info').textContent };
   if (Q.has('shot')) { size(); document.body.dataset.ready = 1; } else requestAnimationFrame(frame);
 }).catch((e) => { console.error(e); fail('The scene could not be loaded. ' + e.message); });
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail('The 3D view was closed by the phone. Reload the page to open it again.'); });

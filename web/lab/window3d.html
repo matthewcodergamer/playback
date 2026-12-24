@@ -12,7 +12,8 @@
 <div id="load"><b>Preparing scene</b><i><span id="bar"></span></i></div>
 <div id="err" hidden></div>
 <div id="hud" hidden>
-  <div id="top"><button id="back" aria-label="Back to the menu">Menu</button><button id="mode" aria-pressed="false">Free camera</button><button id="layersBtn" aria-expanded="false">Layers</button><button id="reset">Reset</button><span id="info"></span></div>
+  <button id="back" aria-label="Back to the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div id="top"><button id="mode" aria-pressed="false">Free camera</button><button id="moves" aria-expanded="false">Moves</button><button id="layersBtn" aria-expanded="false">Layers</button><button id="reset">Reset</button><span id="info"></span></div>
   <div id="layers" hidden>
     <label><input type="checkbox" data-l="detail" checked>Fine detail</label>
     <label><input type="checkbox" data-l="cell" checked>Room</label>
@@ -20,9 +21,19 @@
     <label><input type="checkbox" data-l="yard" checked>Yard</label>
     <label><input type="checkbox" data-l="sun" checked>Sunlight</label>
     <label><input type="checkbox" data-l="clay">Shape only</label>
+    <label><input type="checkbox" data-l="ik" checked>Feet hold the floor</label>
+    <label><input type="checkbox" data-l="tree">Animation mix</label>
   </div>
-  <div id="move" class="stick"><i></i><b>MOVE</b></div>
-  <div id="look" class="stick"><i></i><b>LOOK</b></div>
+  <div id="tree" hidden></div>
+  <div id="movelist" role="group" aria-label="Her movements" hidden></div>
+  <button id="gear" aria-label="Settings" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+  <section id="settings" aria-label="Settings" hidden>
+    <header><h2>Quality</h2><button class="close" aria-label="Close settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div role="radiogroup" aria-label="Quality"></div>
+    <output></output>
+  </section>
+  <div id="move" class="stick" role="group" aria-label="Move"><i></i></div>
+  <div id="look" class="stick" role="group" aria-label="Look"><i></i></div>
 </div>
 <script type="module" src="window3d.js"></script>
 </body>

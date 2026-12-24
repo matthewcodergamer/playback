@@ -15,9 +15,9 @@ def shot(page, **job):
 
 
 @pytest.fixture()
-def lab(server, browser):
+def lab(request, server, browser):
     ctx = browser.new_context(viewport={"width": 896, "height": 504}); page = ctx.new_page(); errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
-    page.goto(f"{server}/lab/window3d.html?shot"); page.wait_for_selector("body[data-ready]", timeout=90000); yield page; assert not errs, errs; ctx.close()
+    page.goto(f"{server}/lab/window3d.html?shot" + ("" if any(k in request.node.name for k in ("hair", "recorded")) else "&hair=0"), timeout=90000, wait_until="commit"); page.wait_for_selector("body[data-ready]", timeout=240000); yield page; assert not errs, errs; ctx.close()
 
 
 def test_things_move_by_their_distance(lab):
@@ -55,18 +55,76 @@ def her_mesh():
 
 def test_she_moves_without_a_jump(lab):
     """She is a skinned figure playing two idles in turn: she is never frozen, one idle crosses into the other and the loop closes without a jump."""
-    m = np.array(lab.evaluate("() => { const h = __lab.G.her, P = h.clips.reduce((a, n) => a + n / h.fps - .9, 0), N = Math.round(P * 30); return Array.from({ length: N + 1 }, (_, i) => Array.from(__lab.poseAt(P + i * P / N))); }"))
+    m = np.array(lab.evaluate("() => { const P = __lab.her.clips.slice(0, 2).reduce((a, c) => a + c.frames / c.fps - .9, 0), N = Math.round(P * 30); return Array.from({ length: N + 1 }, (_, i) => Array.from(__lab.poseAt(P + i * P / N))); }"))
     H, p, _, j, w = her_mesh(); p, j, w = p[::7], j[::7], w[::7]; q = np.c_[p, np.ones(len(p))]; m = m.reshape(len(m), H["joints"], 3, 4)
     at = np.array([np.einsum("vb,vbij,vj->vi", w, f[j], q) for f in m]); step = np.linalg.norm(np.diff(at, axis=0), axis=2).max(1) * 100; wide = np.linalg.norm(at - at[0], axis=2).max() * 100
     print("fastest point per frame: typical %.2f cm, most %.2f cm, seam %.2f cm; widest movement %.1f cm" % (np.median(step), step.max(), np.linalg.norm(at[0] - at[-1], axis=1).max() * 100, wide))
     assert np.linalg.norm(at[0] - at[-1], axis=1).max() < .005; assert step.max() < 5; assert wide > 2
 
 
+def test_every_movement_plays(lab):
+    """Each of her movements loads, keeps a shoe on the floor and goes round without a jump at the end."""
+    H, p, kind, j, w = her_mesh(); sole = kind == 4; q = np.c_[p[sole], np.ones(sole.sum())]; js, ws = j[sole], w[sole]
+    for i, c in enumerate(H["clips"]):
+        n = 60; P = c["frames"] / c["fps"] - c["blend"]; got = np.array(lab.evaluate("async ([i, P, n]) => { const h = __lab.her; h.reset(); await h.play(i); __lab.go(0, 0, .6); const o = []; for (let k = 0; k <= n; k++) { h.fixed = P + P * k / n; o.push(Array.from(h.pose(0)), h.ground); } const e = 1 / 120; h.fixed = 2 * P - e; o.push(Array.from(h.pose(0))); h.fixed = 2 * P + e; o.push(Array.from(h.pose(0))); h.fixed = null; return [o.filter(Array.isArray), h.ground]; }", [i, P, n]), dtype=object)
+        m = np.array(got[0], float).reshape(-1, H["joints"], 3, 4); at = np.array([np.einsum("vb,vbij,vj->vi", ws, f[js], q) for f in m]); low = (at[:-2, :, 1].min(1) - got[1]) * 100
+        seam = np.linalg.norm(at[-1] - at[-2], axis=1).max() * 60 / 100 * 100; print("%-11s lowest shoe %.1f to %.1f cm, speed over the join %.1f m/s" % (c["name"], low.min(), low.max(), seam / 1)); assert low.min() > -1.5, c["name"]; assert seam < 16, c["name"]
+
+
+def test_she_walks_where_there_is_room(lab):
+    """MOVE takes her round the cell: she turns the way she is sent, her feet keep still on the floor, nothing solid is walked through, and the camera stays outside things and near her."""
+    lab.evaluate("() => { __lab.her.reset(); }"); a = np.array(lab.evaluate("() => __lab.go(0, -.6, 2, true).map((v) => v.map(Number))"), dtype=float); assert a[-1, 1] > 20, "pulled towards the camera she comes into the room"; assert a[-1, 3] == 1, "at this push she walks"
+    v = np.hypot(*np.diff(a[:, :2], axis=0)[-20:].T).mean() * 30 / 11; print("walking %.2f metres a second" % v); assert .9 < v < 1.6
+    fast = np.array(lab.evaluate("() => { const L = __lab; L.her.x = 23.3; L.her.z = 28; L.want.az = L.view.az = 180; L.go(0, 0, .5); return L.go(0, 1, 1.1, true, 1).map((v) => v.map(Number)); }"), dtype=float); assert fast[-1, 3] >= 2, "one click of the stick and she runs"; assert np.hypot(*np.diff(fast[:, :2], axis=0)[-8:].T).mean() * 30 / 11 > 1.8
+    still = lab.evaluate("() => { __lab.go(0, 0, 1); const h = __lab.her, x = h.x; __lab.go(0, 0, 1); return [h.state, h.x - x]; }"); assert still == ["idle", 0], "let go, she stands"
+    r = lab.evaluate("""() => { let s = 7, bad = 0, cam = 0, close = 0, n = 0, jump = 0, quick = 0, seen = new Set(), last = null; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
+      for (let k = 0; k < 260; k++) { const a = R() * 6.283, m = .3 + R() * .75; for (const q of __lab.go(Math.cos(a) * m, Math.sin(a) * m, .5 + R() * 1.6, true)) { n++; if (!__lab.room(q[0], q[1])) bad++; if (__lab.within(q[4], q[5], q[6])) cam++; if (q[7] < 7) close++; if (last) { const d = Math.hypot(q[4] - last[4], q[5] - last[5], q[6] - last[6]); jump = Math.max(jump, d); if (d > 3.5) quick++; } last = q; seen.add(Math.round(q[0] / 8) + ',' + Math.round(q[1] / 8)); } } return { n, bad, cam: cam / n, close: close / n, jump, quick: quick / n, places: seen.size }; }""")
+    print(r); assert r["bad"] == 0; assert r["cam"] < .01; assert r["close"] < .12; assert r["jump"] < 8 and r["quick"] < .006, "the camera draws in, it does not snap"; assert r["places"] > 25
+
+
+def test_her_feet_hold_the_floor(lab):
+    """The tree's last step: whichever shoe stands stays on its spot while she starts, walks, turns, runs and stops, and no shoe goes through the floor."""
+    lab.evaluate("() => { __lab.her.reset(); }"); a = np.array(lab.evaluate("() => { const o = []; for (const [x, y, t] of [[0, -.5, 2], [0, 0, 1], [0, -.8, 1.2], [.6, .1, 1], [-.6, -.2, 1.4], [0, 0, 1], [0, 1, 1.2], [.7, .7, 1], [0, 0, 1.2], [0, .55, 2], [0, 0, 1]]) o.push(...__lab.go(x, y, t, true)); return o.map((v) => v.map(Number)); }"), dtype=float)
+    f = a[:, 8:16].reshape(-1, 2, 4); held = (f[1:, :, 3] > 0) & (f[:-1, :, 3] > 0); slip = np.linalg.norm(np.diff(f[:, :, :2], axis=0), axis=2)[held] * 100
+    print("standing shoes, per frame: half move less than %.2f cm, 90%% less than %.2f cm; lowest point %.2f cm" % (np.median(slip), np.percentile(slip, 90), f[:, :, 2].min() * 100)); assert np.median(slip) < .1 and np.percentile(slip, 90) < .6; assert f[:, :, 2].min() > -.004
+
+
+def test_shirt_keeps_its_shade_in_the_sun(lab):
+    """Seen from the sunny side her orange top is lit, not burnt out, and clearly brighter than from the dark side."""
+    see = lambda c, yaw, p: (lambda im, q: im[int(q[1]) - 20:int(q[1]) + 20, int(q[0]) - 20:int(q[0]) + 20])(shot(lab, view=dict(c=c, yaw=yaw, pitch=0), on=dict(cell=False, yard=False, detail=False)), lab.evaluate("(p) => __lab.project(p, 896, 504)", p))
+    a, b = see([-1.3, -2, -11], 180, [-1.32, -1.6, 3.2]), see([-1.3, -2, 20], 0, [-1.32, -1.6, 6.2]); print("sunny side", a.mean((0, 1)).round(), "dark side", b.mean((0, 1)).round())
+    assert a[..., 2].mean() > b[..., 2].mean() * 1.25 and (a.min(-1) >= 250).mean() < .01; assert all(p[..., 2].mean() > 1.8 * p[..., 0].mean() for p in (a, b)), "orange from both sides"
+
+
+def suit():
+    """The orange top and trousers as the page reads them: 28 bytes a corner (place, direction and part, four bones, four weights, point of cloth, how far off the skin, how far it may stray)."""
+    H = json.load(open(os.path.join(HER, "her.json"))); S = H["suit"]; raw = open(os.path.join(HER, "her_suit.bin"), "rb").read(); assert len(raw) == S["corners"] * 28 + S["index"] * 2
+    v = np.frombuffer(raw, np.uint8, S["corners"] * 28).reshape(-1, 28); return H, v[:, :12].copy().view(np.float32), v[:, 15], v[:, 16:20], np.frombuffer(raw, np.uint16, S["index"], S["corners"] * 28).reshape(-1, 3)
+
+
 def test_she_is_dressed():
-    """Only her face, neck and forearms are bare: nothing from the collar to the ankles is skin."""
-    H, p, kind, _, _ = her_mesh()
-    body = (np.abs(p[:, 0]) < .14) & (p[:, 1] > H["ground"] + .1) & (p[:, 1] < .36)
-    assert body.sum() > 1000 and set(np.unique(kind[body])) <= {3, 4}, "shirt and trousers only"
+    """Only her face, neck and hands are bare: her own mesh holds no skin between the collar and the ankles, and the suit covers all of it."""
+    H, p, kind, _, _ = her_mesh(); trunk = (np.abs(p[:, 0]) < .30) & (p[:, 1] < .36) & (p[:, 1] > H["clips"][0]["ground"] + .1); assert not (kind[trunk] == 2).any(), "no bare skin under the clothes"
+    _, q, part, bones, tri = suit(); assert set(np.unique(part)) == {0, 1, 2} and bones.max() < H["joints"] and tri.max() < len(q); c = q[tri].mean(1)
+    for lo, hi in ((-.9, -.5), (-.5, -.2), (-.19, .1), (.1, .3)):
+        for side in (1, -1): s = (c[:, 1] > lo) & (c[:, 1] < hi) & (np.sign(c[:, 2] + .01) == side); assert s.sum() > 150, "cloth in front and behind at every height"
+
+
+def test_the_suit_is_cloth_that_stays_on_her(lab):
+    """While she walks, runs, turns and stops, the cloth moves by itself, never leaves her, never blows up, and keeps to the length of its threads; held still, the same moment gives the same folds."""
+    r = lab.evaluate("""() => { const L = __lab, C = L.G.her.cloth, out = [], S = Object.assign((h) => ({ free: true, c: [h.x, 0, h.z + 14], yaw: 0, pitch: -10 }), { yaw: 180 }); L.her.reset(); Object.assign(L.on, { cell: false, yard: false, detail: false });
+      const far = () => { let a = 0, b = 0, bad = 0; for (let i = 0; i < C.x.length; i += 3) { const d = Math.hypot(C.x[i] - C.base[i], C.x[i + 1] - C.base[i + 1], C.x[i + 2] - C.base[i + 2]); a = Math.max(a, d - C.far[i / 3]); b = Math.max(b, d); if (!isFinite(d)) bad++; } return [a, b, bad]; };
+      for (const [x, y, n, gear] of [[0, 0, 4, 0], [0, .7, 14, 0], [0, 1, 14, 1], [1, 0, 8, 1], [0, 0, 8, 0]]) { L.film(x, y, n, gear, S); out.push(far()); } const o = { c: [0, 0, 18], yaw: 0, pitch: -5, free: true }; L.still({ ...o }); const a = Array.from(C.data.slice(0, 900)); L.still({ ...o, c: [2, 0, 18] }); const b = Array.from(C.data.slice(0, 900)); Object.assign(L.on, { cell: true, yard: true, detail: true }); L.her.reset(); return [out, Math.max(...a.map((v, i) => Math.abs(v - b[i])))]; }""")
+    m = np.array(r[0]); print("further than allowed %.4f m, moves on its own up to %.1f cm" % (m[:, 0].max(), m[:, 1].max() * 100)); assert m[:, 2].max() == 0 and m[:, 0].max() < 1e-3 and .02 < m[:, 1].max() < .12; assert r[1] < 1e-4, "the same folds to a tenth of a millimetre"
+
+
+def test_her_brows_and_lashes_sit_on_her_face():
+    H, p, kind, j, w = her_mesh(); A = H["hair"]; raw = open(os.path.join(HER, "her_hair.bin"), "rb").read(); assert len(raw) == A["verts"] * 20 + A["index"] * 2
+    v = np.frombuffer(raw, np.uint8, A["verts"] * 20).reshape(-1, 20); q = v[:, :12].copy().view("<f4").astype(float); part, along = v[:, 19], v[:, 18]; face = p[kind == 0]
+    assert set(j[kind == 0][w[kind == 0] > 0]) >= {A["joint"]}                                      # they ride the bone the face rides
+    for k, least in ((0, 1000), (1, 200)):                                                            # over a thousand brow hairs, a few hundred lashes, each starting on the skin
+        roots = q[(part == k) & (along == 0)]; assert len(roots) > least and max(np.linalg.norm(face - r, axis=1).min() for r in roots[::9]) < .0035
+    assert abs(q[:, 0].max() + q[:, 0].min()) < 1e-6 and np.ptp(q[:, 1]) < .04                       # both sides, round the eyes only
 
 
 def test_going_round_her_is_smooth(lab):
@@ -81,11 +139,77 @@ def test_towels_have_a_pile(lab):
     p = [lab.evaluate("() => __lab.project([35.5, -1.5, 25.4], 896, 504)"), (780, 380)]; at = lambda q, r=22: d[int(q[1]) - r:int(q[1]) + r, int(q[0]) - r:int(q[0]) + r].mean(); print("changed: towel %.2f, wall %.3f, whole picture %.3f" % (at(p[0]), at(p[1]), d.mean())); assert at(p[0]) > .1 and at(p[1]) < .02   # the cloth under the pile has its own grain now, so fewer pixels change
 
 
+def test_the_camera_stands_where_the_recorded_one_did(lab):
+    """Away from the window: a good metre behind her head, her head left of the middle and above it, as measured in four pictures of the recorded walk (10 to 13 units; 27 to 33 % across, 37 to 41 % down)."""
+    d, (x, y, _) = lab.evaluate("() => { const L = __lab; L.her.reset(); L.go(0, -.7, 3); L.her.x = 23; L.her.z = 36; L.her.h = 0; L.want.az = L.view.az = 0; L.want.el = L.view.el = 4.5; L.go(0, 0, 3); const h = [L.her.x, 1.3, L.her.z], c = L.view.c; return [Math.hypot(c[0] - h[0], c[1] - h[1], c[2] - h[2]), L.project(h, 896, 504)]; }")
+    print("distance %.1f units, her head at %.0f %% across, %.0f %% down" % (d, x / 8.96, y / 5.04)); assert 10 < d < 13 and .26 < x / 896 < .35 and .34 < y / 504 < .43
+
+
+def test_only_two_controls_and_a_way_back(server, browser):
+    """While playing the screen holds MOVE, LOOK, a small arrow back and the settings. Tilting the stick walks her slowly, all the way at a walk; a tap and she runs, two and she sprints."""
+    ctx = browser.new_context(viewport={"width": 640, "height": 300}, is_mobile=True, has_touch=True, device_scale_factor=.6); page = ctx.new_page(); page.goto(f"{server}/lab/window3d.html?hair=0"); page.wait_for_function("() => window.__lab", timeout=90000); time.sleep(1)
+    seen = page.evaluate("() => [...document.querySelectorAll('#hud *')].filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').filter((e) => e.getClientRects().length && (e.id || e.tagName === 'BUTTON')).map((e) => e.id)"); assert sorted(seen) == ["back", "gear", "look", "move"], seen
+    x, y = page.evaluate("() => { const b = document.querySelector('#move').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }"); put = "() => { const h = __lab.her; h.x = 23.3; h.z = 28; h.away = true; __lab.want.az = __lab.view.az = 180; for (const k of ['cell', 'detail', 'yard']) __lab.on[k] = false; }"; top = {}      # the speeds are counted against the clock, so only she is drawn: without a graphics chip the room takes too long
+    for name, taps, push in (("tilt", 0, 22), ("walk", 0, 52), ("run", 1, 52), ("sprint", 2, 52)):
+        page.evaluate(put); time.sleep(.5)
+        # the taps are timed inside the page: this machine needs half a second to pass on one touch, no thumb does
+        top[name] = round(page.evaluate("""async ([taps, x, y, push]) => { const el = document.querySelector('#move'), hit = (n, q) => el.dispatchEvent(new PointerEvent(n, { pointerId: 77, clientX: x, clientY: q, bubbles: true })), wait = (ms) => { const s = performance.now(); while (performance.now() - s < ms); };
+            for (let i = 0; i < taps; i++) { hit('pointerdown', y); wait(90); hit('pointerup', y); wait(130); } hit('pointerdown', y); hit('pointermove', y - push); let peak = 0; const s = performance.now(); while (performance.now() - s < 1150) { await new Promise(requestAnimationFrame); peak = Math.max(peak, __lab.her.v / 11); } hit('pointerup', y - push); return peak; }""", [taps, x, y, push]), 2); time.sleep(.7)
+    print("top speeds, metres a second", top); assert .7 < top["tilt"] < 1.15 and 1.4 < top["walk"] < 1.9 and 2.6 < top["run"] < 3.6 and top["sprint"] > 3.8; ctx.close()
+
+
 def test_sticks_and_stillness(server, browser):
-    ctx = browser.new_context(viewport={"width": 896, "height": 414}, is_mobile=True, has_touch=True, device_scale_factor=1); page = ctx.new_page(); page.goto(f"{server}/lab/window3d.html"); page.wait_for_function("() => window.__lab", timeout=90000); time.sleep(1.5)
+    ctx = browser.new_context(viewport={"width": 896, "height": 414}, is_mobile=True, has_touch=True, device_scale_factor=1); page = ctx.new_page(); page.goto(f"{server}/lab/window3d.html?tools&hair=0"); page.wait_for_function("() => window.__lab", timeout=90000); time.sleep(1.5)
     q = lambda: page.evaluate("() => { const v = __lab.view; return [v.az, v.el, v.yaw, ...v.c]; }"); pic = lambda: cv2.imdecode(np.frombuffer(page.screenshot(), np.uint8), 1).astype(int)
     assert abs(q()[0] - 23.6) < .5, 'starts behind her, as the recording does'; a, p0 = q(), pic(); time.sleep(1.2); b, p1 = q(), pic(); assert abs(a[0] - b[0]) < .01 and abs(a[3] - b[3]) < .01; assert (np.abs(p0 - p1)[60:300, 260:600].max(-1) > 4).mean() > .01, "the scene must live while nobody touches it"
     t = Touch(page); r = page.evaluate("() => { const b = document.querySelector('#look').getBoundingClientRect(), m = document.querySelector('#move').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, m.x + m.width / 2, m.y + m.height / 2]; }")
     t.down(1, r[0], r[1]); t.move(1, r[0] + 40, r[1]); time.sleep(1.2); t.up(1); time.sleep(.6); c = q(); assert c[0] < b[0] - 8, "LOOK right turns the view to the right"
     page.click("#mode"); d = q(); t.down(2, r[2], r[3]); t.move(2, r[2], r[3] + 40); time.sleep(1.2); t.up(2); e = q(); assert np.hypot(e[3] - d[3], e[5] - d[5]) > 1.5, "MOVE walks in the free camera"; time.sleep(.4); f = q(); assert abs(f[3] - e[3]) < .3 and abs(f[5] - e[5]) < .3, "letting go stops"
+    page.click("#reset"); time.sleep(.3); at = lambda: page.evaluate("() => [__lab.her.x, __lab.her.z, String(__lab.her.state)]"); g = at(); t.down(3, r[2], r[3]); t.move(3, r[2], r[3] + 24); t.down(4, r[0], r[1]); t.move(4, r[0] + 30, r[1]); az = q()[0]; time.sleep(2); i = at(); az2 = q()[0]; t.up(3); t.up(4); time.sleep(1); assert i[1] > g[1] + 4 and i[2] == "walk", "MOVE walks her"; assert az2 < az - 8, "LOOK works with the other thumb at the same time"; assert at()[2] == "idle"
+    page.click("#moves"); page.click("#movelist button:has-text('Dance 2')"); page.wait_for_function("() => __lab.her.move === 12", timeout=20000); assert page.get_attribute("#movelist button:has-text('Dance 2')", "aria-pressed") == "true"
     words = page.evaluate("() => document.body.innerText.toLowerCase()"); assert not any(w in words for w in ("video", "footage", "clip")); ctx.close()
+
+
+def test_her_hair_sits_on_her_and_swings_with_her(lab):
+    """The ponytail hangs from her own head: tied at the nape, clear of neck, collar and back while she stands, walks and runs, and it moves on after she stops."""
+    H = json.load(open(os.path.join(HER, "her.json"))); f = H["fit"]; J = json.load(open(os.path.join(HER, "../../hair/hair.json"))); g = J["grid"]; n = f["n"]; D = np.fromfile(os.path.join(HER, "her_fit.bin"), "<i2").reshape(n) * f["k"]
+    from scipy.ndimage import map_coordinates
+    lo, hi = np.array(g["lo"]), np.array(g["hi"]); near = lambda p: map_coordinates(D, ((p - lo) / (hi - lo) * (np.array(n) - 1)).T, order=1, mode="nearest")
+    look = """([push, gear, steps]) => { const L = __lab, h = L.G.her.tail.hair; L.film(0, push, steps, gear); return [Array.from(h.guides), h.H.r, h.H.o, h.B.r, h.B.o]; }"""
+    lab.evaluate("() => { const L = __lab; for (const k of ['cell', 'detail', 'yard', 'fuzz']) L.on[k] = false; L.her.x = 20; L.her.z = 34; L.film(0, 0, 3, 0); }"); swing = []
+    for name, push, gear, steps in (("stands", 0, 0, 10), ("walks", .9, 0, 20), ("runs", 1, 1, 14), ("stops", 0, 0, 3), ("stands again", 0, 0, 40)):
+        p, hr, ho, br, bo = (np.array(v, float) for v in lab.evaluate(look, [push, gear, steps])); p = p.reshape(J["guides"], J["joints"], 3)[1:]; assert np.isfinite(p).all(); head, body = (p - ho) @ hr.reshape(3, 3), (p - bo) @ br.reshape(3, 3)
+        tie = np.linalg.norm(head[:, 0] - J["tie"], axis=1).max(); long = np.linalg.norm(np.diff(p, axis=1), axis=2).sum(1).max(); low = body[body[..., 1] < -.1]; deep = near(low).min() * f["size"] * 100; tip = head[:, -1].mean(0); swing.append(tip)
+        print("%-12s knot within %.1f cm, longest lock %.0f cm, nearest to her back %.1f cm" % (name, tie * f["size"] * 100, long * f["size"] * 100, deep)); assert tie * f["size"] < .035; assert long * f["size"] < .40; assert deep > -1.0
+    assert max(np.linalg.norm(s - swing[0]) for s in swing) * f["size"] > .02, "the tail swings"
+
+
+def test_her_hair_starts_over_without_an_end(lab):
+    """Put anywhere in the cell, far corners too, the hair hangs still again at once; a bad number never makes it start over for ever."""
+    for x, z in ((-12, 6), (64, 60), (20, 40)):
+        assert lab.evaluate("([x, z]) => { const L = __lab, h = L.G.her.tail.hair; L.her.x = x; L.her.z = z; L.still({ c: [x, 0, z + 6], yaw: 0, pitch: 0, free: true, time: 0 }, 320, 180); return h.guides.every(Number.isFinite); }", [x, z])
+    assert lab.evaluate("() => { const h = __lab.G.her.tail.hair; h.guides[60] = NaN; h.move(1 / 30); h.settle(); return h.guides.every(Number.isFinite); }")
+
+
+def test_quality_levels(server, browser):
+    """The settings offer Auto and four levels. Each really changes what is drawn, the choice is kept for the next visit, and Auto steps down on a slow device but never up and down for ever."""
+    ctx = browser.new_context(viewport={"width": 640, "height": 300}, is_mobile=True, has_touch=True, device_scale_factor=1); page = ctx.new_page(); page.goto(f"{server}/lab/window3d.html?shot&q=auto"); page.wait_for_selector("body[data-ready]", timeout=150000)
+    assert page.evaluate("() => [__lab.quality.choice, __lab.quality.level]") == ["auto", "medium"]         # a phone starts in the middle
+    page.evaluate("() => document.querySelector('#gear').click()"); names = page.evaluate("() => [...document.querySelectorAll('#settings [role=radio] b')].map((b) => b.textContent)"); assert names == ["Auto", "Low", "Medium", "High", "Ultra"]; got = {}
+    for n in ("low", "medium", "high", "ultra"):
+        got[n] = page.evaluate("""(n) => { document.querySelector(`[data-q=${n}]`).click(); const L = __lab, h = L.G.her.tail.hair; L.quality.now; h.S.auto = true; h.now.drawn = 0; L.follow(23.6, -6.5); L.still({ time: 0 }, 320, 150); const e = document.querySelector('#view').getContext('webgl2').getError();
+            return { shade: L.G.her.shade.size, hair: h.now.drawn, wide: L.quality.now.wide, error: e, kept: localStorage.getItem('cell-quality'), checked: document.querySelector('[aria-checked=true]').dataset.q }; }""", n)
+    print(got); assert all(g["error"] == 0 and g["kept"] == n and g["checked"] == n for n, g in got.items()); order = [got[n] for n in ("low", "medium", "high", "ultra")]
+    for k in ("shade", "hair", "wide"): assert all(a[k] <= b[k] for a, b in zip(order, order[1:])) and order[0][k] < order[-1][k], k
+    slow = page.evaluate("() => { const q = __lab.quality, seen = []; q.choose('auto'); for (let i = 0; i < 60; i++) { q.pace(20); seen.push(q.level); } const low = q.scale; for (let i = 0; i < 200; i++) { q.pace(60); seen.push(q.level); } return [seen.filter((l, i) => i && l !== seen[i - 1]), q.level, low, q.scale]; }"); print(slow); assert slow[0] == ["low"] and slow[1] == "low" and slow[2] == .5 and slow[3] == 1; ctx.close()
+
+
+def test_hair_is_loose(lab):
+    """Not slicked back: hairs beside each other run different ways, some stand well off her head, a few locks hang over the forehead, and none goes into it."""
+    got = lab.evaluate("""() => { const T = __lab.G.her.tail, J = T.hair.J, raw = T.data(), N = J.hairs, NP = J.points, O = J.off, A = new Uint16Array(raw, O[0], N * NP * 4), I = new DataView(raw, O[2], N * 24), D = new Int16Array(raw, O[4]), g = J.grid, at = (s, i) => [0, 1, 2].map((c) => J.lo[c] + A[(s * NP + i) * 4 + c] / 65535 * (J.hi[c] - J.lo[c]));
+        const far = (p) => { const k = p.map((v, i) => Math.round((v - g.lo[i]) / (g.hi[i] - g.lo[i]) * (g.n[i] - 1))); return D[(k[0] * g.n[1] + k[1]) * g.n[2] + k[2]] * g.k; }, mid = NP >> 1, H = []; let front = 0, inside = 0, all = 0, stand = 0;
+        for (let s = 0; s < N; s++) { if (I.getUint16(s * 24, true)) continue; const kind = I.getUint8(s * 24 + 23), p = at(s, mid), q = at(s, mid + 1); if (p[1] < 1.61 && p[1] > 1.59 && Math.abs(p[2] + .4) < .05) continue;      // left out of the picture
+          const d = far(p); all++; if (d < -.02) inside++; if (kind === 0) { const t = q.map((v, c) => v - p[c]), l = Math.hypot(...t); H.push([p, t.map((v) => v / l), d]); } else { stand++; const e = at(s, NP - 1); if (kind === 2 && e[2] < -1.05 && e[1] > 1.3) front++; } }
+        let sum = 0, n = 0; for (let i = 0; i < H.length; i += 11) { const [p, t] = H[i], near = H.map((h, j) => [j === i ? 9 : Math.hypot(h[0][0] - p[0], h[0][1] - p[1], h[0][2] - p[2]), h[1]]).sort((a, b) => a[0] - b[0]).slice(0, 5); for (const [, u] of near) { sum += Math.acos(Math.min(1, Math.abs(t[0] * u[0] + t[1] * u[1] + t[2] * u[2]))) * 57.3; n++; } }
+        const off = H.map((h) => h[2]).sort((a, b) => a - b); return { combed: H.length, crossing: sum / n, off: off[off.length >> 1], spread: off[off.length * .95 | 0] - off[off.length * .05 | 0], front, broken: stand, inside: inside / all }; }"""); print(got)
+    assert got["crossing"] > 8 and got["spread"] > .12 and got["front"] > 40 and got["broken"] > 350 and got["inside"] < .01

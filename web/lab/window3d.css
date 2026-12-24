@@ -17,9 +17,33 @@ button:focus-visible, label:focus-within { outline: 2px solid var(--sun); outlin
 #layers[hidden], #hud[hidden] { display: none; }
 #layers label { display: flex; align-items: center; gap: 9px; min-height: 40px; break-inside: avoid; }
 #layers input { width: 19px; height: 19px; accent-color: var(--sun); }
-.stick { position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); width: 116px; height: 116px; border-radius: 50%; border: 2px solid var(--edge); background: rgba(17,14,18,.28); touch-action: none; z-index: 2; }
-.stick i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: rgba(244,239,233,.34); border: 1px solid rgba(244,239,233,.5); }
-.stick b { position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font-size: 12px; letter-spacing: .06em; color: var(--dim); }
-#move { left: max(22px, env(safe-area-inset-left)); } #look { right: max(22px, env(safe-area-inset-right)); }
-#move.off { opacity: .35; }
+/* on the screen while playing: two round controls and a small way back, in the warm tone of the light in the cell, half see-through so that the picture stays the picture.
+   They come up under a thumb and sink back when left alone. Everything else is for building and only shows with ?tools in the address */
+.stick, #back, #gear { --lit: 255,226,198; opacity: .62; transition: opacity .5s ease .9s; }
+.stick { position: fixed; bottom: max(34px, calc(env(safe-area-inset-bottom) + 14px)); width: 140px; height: 140px; border-radius: 50%; border: 2px solid rgba(var(--lit),.55); background: radial-gradient(circle, rgba(24,14,14,.05) 40%, rgba(24,14,14,.24) 100%); touch-action: none; z-index: 2; }
+.stick::after { content: ''; position: absolute; inset: -26px; border-radius: 50%; }
+.stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: radial-gradient(circle at 50% 38%, rgba(var(--lit),.62), rgba(var(--lit),.40)); box-shadow: 0 1px 6px rgba(20,10,8,.3); pointer-events: none; }
+.stick.on { opacity: 1; transition: opacity .12s; }
+#hud.pad .stick { opacity: 0; }
+#move { left: max(46px, calc(env(safe-area-inset-left) + 18px)); } #look { right: max(46px, calc(env(safe-area-inset-right) + 18px)); }
+#back { position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); width: 44px; min-height: 44px; padding: 0; display: grid; place-content: center; border: 0; background: none; z-index: 3; }
+#back svg { width: 26px; height: 26px; fill: none; stroke: rgb(var(--lit)); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+#gear { position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; min-height: 44px; padding: 0; display: grid; place-content: center; border: 0; background: none; z-index: 4; }
+#gear svg, #settings .close svg { width: 26px; height: 26px; fill: none; stroke: rgb(255,226,198); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } #gear svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+#gear[aria-expanded=true] { opacity: 0; pointer-events: none; }
+#settings { position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: min(300px, calc(100vw - 24px)); max-height: calc(100% - max(20px, env(safe-area-inset-top) + env(safe-area-inset-bottom))); overflow-y: auto; touch-action: pan-y; padding: 6px 12px 12px; background: rgba(24,15,14,.92); border: 1px solid rgba(255,196,146,.28); border-radius: 14px; z-index: 5; }
+#settings[hidden] { display: none; } #settings header { display: flex; align-items: center; justify-content: space-between; } #settings h2 { margin: 0 0 0 4px; font-size: 21px; } #settings .close { width: 44px; min-height: 44px; margin-right: -8px; padding: 0; display: grid; place-content: center; border: 0; background: none; }
+#settings [role=radio] { display: grid; grid-template-columns: 74px 1fr; align-items: baseline; gap: 8px; width: 100%; min-height: 46px; margin-top: 4px; padding: 11px 12px; text-align: left; border-color: transparent; background: rgba(255,226,198,.07); } #settings [role=radio] b { font-size: 18px; } #settings [role=radio] span { color: rgba(255,232,212,.74); font-size: 15px; }
+#settings [role=radio][aria-checked=true] { background: rgba(255,190,132,.24); border-color: rgba(255,196,146,.7); } #settings output { display: block; margin: 10px 4px 0; color: rgba(255,232,212,.74); font-size: 15px; font-variant-numeric: tabular-nums; }
+@media (max-height: 420px) { #settings [role=radio] { min-height: 40px; margin-top: 2px; padding: 8px 12px; } #settings output { margin-top: 6px; } }
+#hud:not(.tools) :is(#top, #layers, #movelist, #tree) { display: none; } #hud.tools #top { left: calc(max(12px, env(safe-area-inset-left)) + 48px); }
+@media (max-width: 480px) { #move { left: 26px; } #look { right: 26px; } }
+#movelist { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 52px); left: max(12px, env(safe-area-inset-left)); width: min(440px, calc(100vw - 24px)); max-height: calc(100% - 262px); min-height: 150px; overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; padding: 8px; background: rgba(17,14,18,.88); border: 1px solid rgba(255,176,103,.4); border-radius: 12px; z-index: 3; }
+#movelist[hidden], #tree[hidden] { display: none; }
+#tree { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 54px); right: max(12px, env(safe-area-inset-right)); width: 172px; padding: 8px 10px; background: rgba(17,14,18,.78); border: 1px solid rgba(255,176,103,.3); border-radius: 10px; font-size: 14px; pointer-events: none; z-index: 2; }
+#tree span { position: relative; display: flex; justify-content: space-between; padding: 2px 6px; margin-bottom: 3px; background: linear-gradient(90deg, rgba(216,100,31,.75) var(--w), rgba(244,239,233,.08) var(--w)); border-radius: 4px; }
+#tree b { font-variant-numeric: tabular-nums; } #tree em { font-style: normal; color: var(--dim); }
+@media (max-width: 480px) { #top { gap: 5px; } #top button { padding: 0 9px; font-size: 15px; } #info { display: none; } #tree { top: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 200px); } }
+#movelist button { padding: 0 6px; min-height: 40px; }
+#movelist button.wait { opacity: .5; }
 @media (prefers-reduced-motion: reduce) { #load { transition: none; } }

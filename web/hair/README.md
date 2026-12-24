@@ -62,6 +62,9 @@ look.reset();                                        // after a cut
 | Wind | `hair.wind = [x, y, z]`, about 150 for a strong gust |
 | Very different shoulders | `hair.shoulders([{ a:[0,-.36,.29], b:[1.55,-.92,.31], ra:.36, rb:.46 }, ...])`: capsules in hair units (skull middle 0, 1.62, -.45; bare skull 1.68 wide; the face looks towards -z). List both shoulders, the neck and the back |
 | Weight and swing | `hair.settings`: every value is explained at the top of `hairsim.js` |
+| Softer outline, thinner roots | `hair.settings.halo` (0 to .1: a loose, half see-through shell), `.fade` (`[part of the hair, length]` over which a root comes in), `.fine` (how thin the loose hairs are), `.blur` (edge of the light) |
+| Lighter or richer | `hair.settings.top` (0 to 1: this share of the hairs that would be drawn), `.full` (`true`: all of them from any distance, four times over, finer and with rounder curls; for strong devices) |
+| A page with its own light | `loadHair({ ..., own: { vertex, fragment } })` in `strands.js`, as `web/lab/tail.js` does for the cell |
 
 ## How it stays fast
 

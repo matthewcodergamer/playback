@@ -100,3 +100,6 @@ test('engine: non-interruptible clip buffers input; accepts[] aliases; interact 
   bus.emit('action', { action: 'INTERACT' }); await tick(); await tick();
   assert.equal(played.at(-1), 'talk'); assert.equal(input.enabled.gameplay, false);
 });
+
+// the Drive mode's own tests run with these
+import './drive.test.mjs';

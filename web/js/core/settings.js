@@ -8,6 +8,7 @@ export const DEFAULTS = {
   quality: 'auto',              // auto | v1080 | v2160
   adaptiveQuality: true,
   frameInterpolation: 'off',    // off | experimental (see PERFORMANCE.md)
+  driveGraphics: 'auto',        // Drive mode: auto | low | medium | high | max
   brightness: 15,               // 0..30, 15 = neutral
   transitionStyle: 'measured',
   directControl: true, autoRecenter: false, lockIdleCamera: true,         // the stick drives the camera/walk frame by frame, recentre after release

@@ -1,4 +1,4 @@
-// Hair as real strands: 53 guides have weight and bump into things (hairsim.js), and the graphics chip hangs up to 15,800 hairs on them.
+// Hair as real strands: 53 guides have weight and bump into things (hairsim.js), and the graphics chip hangs up to 15,700 hairs on them.
 // This is the engine room. To put the hair on a character use ponytail.js, or three.js for a three.js scene.
 // What it costs follows what is seen: fewer, wider hairs with fewer points when the head is small on screen or the phone is slow,
 // nothing for hairs behind the head, shadows worked out along each hair instead of at every pixel, and a rest when nothing moves.
@@ -39,14 +39,14 @@ vec3 strand(vec3 T,vec3 V,vec3 L,vec3 C,float rough,float thru){float sl=dot(T,L
 vec3 c=vec3(M(b,sl+sv+2.*s)*.25*ch*F(sqrt(clamp(.5+.5*vl,0.,1.)))*2.*mix(1.,thru,clamp(-vl,0.,1.)));float a=1./n,h=ch*(1.+a*(.6-.8*cp)),f=F(cd*sqrt(clamp(1.-h*h,0.,1.)));c+=M(b*.5+.02,sl+sv-s)*exp(-3.65*cp-3.98)*(1.-f)*(1.-f)*pow(C,vec3(.5*sqrt(max(1.-h*h*a*a,0.))/cd))*thru;f=F(cd*.5);c+=M(b*2.,sl+sv-4.*s)*exp(17.*cp-16.78)*(1.-f)*(1.-f)*f*pow(C,vec3(.8/cd));return c;}
 vec3 many(vec3 T,vec3 V,vec3 L,vec3 C,float sh){vec3 n=normalize(V-T*dot(V,T));float lum=dot(C,vec3(.3,.59,.11));return 1.35*pow(C,vec3(.72))*pow(C/max(lum,1e-3),vec3(1.-sh))*(clamp((dot(n,L)+1.)*.25,0.,1.)/3.1416);}
 void main(){float e=1.-smoothstep(.55,1.,abs(vU)),al=vA*mix(1.,e,.55);float grown=vC.w<.003||vC.w>.007&&vC.w<.010?1.:0.;al*=mix(1.,smoothstep(0.,.09,vR)*.9+.1,grown);if(vR>.985&&vC.w>.003)al*=.6;if(uMs>.5){al+=(r1(gl_FragCoord.xy+floor(vC.zy*vec2(911.,577.)+vR*.0))-.5)*.96*step(al,.995);if(al<.04)discard;}else if(al<r1(gl_FragCoord.xy+vC.zy*71.))discard;
-vec3 V=normalize(uC-vW),T=normalize(vT+vS*vU*.04+(vC.z-.5)*.035),N=normalize(uHr*vec3(1.)*0.+normalize(vW-(uHr*uMid+uHo))*.75+vS*vU*.5+V*.25);
+vec3 V=normalize(uC-vW),T=normalize(vT+vS*vU*.04+(vC.z-.5)*.012),N=normalize(uHr*vec3(1.)*0.+normalize(vW-(uHr*uMid+uHo))*.75+vS*vU*.5+V*.25);
 // colour: no two hairs alike, locks lighter or darker, ends bleached a little by the sun, roots deeper
-float v=(vC.x-.5)*.36+(vC.y-.5)*.34+(vC.z-.5)*.34;vec3 C=uDye*exp(v)*mix(1.,mix(.66,1.,smoothstep(.0,.3,vR)),grown)*mix(vec3(1.),vec3(1.42,1.32,1.18),(vC.w>.003&&vC.w<.005?smoothstep(.25,1.,vR):0.)*(.35+.65*vC.y));C=clamp(C,.002,.9);
-float ao=vO,deep=mix(.16,1.,pow(ao,.8));float sh=vK.x*vK.y,rough=.37+.08*vC.z;
+float v=(vC.x-.5)*.34+(vC.y-.5)*.12+(vC.z-.5)*.10;vec3 C=uDye*exp(v)*mix(1.,mix(.66,1.,smoothstep(.0,.3,vR)),grown)*mix(vec3(1.),vec3(1.42,1.32,1.18),(vC.w>.003&&vC.w<.005?smoothstep(.25,1.,vR):0.)*(.35+.65*vC.y));C=clamp(C,.002,.9);float band_=step(.011,vC.w);C=mix(C,vec3(.115,.088,.072),band_);       // the little elastic
+float ao=mix(vO,max(vO,.72),band_),deep=mix(.16,1.,pow(ao,.8));float sh=vK.x*vK.y,rough=.42+.03*vC.z;
 vec3 c=uKey*(strand(T,V,uSl*-1.,C,rough,sh)*sh*(.35+.65*ao)*.95+many(T,V,-uSl,C,sh)*sh*1.05);c+=uRim*(strand(T,V,uRimL,C,rough,ao*ao)*1.5*ao*ao+many(T,V,uRimL,C,ao)*ao*1.0);
 // light from all round, and its shine: a soft band where the hair turns over
 vec3 up=normalize(vec3(0.,1.,0.)+V*.6);float tb=dot(T,up),band=pow(max(1.-tb*tb,0.),22.);// a hair lying across the light catches more of it than one pointing along it: that is what draws every curl
-vec3 sd=normalize(cross(vec3(0.,1.,0.),V)*.75+vec3(0.,.62,0.)+V*.25);float ta=dot(T,sd),turn=mix(.66,1.22,pow(max(1.-ta*ta,0.),1.4));c+=around(N)*C*1.35*deep*deep*turn+around(reflect(-V,N))*band*.055*ao*ao*(.4+1.2*vC.z);
+vec3 sd=normalize(cross(vec3(0.,1.,0.),V)*.75+vec3(0.,.62,0.)+V*.25);float ta=dot(T,sd),turn=mix(.66,1.22,pow(max(1.-ta*ta,0.),1.4));c+=around(N)*C*1.35*deep*deep*turn+around(reflect(-V,N))*band*.055*ao*ao*(.8+.4*vC.z);
 o=vec4(uRaw>.5?c:tone(c),clamp(al,0.,1.));}`;
 
 const fetched = async (f, as) => { const r = await fetch(new URL(f, import.meta.url)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r[as](); };
@@ -93,7 +93,7 @@ export async function loadHair({ gl, prog, CAM, get = fetched }) {
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); for (const [t, d] of [[zb, 0], [zh, 1]]) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.f); gl.viewport(0, 0, t.s, t.s); gl.clear(gl.DEPTH_BUFFER_BIT); if (!d) head(L); else { set(Z); const u = Z.u; gl.uniform3fv(u.uSx, L.x); gl.uniform3fv(u.uSy, L.y); gl.uniform3fv(u.uSl, L.l); gl.uniform3fv(u.uSo, L.o); const n = S.auto ? .34 * max(.45, now.share * now.many / 2) : .6 * S.share; gl.uniform1f(u.uWide, .022 * sqrt(.6 / n)); gl.uniform1i(u.uMany, 1); gl.uniform1i(u.uStep, S.auto ? 2 : 1); gl.bindVertexArray(vao); divide(1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, S.auto ? 36 : NP * 2, floor(N * n)); } } gl.bindVertexArray(null);
     },
     draw(cam, eye, px, ms, lights) {
-      set(P); const u = P.u; cam(P); light(u); lights(u); const m = now.many, n = floor(N * m * now.share); gl.uniform1i(u.uMany, m); gl.uniform1i(u.uStep, now.step); gl.uniform1i(u.uTaps, now.taps); gl.uniform1f(u.uRaw, S.raw ? 1 : 0); gl.uniform1f(u.uWide, .0125 / sqrt(now.share * m * 1.15)); gl.uniform1f(u.uPx, px); gl.uniform1f(u.uMin, 1.15); gl.uniform1f(u.uMs, ms ? 1 : 0); gl.uniform3fv(u.uDye, S.dye); gl.uniform3fv(u.uMid, J.middle);
+      set(P); const u = P.u; cam(P); light(u); lights(u); const m = now.many, n = floor(N * m * now.share); gl.uniform1i(u.uMany, m); gl.uniform1i(u.uStep, now.step); gl.uniform1i(u.uTaps, now.taps); gl.uniform1f(u.uRaw, S.raw ? 1 : 0); gl.uniform1f(u.uWide, .0165 / sqrt(now.share * m * 1.15)); gl.uniform1f(u.uPx, px); gl.uniform1f(u.uMin, 1.15); gl.uniform1f(u.uMs, ms ? 1 : 0); gl.uniform3fv(u.uDye, S.dye); gl.uniform3fv(u.uMid, J.middle);
       gl.bindVertexArray(vao); divide(m); if (ms) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (Math.ceil((NP - 1) / now.step) + 1) * 2, n); if (ms) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.bindVertexArray(null);
     },
   };

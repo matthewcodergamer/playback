@@ -1,6 +1,6 @@
 # Ponytail: ready-made 3D hair for any character
 
-Real strands with real movement: up to 15,800 hairs, 52 locks that swing, open and lie on the shoulders. The hair type: thick dark brunette, wavy to curly, combed back into a low ponytail, with thin see-through ends and fine loose hairs round the face, ears and nape that lift and flutter when the head moves. No build step and nothing to install. Copy this folder (`web/hair/`) into a project and use it.
+Real strands with real movement: up to 15,700 hairs, 52 locks that swing, open and lie on the shoulders. The hair type: thick dark brunette, wavy to curly, combed back to a small knot in the hollow of the neck, in thick soft clumps with thin see-through ends and fine loose hairs round the face, ears and nape that lift and flutter when the head moves. No build step and nothing to install. Copy this folder (`web/hair/`) into a project and use it.
 
 **See it on a character:** https://matthewcodergamer.github.io/playback/hair/example.html (the whole code is in `example.html`)
 **Play with it:** https://matthewcodergamer.github.io/playback/lab/hair.html

@@ -1,0 +1,2 @@
+import numpy as np,json; p='/home/claude/playback/web/lab/w3d/scene.json'; J=json.load(open(p)); z=np.load('/tmp/p/probe.npz'); X=z['X']; NZ,NX,_,_=X.shape; top=float(np.ceil(X.max()*100)/100)
+J['light']=dict(nx=NX,nz=NZ,x=[-15,66],z=[2,62],top=top,v=np.round(np.sqrt(X.transpose(2,0,1,3).clip(0)/top)*255).astype(int).ravel().tolist()); json.dump(J,open(p,'w'),separators=(',',':')); print('light',NX,NZ,top,len(json.dumps(J['light'])))

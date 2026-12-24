@@ -38,13 +38,12 @@ vec3 inRoom(vec3 p){vec2 d=p.xz-AX.xz;return vec3(AX.x+uAt.x+d.x*uHd.x+d.y*uHd.y
 vec3 rx(vec3 v,float a){float c=cos(a),s=sin(a);return vec3(v.x,v.y*c-v.z*s,v.y*s+v.z*c);}
 vec3 rz(vec3 v,float b){float c=cos(b),s=sin(b);return vec3(v.x*c-v.y*s,v.x*s+v.y*c,v.z);}
 void carry(inout vec3 q,inout vec3 n){float y=q.y,h=smoothstep(-.75,.1,y),up=smoothstep(-7.4,-2.2,y),a=mix(uGait.x,uGait.y,up)*(1.-h),c=cos(a),s=sin(a),b=-mix(uRoll.x,uRoll.y,up)*(1.-.6*h)*smoothstep(-8.3,-6.8,y);q.xz=vec2(q.x*c+q.z*s,-q.x*s+q.z*c);n.xz=vec2(n.x*c+n.z*s,-n.x*s+n.z*c);const vec3 P=vec3(0.,-7.4,0.);q=P+rz(q-P,b);n=rz(n,b);q.x+=uGait.z;q.z-=uGait.w*(y+8.)*step(-8.,y);q.y+=uAt.y+.032*uHem.w*smoothstep(-4.5,-1.2,y);}
-float slab(vec3 o,vec3 d,vec3 a,vec3 b){vec3 k=1./(d+vec3(1e-5)),t0=(a-o)*k,t1=(b-o)*k,l=min(t0,t1),h=max(t0,t1);return step(max(max(l.x,l.y),max(l.z,0.)),min(h.x,min(h.y,h.z)));}
 // light on her: solved from the recordings (pipeline/recon3d/v3/solve.py). A grid over the room keeps how much comes from each of six sides; the sunbeams through the windows are added on top
 vec3 roomLight(vec3 W,vec3 n){vec2 g0=clamp((W.xz-uGrid.xy)/uGrid.zw,vec2(0.),vec2(uCells.xy)-1.),f0=fract(g0);g0=floor(g0)+f0*f0*(3.-2.*f0)+.5;vec3 E=vec3(0.),q=n*n;
 #define SIDE(k) (textureLod(uLight,vec2(g0.x/uCells.x,(g0.y+uCells.y*float(k))/(uCells.y*6.)),0.).rgb)
 vec3 a0=n.x>0.?SIDE(0):SIDE(1),a1=n.y>0.?SIDE(2):SIDE(3),a2=n.z>0.?SIDE(4):SIDE(5);E=(a0*a0*q.x+a1*a1*q.y+a2*a2*q.z)*uCells.z;
-for(int i=0;i<3;i++){float s=slab(W,uL*-1.,vec3(4.9+23.2*float(i),.9,.4),vec3(18.2+23.2*float(i),2.7,24.6));
-vec2 g=abs(W.xy-W.z*uL.xy/uL.z-vec2(23.*float(i),0.));float b=smoothstep(uWin.x+.25,uWin.x-.5,g.x)*smoothstep(uWin.y+.25,uWin.y-.5,g.y)*(1.-s);E+=uSunR*b*vec3(1.55,.80,.34)*max(dot(n,-uL),0.);}return E;}
+// the sun reaches her through the upper half of each window only, as measured on her shirt (pipeline/recon3d/v3/sunwin.py)
+for(int i=0;i<3;i++){vec2 e=W.xy-W.z*uL.xy/uL.z-vec2(23.*float(i),0.),g=abs(e);E+=uSunR*smoothstep(uWin.x+.25,uWin.x-.5,g.x)*smoothstep(uWin.y+.25,uWin.y-.5,g.y)*smoothstep(-4.,1.4,e.y)*vec3(1.30,.69,.30)*max(dot(n,-uL),0.);}return E;}
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}vec3 srgb(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
 `;
 const S = {
@@ -80,7 +79,7 @@ const S = {
     gl_Position=proj(p);const float N=.1,f=700.;float d=max(gl_Position.w-1.5,.12);gl_Position.z=((f+N)/(f-N)-2.*f*N/(f-N)/d)*gl_Position.w;}`,
     RIG + `in vec2 vU,vW;in float vT,vY;in vec3 vE,vS;uniform sampler2D uT0,uT1,uG0,uG1;const float uHairK=2.1;uniform float uA,uSun,uClay,uSolid;uniform vec2 uEnd;out vec4 o;void main(){if((vT<-.07&&uEnd.x<.5)||(vT>=1.07&&uEnd.y<.5))discard;float w=smoothstep(.1,.9,vT);vec4 a=texture(uT0,vU),b=texture(uT1,vW);a.rgb*=a.a;b.rgb*=b.a;vec4 t=mix(a,b,w);
     vec3 c=t.a>0.?t.rgb/t.a:vec3(0.);if(uClay>.5)c=vec3(.8,.62,.5)*(.5+.5*dot(c,vec3(.4)));float s=clamp((c.r-c.b)*2.4,0.,1.);c*=mix(1.,uSun,s*.75+.1);t=vec4(c*t.a,t.a);
-    if(uRoom>0.){a=texture(uG0,vU);b=texture(uG1,vW);a.rgb*=a.a;b.rgb*=b.a;vec4 g=mix(a,b,w);t*=(1.-uRoom)*mix(1.,clamp(g.a/max(t.a,.02),0.,1.),smoothstep(.0,.10,uRoom)); // the shirt in the window picture gives way at once to the shirt she wears in the room, her hair and neck change over softly
+    if(uRoom>0.){a=texture(uG0,vU);b=texture(uG1,vW);a.rgb*=a.a;b.rgb*=b.a;vec4 g=mix(a,b,w);{vec2 e=min(vU,1.-vU);g*=smoothstep(.002,.012,min(e.x,e.y));}t*=(1.-uRoom)*mix(1.,clamp(g.a/max(t.a,.02),0.,1.),smoothstep(.0,.10,uRoom)); // the shirt in the window picture gives way at once to the shirt she wears in the room, her hair and neck change over softly
       if(g.a>.004){vec3 l=lin(g.rgb/g.a);float hh=1.-smoothstep(.075,.13,l.g),el=dot(vE,vec3(.3,.5,.2)),lit=smoothstep(.13,.5,el);l=mix(l*vec3(1.12,1.2,1.22),mix(vec3(.046,.039,.032),l,mix(.74,1.05,lit))*mix(uHairK,1.35,lit),hh);vec3 vE2=mix(vE,vec3(el)*vec3(.99,1.,1.02),mix(.35,.72,hh)*(1.-lit));t+=vec4(srgb(l*vE2+vS*mix(vec3(el)/max(vE,.001),vec3(1.),lit)*mix(1.,.35,lit)*(.35+4.*l.g)*hh)*uEx,1.)*g.a*uRoom;}}
     float al=t.a*uA;if(t.a<.004||al<uSolid)discard;o=vec4(t.rgb*uA,al);}`],
   // the rest of her: shirt with its print, seams and weave, the white undershirt, hands, trousers, shoes; bent at hip, knee, ankle, shoulder and elbow
@@ -293,6 +292,7 @@ if (!gl) fail('This browser cannot show the 3D scene (WebGL 2 is missing).');
 else load().then(() => {
   $('#hud').hidden = false; $('#load').classList.add('done'); $('#reset').click();
   window.__lab = { sound, her, swayAt, view, want, on, G, setFree, turn, who, free, camera, still(o, w, h) { Object.assign(view, o); time = o.time ?? 0; if (o.play) { rest(); setFree(false); Object.assign(want, { az: 23.6, el: -6.5 }); Object.assign(view, want, followPose(23.6, -6.5)); let t = 0; for (const [mx, my, sec, lx = 0, ly = 0] of o.play) for (let i = 0; i < sec * 60; i++) { t += 1 / 60; follow(1 / 60, t, mx, my, lx, ly); } }   // plays input through, for stills and tests
+    if (o.tick) for (let i = 0; i < o.tick[5]; i++) follow(o.tick[4], time - (o.tick[5] - 1 - i) * o.tick[4], ...o.tick.slice(0, 4));   // one more moment of play, for the film
     if (o.who) { rest(); Object.assign(who, o.who); settle(); walk(1 / 60, time, 0, 0, false, view, want); if (o.orbit) { const q = camera({ az: o.orbit[0], el: o.orbit[1] }, 8.5, HEAD, 9); Object.assign(view, q); } } sunK = on.sun ? 1 : .2; draw(w || cv.width, h || cv.height); }, ROOM, stand, project(p, w, h) { const { r, U, F } = basis(view.yaw, view.pitch), v = sub(p, view.c), z = dot(v, F), asp = w / h, fy = 1 / Math.tan(FOV_Y * D2R / 2) * (asp < 1.4 ? 1 : clamp(asp / 1.7778, 1, 1.12)); return [(dot(v, r) * fy / asp / z * .5 + .5) * w, (.5 - dot(v, U) * fy / z * .5) * h, z]; }, follow(az, el) { Object.assign(view, followPose(az, el), { az, el }); }, fps: () => $('#info').textContent };
   if (Q.has('shot')) { size(); document.body.dataset.ready = 1; } else requestAnimationFrame(frame);
 }).catch((e) => { console.error(e); fail('The scene could not be loaded. ' + e.message); });

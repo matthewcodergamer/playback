@@ -1,6 +1,11 @@
 import sys,numpy as np,cv2; sys.path.insert(0,'/tmp/h'); N=int(sys.argv[1]) if len(sys.argv)>1 else 4096
 from scipy.spatial import cKDTree
 m=np.load('/tmp/g/w/cell.npz',allow_pickle=True); o=np.fromfile('/tmp/g/w/atlas.raw',np.float32).reshape(N,N,12); L=np.load('/tmp/g/w/light.npz'); mats=[s.split('.')[0] for s in m['mats']]; parts=list(m['parts']); pm=np.zeros(len(parts),int); pm[m['part']]=m['mat']
+import os
+SF_=np.fromfile('/tmp/g/w/atlas.raw.soft',np.uint8).reshape(N,N,3)
+for f_,names in (('desk',('desk','book red','book','books','towel desk')),('desk2',('desk side',))):          # the desk has its own passes; its front from the one moment her shadow is not on it
+    if not os.path.exists('/tmp/g/w/%s.raw'%f_): continue
+    od=np.memmap('/tmp/g/w/%s.raw'%f_,np.float32,'r').reshape(N,N,12); sd=np.memmap('/tmp/g/w/%s.raw.soft'%f_,np.uint8,'r').reshape(N,N,3); y_,x_=np.nonzero(np.isin(np.where(o[...,7]>0,o[...,7]-1,-1).astype(np.int16),[i for i,n in enumerate(parts) if n.startswith(names)])); v_=od[y_,x_,:4]; g_=v_[:,3]>0; y_,x_,v_=y_[g_],x_[g_],v_[g_]; v_[:,3]=np.maximum(v_[:,3],.6); o[y_,x_,:4]=v_; SF_[y_,x_]=sd[y_,x_]; print('desk texels',len(y_)); del od,sd,v_
 used=o[...,7]>0; pid=np.where(used,o[...,7]-1,0).astype(int); mid=pm[pid]; conf=o[...,3]*(o[...,8]>0); lin=lambda c: np.where(c<=.04045,c/12.92,((np.maximum(c,0)+.055)/1.055)**2.4); srgb=lambda c: np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,0)**(1/2.4)-.055)
 cv=(o[...,7]>0)
 def lt(k):   # light on the big sheet; empty texels are filled from their neighbours first
@@ -8,7 +13,7 @@ def lt(k):   # light on the big sheet; empty texels are filled from their neighb
     for r in (3,3): g=cv2.GaussianBlur(a*w[...,None],(0,0),.8)/np.maximum(cv2.GaussianBlur(w,(0,0),.8),1e-3)[...,None]; a=np.where(w[...,None]>0,.35*a+.65*g,g)
     return cv2.resize(a,(N,N),interpolation=cv2.INTER_LINEAR).mean(-1)
 # fine detail from the sharpest picture, broad tones from all of them together: no visible borders between pictures
-sf=np.fromfile('/tmp/g/w/atlas.raw.soft',np.uint8).reshape(N,N,3).astype(np.float32)/170; has_=(o[...,3]>0).astype(np.float32); pp_=(o[...,7]).astype(np.int32); dl=(sf-o[...,:3])*has_[...,None]
+sf=SF_.astype(np.float32)/170; has_=(o[...,3]>0).astype(np.float32); pp_=(o[...,7]).astype(np.int32); dl=(sf-o[...,:3])*has_[...,None]
 bw=cv2.GaussianBlur(has_,(0,0),15); lowd=cv2.GaussianBlur(dl,(0,0),15)/np.maximum(bw,1e-3)[...,None]; o=np.array(o); o[...,:3]+=np.clip(lowd,-.25,.25)*has_[...,None]; del sf,dl,lowd
 G=np.stack([lt(k) for k in ('sun','glow','room','shirt')]+[np.ones((N,N),np.float32)],-1); col=lin(o[...,:3].clip(0,1.2))
 sel=(conf>.25); rng=np.random.default_rng(0); idx=np.argwhere(sel); idx=idx[rng.permutation(len(idx))[:400000]]; g=G[idx[:,0],idx[:,1]]; c=col[idx[:,0],idx[:,1]]; mm=mid[idx[:,0],idx[:,1]]; print('samples',len(idx))
@@ -67,7 +72,12 @@ def paint(q,rgb,keep=1.,g=.75,far=None):
     t=lin(np.array(rgb,np.float32)/255)/np.array([3.15,2.6,2.05],np.float32); r=Lm[q]; k=np.clip(r/np.median(r),.12,2.6)**g; w=np.ones(q.sum(),np.float32) if far is None else far[q]; w=w[:,None]
     un[q]=un[q]*(1-w)+np.minimum(t*k[:,None]*det[q]/np.median(det[q]),.62)*w; cf[q]*=(1-w[:,0])+w[:,0]*keep; print('  painted',int(q.sum()),'texels, light median %.3f'%np.median(r))
 away=np.clip(np.maximum((P[:,2]-15)/7*((P[:,0]>5.6)|(nn[:,2]>.5)),(P[:,0]-24)/3),0,1).astype(np.float32); bk=has('b0','b1','b2'); mb=mi('metal_blue')|mi('steel')
-paint(bk&mb,(92,130,158),far=away); paint(has('stool')&mb,(98,142,164)); paint(has('table')&mb,(100,145,166)); paint(mi("blanket"),(90,95,78),far=away); paint(mi("towel_grey"),(124,125,108)); paint(has('table cup'),(196,92,48),g=.5)
+paint(bk&mb,(92,130,158),far=away); paint(has('stool')&mb,(98,142,164)); paint(has('table')&mb,(100,145,166)); paint(mi("blanket"),(90,95,78),far=away); paint(mi("towel_grey"),(124,125,108)); paint(has('rope'),(150,146,134),keep=0.); paint(has('table cup'),(196,92,48),g=.5)
+def clean(q,lo,hi):      # stains that are not the cloth: someone's shadow or a neighbour's edge that slipped into the picture
+    l_=lum(cap[q]); md=np.median(l_[cf[q]>.5]) if (cf[q]>.5).any() else np.median(l_); r=l_/max(md,1e-4); w=np.clip((r-lo)/.16,0,1)*np.clip((hi-r)/.5,0,1); cf[q]*=w; print('  cleaned',int((w<.5).sum()),'of',int(q.sum()))
+for n_ in parts:
+    if n_.startswith(('towel 1',)): clean(has(n_),.86 if n_.startswith('towel 10') else .62,1.9)
+clean(has('b0 blanket')&~has('b0 blanket low')&(P[:,2]>11),.45,2.0); clean(has('b0 mattress top')&(P[:,2]>11),.4,2.0)
 # spots no picture shows: they take the look of what is next to them on the same part
 from scipy.spatial import cKDTree as KD
 pw=pid[yy,xx]; order=np.argsort(pw,kind='stable'); bd=np.searchsorted(pw[order],np.arange(len(parts)+1)); big=lambda n: n.startswith(('wall','floor','panel','door leaf','base','table','stool'))
@@ -81,9 +91,26 @@ for i_,n_ in enumerate(parts):
     if len(u2)<len(u_): k_=np.repeat(np.arange(len(u2)),3)[:len(u_)]; c_=c_[k_]; w_=w_[k_]
     un[u_]=un[u_]*(1-w_)+c_*w_*(det[u_]/np.maximum(np.median(det[u_],0),1e-3) if big(n_) else 1.)
 fin=un*(1-cf[:,None])+cap*cf[:,None]
-fs=srgb(np.clip(fin,0,1)); pp=pid[yy,xx]; q=np.isin(pp,[i for i,n in enumerate(parts) if n.startswith('lamp') and n.endswith('light')]); fs[q]=np.array([.74,.78,.80])*(.86+.14*(np.sin(P[q][:,0]*9)>-.2)[:,None]*(np.sin(P[q][:,2]*9)>-.2)[:,None]); q=pp==parts.index('trees'); tr=cv2.imread('/tmp/c/trees.png')[...,::-1].astype(np.float32)/255; u=np.clip((P[q][:,2]-27)/35,0,.999)*tr.shape[1]; v=np.clip((14-P[q][:,1])/24,0,.999)*tr.shape[0]; fs[q]=tr[v.astype(int),u.astype(int)]
+fin=fin.astype(np.float32); mod=np.asarray(mod,np.float32)
+for k_ in ('un','cap','cf','det','cor','A2','gg','W_','W','T_','order','Lm','away','part_','warm','bk','mb','od','sd','o','q'):
+    globals().pop(k_,None)
+import gc; gc.collect()
+# the floor was filmed in many short looks, each in slightly different light: it keeps its grain, wear and drain, the light is evened out so no seams show
+fl=np.where(np.isin(pw,[i for i,n in enumerate(parts) if n=='floor' or n.startswith('floor')])&(nn[:,1]>.8))[0]; print('  floor parts',[n for n in parts if n.startswith('floor')],len(fl))
+if len(fl):
+    u_=np.clip(((P[fl,0]+18)*16).astype(int),0,1375); v_=np.clip(((P[fl,2]+1)*16).astype(int),0,1055); n_=np.bincount(v_*1376+u_,minlength=1376*1056).astype(np.float32).reshape(1056,1376)
+    gr=lambda val: np.stack([np.bincount(v_*1376+u_,weights=val[:,k],minlength=1376*1056).reshape(1056,1376) for k in range(3)],-1).astype(np.float32)/np.maximum(n_,1)[...,None]
+    # the bunk's slippers were moved after the light was baked: their shadow goes with them
+    M_=gr(mod[fl]); fz=(n_==0).astype(np.uint8); w0_=cv2.blur((1-fz).astype(np.float32),(3,3)); M_=np.where(fz[...,None]>0,cv2.blur(M_,(3,3))/np.maximum(w0_,.05)[...,None],M_).astype(np.float32); by,bx=slice(int((25.3+1)*16),int((30.4+1)*16)),slice(int((6.9+18)*16),int((14.2+18)*16)); hole=np.zeros(M_.shape[:2],np.uint8); hole[by,bx]=1; soft=(1-hole)*(n_>0); base=cv2.GaussianBlur(M_*soft[...,None],(0,0),40)/np.maximum(cv2.GaussianBlur(soft.astype(np.float32),(0,0),40),1e-4)[...,None]; ed=cv2.GaussianBlur(cv2.dilate(hole,np.ones((3,3))).astype(np.float32),(0,0),6)[...,None]; dark=cv2.GaussianBlur(np.where((hole[...,None]>0)&(M_.sum(-1,keepdims=True)>0),M_/np.maximum(base,1e-5),1).clip(.1,1.).astype(np.float32),(0,0),1.2); clean_=M_*(1-ed)+base*ed; mv=np.roll(np.roll(dark,int(-3.45*16),0),int(-1.7*16),1); I0=gr(fin[fl]); M_=clean_*mv; k0=gr(mod[fl]); k_=np.where(n_[...,None]>0,M_/np.maximum(k0,1e-5),1).clip(.05,20); mod=mod.copy(); mod[fl]=mod[fl]*k_[v_,u_]; fin[fl]=np.where((hole[v_,u_]>0)[:,None],fin[fl]*k_[v_,u_],fin[fl]); del I0
+    I_=gr(fin[fl]); M_=gr(mod[fl]); ok=(n_>0).astype(np.float32); R_=I_/np.maximum(M_,1e-3); md=np.median(R_[ok>0],0); R_=np.where(ok[...,None]>0,R_,md)
+    L_=np.log(np.clip(R_/md,.08,12)).astype(np.float32); near=np.stack([cv2.medianBlur(((np.clip(L_[...,k],-2.5,2.5)+2.5)*51).astype(np.uint8),101).astype(np.float32)/51-2.5 for k in range(3)],-1); sat=(L_-L_.mean(-1,keepdims=True)); bad=((np.abs(L_-near).max(-1)>.85)|(np.abs(sat).max(-1)>.42)).astype(np.uint8); bad=cv2.dilate(bad,np.ones((9,9)))
+    w1=(ok*(1-bad))[...,None]; far_=lambda x,s: cv2.GaussianBlur(x*w1,(0,0),s)/np.maximum(cv2.GaussianBlur(w1[...,0],(0,0),s),1e-3)[...,None]; low=far_(L_,60)
+    edge=np.stack([cv2.bilateralFilter(L_[...,k],0,.16,9) for k in range(3)],-1); grain=np.clip(cv2.GaussianBlur(L_-edge,(0,0),.6)*1.25+.35*(cv2.GaussianBlur(edge,(0,0),3)-cv2.GaussianBlur(edge,(0,0),26)).clip(-.35,.35),-.7,.6)*(1-cv2.GaussianBlur(bad.astype(np.float32),(0,0),3))[...,None]
+    out_=np.exp(low+grain)*md; fin[fl]=np.clip(out_[v_,u_]*mod[fl],0,.6)
+fs=srgb(np.clip(fin,0,1)); pp=pid[yy,xx]; q=np.isin(pp,[i for i,n in enumerate(parts) if n.startswith('lamp') and n.endswith('light')]); lx=np.min(np.abs(P[q][:,0][:,None]-np.array([4.35,24.15,43.95,63.75])[None]+np.array(0.)),1); tube_=np.maximum(np.exp(-((lx-.85)/.62)**2),np.exp(-((lx-2.55)/.62)**2)); gx=np.abs(((P[q][:,0]+.4)/.42)%1-.5); gz=np.abs((P[q][:,2]/.42)%1-.5); fs[q]=(np.array([.80,.86,.90])*(.60+.42*tube_)[:,None]*(1-.42*np.clip((np.maximum(gx,gz)-.36)/.10,0,1))[:,None]).clip(0,1); q=pp==parts.index('trees'); tr=cv2.imread('/tmp/c/trees.png')[...,::-1].astype(np.float32)/255; u=np.clip((P[q][:,2]-27)/35,0,.999)*tr.shape[1]; v=np.clip((14-P[q][:,1])/24,0,.999)*tr.shape[0]; fs[q]=tr[v.astype(int),u.astype(int)]
 S_=np.zeros((N,N,3),np.float32); S_[yy,xx]=fs; cv_=used.astype(np.float32); out=S_.copy()
 for r in (1,2,4,8): b_=cv2.GaussianBlur(out*cv_[...,None],(0,0),r); w_=cv2.GaussianBlur(cv_,(0,0),r); f_=(cv_==0)&(w_>1e-3); out[f_]=(b_/np.maximum(w_,1e-4)[...,None])[f_]; cv_=np.maximum(cv_,f_.astype(np.float32))
-im=(np.clip(out,0,1)*255+.5).astype(np.uint8); from PIL import Image; Image.fromarray(im).save('/home/claude/playback/web/lab/w3d/atlas.webp',quality=86,method=4)
+im=(np.clip(out,0,1)*255+.5).astype(np.uint8); dm=np.zeros((N,N),np.uint8); q_=np.isin(pp,[i for i,n in enumerate(parts) if n.startswith(('door','wall back'))]); dm[yy[q_],xx[q_]]=1; q_=np.isin(pp,[i for i,n in enumerate(parts) if n.startswith('door')]); dm[yy[q_],xx[q_]]=2; med=cv2.medianBlur(im,13); d_=(im.astype(np.int16)-med).min(-1); ln=((d_>np.where(dm==2,3,9))&(dm>0)).astype(np.uint8); n9,l9,st9,_=cv2.connectedComponentsWithStats(cv2.dilate(ln,np.ones((3,3)))); keep_=np.zeros(n9,bool); keep_[1:]=(np.maximum(st9[1:,2],st9[1:,3])>22)&(st9[1:,4]<.35*st9[1:,2]*st9[1:,3]+8*np.maximum(st9[1:,2],st9[1:,3])); lm=cv2.dilate((keep_[l9]).astype(np.uint8),np.ones((3,3)))>0; im[lm&(dm>0)]=med[lm&(dm>0)]; print('  thin lines of the button prompt taken off the door and wall:',int(lm.sum()))      # the prompt's frame was in the recording
+from PIL import Image; Image.fromarray(im).save('/home/claude/playback/web/lab/w3d/atlas.webp',quality=86,method=4)
 sh=np.zeros((N,N),np.float32); sh[yy,xx]=share; c1=used.astype(np.float32); a1=cv2.resize(sh*c1,(1024,1024),interpolation=cv2.INTER_AREA); b1=cv2.resize(c1,(1024,1024),interpolation=cv2.INTER_AREA); a2=cv2.GaussianBlur(a1,(0,0),2); b2=cv2.GaussianBlur(b1,(0,0),2); sh=np.where(b1>.1,a1/np.maximum(b1,1e-3),a2/np.maximum(b2,1e-3)); Image.fromarray((np.clip(sh,0,1)*255).astype(np.uint8)).save('/home/claude/playback/web/lab/w3d/share.webp',quality=80)
 import os; print('sheet',os.path.getsize('/home/claude/playback/web/lab/w3d/atlas.webp')//1024,'KB, %.0fs'%(time.time()-t0)); cv2.imwrite('/tmp/c/atlas.jpg',cv2.resize(im,(1600,1600),interpolation=cv2.INTER_AREA)[...,::-1],[1,88])

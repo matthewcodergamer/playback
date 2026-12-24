@@ -1,0 +1,5 @@
+import sys,asyncio,numpy as np,cv2; sys.path.insert(0,'/tmp/h'); import shot
+src=open('/tmp/p/meas.py').read(); exec(src)
+J=[dict(who=dict(x=27,z=26,h=-52,room=1,far=1),view=dict(c=[14.6,4.4,41.0],yaw=38,pitch=-23),turn=0,on=dict(yard=False))]; asyncio.run(shot.main(J,'/tmp/h/o%d.jpg',1600,900)); I=cv2.imread('/tmp/h/o0.jpg')
+from ultralytics import YOLO; q=YOLO('/tmp/p/pose.pt').predict(I,imgsz=960,conf=.15,verbose=False,device='cpu')[0]; X=q.keypoints.data.numpy(); b=int(np.argmax(q.boxes.conf.numpy())); k=X[b]; sh=np.hypot(*(k[5,:2]-k[6,:2])); u=sh/2.72; cx,cy=(k[5,:2]+k[6,:2])/2; print('shoulders %.0f px, conf %.2f, hips below %.2f units'%(sh,k[5,2],((k[11,1]+k[12,1])/2-cy)/u)); o,w=mask(I,0); P=prof(I,o,w,cx,cy,u,rows); R=np.load('/tmp/p/real_prof.npy'); print('row   real        ours'); [print('%.1f  %.2f %.2f   %.2f %.2f'%(d,*a,*c)) for d,a,c in zip(rows,R,P)]
+x0=int(cx-3.2*u); y0=int(cy-3.4*u); c=I[max(0,y0):y0+int(11*u),max(0,x0):x0+int(6.4*u)]; cv2.imwrite('/tmp/k/o.jpg',cv2.resize(c,(int(c.shape[1]*1000/c.shape[0]),1000)))

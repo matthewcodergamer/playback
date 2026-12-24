@@ -1,0 +1,1 @@
+cd /tmp/g; python3 desk.py 2>/dev/null | ./atlas2 w/mesh.bin 4096 w/desk.raw 2>&1 | tail -1; python3 desk.py 2 2>/dev/null | ./atlas2 w/mesh.bin 4096 w/desk2.raw 2>&1 | tail -1; python3 fit3.py > /tmp/fit3.log 2>&1; echo "exit $?"; grep -E "sheet|rror|floor" /tmp/fit3.log

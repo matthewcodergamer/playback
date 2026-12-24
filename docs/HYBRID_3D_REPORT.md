@@ -116,3 +116,27 @@ The first version covered the window corner. This one covers the whole cell: thr
 * **The captured layer of the walk was dropped.** On the recorded frames themselves it measured closer (7.2 to 17.4 against 9.1 to 18.7 of 255), but a step to the side it turned into smears. The modelled room is clean from everywhere, so it carries the cell; the captured layer stays only in the corner at the window.
 * **Colours of the bunk frames, table, stools, blankets, towels and the cup** are read off one clear frame of the recording and lit by the model. They are not the recorded surface itself.
 * The yard is a relief, not a place to walk into.
+
+
+---
+
+# Lucia in the cell (2026-12-23, evening)
+
+She now walks through the cell. MOVE moves her, LOOK goes round her, nothing moves on its own except her breathing, hair, cloth and the yard.
+
+| question | how it was checked | result |
+|---|---|---|
+| Is she the right size? | Joints found in 263 recorded frames with a known camera, one body fitted to all of them, ours measured the same way in 49 places | height 1.00 of the recorded; shoulders and hips were 6 % too narrow and were widened. Shirt width in five places afterwards: 0.95 to 1.04 (`test_she_matches_the_recording`) |
+| Is her shirt the right colour in the right light? | 94,000 points on her clothes in 142 frames | average miss of the red channel 38 before, 26 after, the same on frames kept out of the solving. In the five test places the middle colour of the shirt is within 20 of 255 |
+| Does she walk like her? | Joints followed in 9 s of walking | 0.875 strides a second, sway, rise, tilt and arm swing taken from the measurement |
+| Do her feet slide? | 19,000 played frames | a foot on the floor moves 0.0 (`test_feet_hold_the_floor_and_the_camera_keeps_out_of_things`) |
+| Does the camera run into things? | same frames | never inside furniture or walls |
+| Is the change from window to room visible? | picture by picture | no flash and no double outline (`test_leaving_the_window_has_no_jump`) |
+
+What is recorded and what is not:
+
+* **From the recordings:** head, hair and skin; the INMATE print, seams, folds; the colour of the cloth; the light; the rhythm of her walk; all sounds.
+* **Ours:** the body under the clothes is a plain clothed shape made to her measurements. Folds beyond the middle of her back, the weave, trousers and shoes are made to match, not copied. How hair and shirt swing is a spring model tuned by eye to the recording.
+* **Her face is not modelled.** She is seen from behind and from the side; from the front she fades out.
+* The light on her is one average over many frames. The game changes its exposure all the time, so a single frame can be lighter or darker than ours.
+* **Not measured on a real iPhone.** The page is about 13 MB to load.

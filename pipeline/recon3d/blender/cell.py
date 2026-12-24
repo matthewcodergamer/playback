@@ -187,7 +187,7 @@ def clog(n,x,z,rot,d,L=3.35,W=1.36):   # sole, toe cap with holes left to the pi
     for p_,q_ in zip(R,R[1:]):
         for j in range(nv): bm.faces.new((p_[j],p_[j+1],q_[j+1],q_[j]))
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces); M=Matrix.Translation(b(x,FL+.02,z))@Matrix.Rotation(rot,4,'Z'); bmesh.ops.transform(bm,matrix=M,verts=bm.verts); me=bpy.data.meshes.new(n); bm.to_mesh(me); return obj(n,me,'paper_white',d,True)
-for n_,x,z,r_,d_ in (('clog 11a',38.15,23.05,-.17,1.7),('clog 11b',40.4,23.1,-.10,1.7),('clog 12a',54.75,23.0,-.2,1.3),('clog 12b',56.45,23.05,-.35,1.3),('clog 10a',9.2,27.6,-.75,1.6),('clog 10b',12.1,27.9,-.45,1.6)): clog(n_,x,z,r_,d_)
+for n_,x,z,r_,d_ in (('clog 11a',38.15,23.05,-.17,1.7),('clog 11b',40.4,23.1,-.10,1.7),('clog 12a',54.75,23.0,-.2,1.3),('clog 12b',56.45,23.05,-.35,1.3),('clog 10a',7.45,24.3,-.75,1.6),('clog 10b',10.45,24.2,-.45,1.6)): clog(n_,x,z,r_,d_)
 box('storage box',29.4,37.,FL,-12.2,11.5,18.5,'dark',.12,.6); box('storage box 10',6.,13.,FL,-12.4,12.,19.,'dark',.12,.5); box('storage box 12',53.,60.,FL,-12.2,12.,19.,'dark',.12,.3)
 # ---------------------------------------------------------------- around the first bunk: shelf, bin, tray, papers (first measurements, old axes)
 OLD=True; ZW_=ZW; ZW=1.4; shelf('shelf1 ',8.5,16.2,-3.2,3.42,1.4); shelf('shelf2 ',7.6,15.8,6.6,3.5,.9)

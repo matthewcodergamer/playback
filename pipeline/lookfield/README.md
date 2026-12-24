@@ -45,5 +45,5 @@ Yolanda, bunks), playthrough 02 (`pb_be4f92d133`, the walk to the door, all reco
 | `idles2.py` | the standing pictures |
 | `subs.py`, `build.py` | lines the voices up by subtitle timing, writes the map, sound and `web/data/lookfield.json` |
 
-No recording has sound for the Zoey talk, "Mars" and two guard lines: they play with subtitles only. Walking sound on the
+The Zoey talk and "Alright, come on." have their recorded sound since 2026-12-23. No recording has sound for "Mars" and "Come to the door!": those play with subtitles only. Walking sound on the
 Zoey/bunk side comes from the same walk in playthrough 02.

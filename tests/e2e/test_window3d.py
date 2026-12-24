@@ -6,7 +6,7 @@ import cv2, numpy as np, pytest
 from test_gameplay import server, browser  # noqa: F401
 from test_touch import Touch
 REF = os.path.join(os.path.dirname(__file__), "ref3d")
-SETTLE = "async (j) => { const L = __lab; L.her.fixed = j.turn ?? 0; Object.assign(L.on, { detail: true, cell: true, figure: true, yard: true, sun: true, clay: false, probe: false }, j.on || {}); if (j.follow) L.follow(...j.follow); L.still({ ...(j.view || {}), time: j.time || 0 }); await new Promise(r => setTimeout(r, 450)); L.still({ time: j.time || 0 }); await new Promise(r => setTimeout(r, 150)); L.still({ time: j.time || 0 }); return document.querySelector('#view').toDataURL('image/png'); }"
+SETTLE = "async (j) => { const L = __lab; L.her.fixed = j.turn ?? 0; Object.assign(L.on, { detail: true, cell: true, figure: true, yard: true, sun: true, clay: false, probe: false }, j.on || {}); if (j.follow) L.follow(...j.follow); L.still({ ...(j.view || {}), time: j.time || 0, ...(j.who ? { who: j.who } : {}), ...(j.play ? { play: j.play } : {}) }); await new Promise(r => setTimeout(r, 450)); L.still({ time: j.time || 0 }); await new Promise(r => setTimeout(r, 150)); L.still({ time: j.time || 0 }); return document.querySelector('#view').toDataURL('image/png'); }"
 
 
 def shot(page, **job):
@@ -66,11 +66,44 @@ def test_towels_have_a_pile(lab):
     p = [lab.evaluate("() => __lab.project([35.5, -1.5, 25.4], 896, 504)"), (780, 380)]; at = lambda q, r=22: d[int(q[1]) - r:int(q[1]) + r, int(q[0]) - r:int(q[0]) + r].mean(); print("changed: towel %.2f, wall %.3f, whole picture %.3f" % (at(p[0]), at(p[1]), d.mean())); assert at(p[0]) > .3 and at(p[1]) < .02
 
 
+def test_she_matches_the_recording(lab):
+    """Lucia stands where she stood in five recorded pictures, seen by the same camera: as wide, as tall, and her shirt in the same light."""
+    import json
+    def her(im, b):
+        im = cv2.resize(im, (480, 270), interpolation=cv2.INTER_AREA); h = cv2.cvtColor(im, cv2.COLOR_BGR2HSV); m = (((h[..., 0] < 13) | (h[..., 0] > 172)) & (h[..., 1] > 140) & (h[..., 2] > 26)).astype(np.uint8); m[:, :max(0, b[0] - 25)] = 0; m[:, b[2] + 25:] = 0; m[:max(0, b[1] - 12)] = 0
+        n, lab_, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((9, 9)))); k = 1 + st[1:, 4].argmax(); keep = (lab_ == k) & (m > 0); return st[k], np.median(im[keep], 0)
+    for r in json.load(open(os.path.join(REF, "her.json"))):
+        (x, y, w, h, _), c = her(cv2.imread(os.path.join(REF, r["image"])), r["box"]); (u, v, p, q, _), d = her(shot(lab, view=r["view"], who=r["who"]), r["box"])
+        print(r["image"], "shirt width %.2f of the recorded, edges %+d %+d px, colour b g r %s for %s" % (p / w, u - x, u + p - x - w, d.astype(int), c.astype(int))); assert .86 < p / w < 1.16 and abs(u - x) < 16 and abs(u + p - x - w) < 16 and np.abs(c - d).max() < 45
+
+
+WALKS = """async () => { const W = await import('/lab/walk.js'), { who } = W, HEAD = __lab.ROOM ? [-1.32, 1.33, 4.81] : 0, out = { inside: 0, frames: 0, slide: 0, sank: 0, jump: 0, away: 0 }; let R = 7; const r = () => (R = (R * 48271) % 2147483647) / 2147483647, D = [[0, -1], [0, 1], [1, 0], [-1, 0], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]];
+  for (let n = 0; n < 25; n++) { W.rest(); const want = { az: 23.6, el: -6.5 }, view = { az: 23.6, el: -6.5, yaw: -4 }; let t = 0, was = null, cam = null; for (let j = 0; j < 8; j++) { const [mx, my] = D[Math.floor(r() * 8)], go = r() > .2 ? 1 : 0, lx = r() < .4 ? r() * 2 - 1 : 0, len = 40 + r() * 110; for (let i = 0; i < len; i++) { t += 1 / 60; want.az += lx * 1.25; W.walk(1 / 60, t, mx * go, my * go, !!lx, view, want); view.az += W.wrap(want.az - view.az) * .17; view.el += (want.el - view.el) * .17; const q = W.camera(view, 8.5, HEAD, 1 / 60); view.yaw = q.yaw; out.frames++;
+    if (who.far > .05 && W.inside(q.c)) out.inside++; if (!W.free(-.93 + who.x, 5.24 + who.z) && Math.hypot(who.x, who.z) > 3) out.away++;
+    const f = who.F.map((f) => [f.up, f.x, f.z, f.a[1]]); if (was) f.forEach((g, i) => { if (!g[0] && !was[i][0]) out.slide = Math.max(out.slide, Math.hypot(g[1] - was[i][1], g[2] - was[i][2])); out.sank = Math.max(out.sank, -15.6 - g[3]); }); was = f; if (cam) out.jump += Math.hypot(...q.c.map((v, i) => v - cam[i])) > 1.2; cam = q.c; } } } W.rest(); return out; }"""
+
+
+def test_feet_hold_the_floor_and_the_camera_keeps_out_of_things(lab):
+    o = lab.evaluate(WALKS); print(o); assert o["frames"] > 10000 and o["slide"] < 1e-6 and o["sank"] < .02, "a foot on the floor stays on its spot"; assert o["inside"] == 0 and o["away"] == 0 and o["jump"] < o["frames"] * .002
+
+
+def test_leaving_the_window_has_no_jump(lab):
+    """She turns from the window and walks off: from picture to picture nothing may flash, and her shirt is never drawn twice."""
+    pics = [cv2.resize(shot(lab, play=[[0, -1, t]], on=dict(yard=False)), (448, 252), interpolation=cv2.INTER_AREA).astype(np.float32) for t in np.arange(.0, 1.6, 1 / 15)]; d = np.array([np.abs(a - b).mean() for a, b in zip(pics, pics[1:])]); near = np.array([np.median(np.r_[d[max(0, i - 2):i], d[i + 1:i + 3]]) for i in range(len(d))]); print("change per picture", np.round(d, 1)); assert (d / (near + 2)).max() < 2.2
+
+
 def test_sticks_and_stillness(server, browser):
     ctx = browser.new_context(viewport={"width": 896, "height": 414}, is_mobile=True, has_touch=True, device_scale_factor=1); page = ctx.new_page(); page.goto(f"{server}/lab/window3d.html"); page.wait_for_function("() => window.__lab", timeout=90000); time.sleep(1.5)
-    q = lambda: page.evaluate("() => { const v = __lab.view; return [v.az, v.el, v.yaw, ...v.c]; }"); pic = lambda: cv2.imdecode(np.frombuffer(page.screenshot(), np.uint8), 1).astype(int)
-    assert abs(q()[0] - 23.6) < .5, 'starts behind her, as the recording does'; a, p0 = q(), pic(); time.sleep(1.2); b, p1 = q(), pic(); assert abs(a[0] - b[0]) < .01 and abs(a[3] - b[3]) < .01; assert (np.abs(p0 - p1)[60:300, 260:600].max(-1) > 4).mean() > .01, "the scene must live while nobody touches it"
+    q = lambda: page.evaluate("() => { const v = __lab.view, w = __lab.who; return [v.az, v.el, v.yaw, ...v.c, w.x, w.z, w.h, w.steps]; }"); pic = lambda: cv2.imdecode(np.frombuffer(page.screenshot(), np.uint8), 1).astype(int)
+    assert abs(q()[0] - 23.6) < .5, 'starts behind her, as the recording does'; a, p0 = q(), pic(); time.sleep(1.2); b, p1 = q(), pic(); assert abs(a[0] - b[0]) < .01 and abs(a[3] - b[3]) < .01 and b[6:9] == [0, 0, 0]; assert (np.abs(p0 - p1)[60:300, 260:600].max(-1) > 4).mean() > .01, "the scene must live while nobody touches it"
     t = Touch(page); r = page.evaluate("() => { const b = document.querySelector('#look').getBoundingClientRect(), m = document.querySelector('#move').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, m.x + m.width / 2, m.y + m.height / 2]; }")
-    t.down(1, r[0], r[1]); t.move(1, r[0] + 40, r[1]); time.sleep(1.2); t.up(1); time.sleep(.6); c = q(); assert c[0] < b[0] - 8, "LOOK right turns the view to the right"
-    page.click("#mode"); d = q(); t.down(2, r[2], r[3]); t.move(2, r[2], r[3] + 40); time.sleep(1.2); t.up(2); e = q(); assert np.hypot(e[3] - d[3], e[5] - d[5]) > 1.5, "MOVE walks in the free camera"; time.sleep(.4); f = q(); assert abs(f[3] - e[3]) < .3 and abs(f[5] - e[5]) < .3, "letting go stops"
-    words = page.evaluate("() => document.body.innerText.toLowerCase()"); assert not any(w in words for w in ("video", "footage", "clip")); ctx.close()
+    t.down(1, r[0], r[1]); t.move(1, r[0] + 30, r[1]); time.sleep(.5); t.up(1); time.sleep(.5); c = q(); assert c[0] < b[0] - 5, "LOOK right turns the view to the right"; assert c[6:8] == [0, 0] and c[9] == b[9], "LOOK only goes round her: she takes no step"
+    t.down(2, r[2], r[3]); t.move(2, r[2], r[3] + 40)
+    for _ in range(40):
+        time.sleep(.5); e = q()
+        if np.hypot(e[6], e[7]) > 5: break
+    t.up(2); assert np.hypot(e[6], e[7]) > 5 and e[9] >= 2, "MOVE walks her into the room, step by step"; time.sleep(2.5); f = q(); time.sleep(1.); g = q(); assert np.hypot(g[6] - f[6], g[7] - f[7]) < .05, "letting go stops her"
+    heard = page.evaluate("() => __lab.sound.heard.map((h) => h[0])"); print("heard", heard); assert "toilet" in heard and sum(h.startswith("step") for h in heard) >= 2, "her steps and the talk by the toilet are heard"
+    page.click("#mode"); d = q(); t.down(3, r[2], r[3]); t.move(3, r[2], r[3] + 40); time.sleep(1.2); t.up(3); e = q(); assert np.hypot(e[3] - d[3], e[5] - d[5]) > 1.0 and abs(e[6] - d[6]) < .05, "in the free camera MOVE carries the camera, not her"
+    page.click("#reset"); time.sleep(.5); assert q()[6:8] == [0, 0]
+    words = page.evaluate("() => document.body.innerText.toLowerCase()"); assert not any(w in words for w in ("video", "footage", "clip", "captured", "recording")); ctx.close()

@@ -38,3 +38,4 @@ Legend: **Implemented** (built and exercised by tests) · **Partial** · **Exper
 | 60 fps presentation | n/a | most footage is 30 fps at source |
 | GoFile retrieval | Dropped | per instruction; uploads used directly. `ingest.yml` accepts direct URLs |
 | Database | Implemented (SQLite + JSON dump) | the DB lives in the pipeline environment; the committed `library/registry.json` is the durable copy |
+| 3D cell (menu: Explore the Cell) | Experimental | walkable with Lucia, sound and collisions; other inmates left out; her face is not modelled; not measured on a real iPhone; see HYBRID_3D_REPORT.md |

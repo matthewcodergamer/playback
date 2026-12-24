@@ -134,13 +134,13 @@ const reachTo = (H, dir, full) => { for (let s = .9; s <= full + .3; s += .3) if
 // how far back it may go this way, already giving way before something comes round the corner, so it never has to jump
 const ahead = (H, az, el, full) => { let d = full; for (let o = -80; o <= 80; o += 10) { const m = reachTo(H, aim(az + o, el), full) + Math.abs(o) * .13; if (m < d) d = m; } return Math.min(d, reachTo(H, aim(az, el - 7), full) + 1.2, reachTo(H, aim(az, el + 7), full) + 1.2); };
 export function camera(view, near, head, dt) {
-  const f = who.far, H = toRoom(head), full = mix(near, 14, f); let d = full, want = 0;
-  if (f > .01) {
-    d = ahead(H, view.az, view.el + rise, full); const need = Math.min(full, 6.5);
+  const f = who.far, H = toRoom(head), full = mix(near, 14, f), g = Math.max(ss(0, .02, f), ss(0, 10, Math.abs(who.h))); let d = full, want = 0;      // g: 0 while she looks out, where the camera only goes where the recorded one went
+  if (g > 0) {
+    d = mix(full, ahead(H, view.az, view.el + rise, full), g); const need = Math.min(full, 6.5);
     if (ahead(H, view.az, view.el, full) < need) { let best = -1; for (let r = 0; r <= 42; r += 6) { const m = Math.min(need, ahead(H, view.az, view.el + r, full)) - r * .02; if (m > best + .05) { best = m; want = r; } } }   // beside a bunk it looks over the top instead of pressing into her hair
   }
-  rise = mix(rise, want, 1 - Math.exp(-dt * 5)); if (f <= .01) rise = 0; const e = view.el + rise, dir = aim(view.az, e), hard = f > .01 ? Math.max(1.6, reachTo(H, dir, full)) : full;
-  boom = d < boom ? mix(boom, d, 1 - Math.exp(-dt * 9)) : mix(boom, d, 1 - Math.exp(-dt * 2.6)); if (f <= .01) boom = full; boom = Math.min(boom, hard, full); const b = Math.max(1.6, boom);
+  rise = mix(rise, want, 1 - Math.exp(-dt * 5)); if (!g) rise = 0; const e = view.el + rise, dir = aim(view.az, e), hard = Math.max(1.6, reachTo(H, dir, full));
+  boom = d < boom ? mix(boom, d, 1 - Math.exp(-dt * 9)) : mix(boom, d, 1 - Math.exp(-dt * 2.6)); if (!g) boom = full; boom = Math.min(boom, hard, full); const b = Math.max(1.6, boom);
   return { c: H.map((v, i) => v + dir[i] * b), yaw: mix(19.6, 11, f) * clamp(b / 8, .3, 1) - view.az, pitch: clamp(mix(-10.8, -9, f) - e * 1.05, -60, 14) };
 }
 export { inside };

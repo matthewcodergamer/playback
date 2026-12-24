@@ -1,6 +1,6 @@
-// The character from the cell (the same figure, web/lab/w3d/her.*), sat at the wheel or walking. Hands and feet are put where they belong and the arms and legs follow.
+// The character, sat at the wheel or walking. Hands and feet are put where they belong and the arms and legs follow. her/ holds the figure this was fitted to.
 import * as THREE from './vendor/three.module.min.js';
-const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4, v = (x, y, z) => new V3(x, y, z), DIR = new URL('../lab/w3d/', import.meta.url), clamp = (a, b, c) => Math.min(c, Math.max(b, a));
+const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4, v = (x, y, z) => new V3(x, y, z), DIR = new URL('./her/', import.meta.url), clamp = (a, b, c) => Math.min(c, Math.max(b, a));
 // bind pose joints, metres, facing +z, left side at +x
 const J = { hip: v(.095, -.03, -.005), knee: v(.105, -.485, .0), ankle: v(.130, -.900, -.035), toe: v(.165, -.985, .11), sh: v(.165, .365, -.035), elbow: v(.355, .205, -.015), wrist: v(.497, .055, .140), hand: v(.57, -.07, .24), neck: v(0, .435, -.015), head: v(0, .515, .02), root: v(0, -.03, 0), chest: v(0, .16, .0) };
 const SEG = ['torso', 'chest', 'neck', 'head', 'thighL', 'calfL', 'footL', 'thighR', 'calfR', 'footR', 'upL', 'foreL', 'handL', 'upR', 'foreR', 'handR', 'seatL', 'seatR'], I = Object.fromEntries(SEG.map((s, i) => [s, i])), flip = (p) => v(-p.x, p.y, p.z);

@@ -17,7 +17,7 @@ def bust(p,ears=True):      # a short neck between real shoulders: the line of t
 LO,HI,NG=np.array([-3.4,-3.4,-3.0]),np.array([3.4,3.6,2.6]),np.array([86,88,72]); ST=(HI-LO)/(NG-1); GX=np.stack(np.meshgrid(*[LO[i]+ST[i]*np.arange(NG[i]) for i in range(3)],indexing='ij'),-1); D=bust(GX).astype(np.float32)
 sd=lambda p: map_coordinates(D,((p-LO)/ST).T,order=1,mode='nearest')
 def grad(p,f=sd): e=.04; return unit(np.stack([f(p+np.eye(3)[k]*e)-f(p-np.eye(3)[k]*e) for k in range(3)],-1))
-C=np.array([0,1.60,-.42]); K=np.array([0,.70,0.]); K[2]=np.interp(0,sd(np.c_[np.zeros(80),np.full(80,.70),np.linspace(-.1,1,80)]),np.linspace(-.1,1,80))+.125; print('tie',K.round(3)); AX=unit(np.array([0,-.90,.44]))      # the middle of the skull; where the hair is tied; which way the tail leaves
+C=np.array([0,1.60,-.42]); K=np.array([0,.61,0.]); K[2]=np.interp(0,sd(np.c_[np.zeros(80),np.full(80,.61),np.linspace(-.1,1,80)]),np.linspace(-.1,1,80))+.125; print('tie',K.round(3)); AX=unit(np.array([0,-.90,.44]))      # the middle of the skull; where the hair is tied; which way the tail leaves
 skin=lambda d: (lambda t: [t:=t-head(C+d*t[:,None],False)*.8 for _ in range(40)][-1])(np.full(len(d),1.0))
 TH=[0,14,28,42,54,64,74,84,92,100,108,118,135,155,180]; HL=[1.98,2.03,2.0,1.84,1.66,1.60,1.46,1.42,1.58,1.44,1.02,.90,.68,.46,.33]
 def hairline(p): d=p-C; th=np.arctan2(d[:,0],-d[:,2]); return np.interp(np.degrees(np.abs(th)),TH,HL)+.030*np.sin(th*7.3+1.)+.022*np.sin(th*17.1+2.)+.015*np.sin(th*41.)

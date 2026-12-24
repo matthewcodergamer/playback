@@ -1,4 +1,4 @@
-// Hair as real strands: 53 guides have weight and bump into things (hairsim.js), and the graphics chip hangs up to 19,600 hairs on them.
+// Hair as real strands: 53 guides have weight and bump into things (hairsim.js), and the graphics chip hangs up to 15,200 hairs on them.
 // This is the engine room. To put the hair on a character use ponytail.js, or three.js for a three.js scene.
 // What it costs follows what is seen: fewer, wider hairs with fewer points when the head is small on screen or the phone is slow,
 // nothing for hairs behind the head, shadows worked out along each hair instead of at every pixel, and a rest when nothing moves.
@@ -13,7 +13,7 @@ void bend(int g,float s,vec3 p,vec3 t,out vec3 P,out vec3 T){float x=clamp(s,0.,
 vec3 keep(vec3 p,mat3 r,vec3 o,float a,float b,float m){vec3 l=transpose(r)*(p-o),u=(l-uGl)/(uGh-uGl);if(any(lessThan(u,vec3(.01)))||any(greaterThan(u,vec3(.99))))return p;float k=smoothstep(a,b,l.y);if(k<=0.)return p;vec4 d=texture(uBody,u);float s=d.a*1.2-.4;return s<m?p+r*normalize(d.xyz*2.-1.)*(m-s)*k:p;}
 float r3(float n){return fract(sin(n*12.9898)*43758.5453);}
 void hair(){int j=min((gl_VertexID>>1)*uStep,NP-1),I=gl_InstanceID/uMany,K=gl_InstanceID%uMany;float side=float(gl_VertexID&1)*2.-1.;ivec2 e=ivec2((I&63)*NP+j,I>>6);uvec4 q=texelFetch(uPos,e,0);vec2 oc=vec2(texelFetch(uTan,e,0).xy)/127.;vec3 t=vec3(oc,1.-abs(oc.x)-abs(oc.y));if(t.z<0.)t.xy=(1.-abs(t.yx))*vec2(t.x>=0.?1.:-1.,t.y>=0.?1.:-1.);t=normalize(t);
-vec3 p=mix(uLo,uHi,vec3(q.xyz)/65535.);float r=float(j)/float(NP-1),kid=1.;if(K>0){float n=float(I%7919)+float(K)*.37;vec3 o=vec3(r3(n),r3(n+1.7),r3(n+3.1))*2.-1.,o2=vec3(r3(n+5.3),r3(n+7.9),r3(n+9.7))*2.-1.;p+=mix(o,o2,smoothstep(.1,1.,r))*mix(.030,.020,r)+.007*sin(r*vec3(17.,13.,21.)+o*9.)*smoothstep(0.,.2,r);kid=r3(n+4.4);}if(aG.x==0u&&aWL.x>.999){vW=uHr*p+uHo;vT=uHr*t;}else{bend(int(aG.x),r*aS.x,p,t,vW,vT);if(aWL.x<.999){vec3 P1,T1;bend(int(aG.y),r*aS.y,p,t,P1,T1);vW=mix(P1,vW,aWL.x);vT=normalize(mix(T1,vT,aWL.x));}}if(j>1){vW=keep(vW,uHr,uHo,.0,.30,.02);vW=keep(vW,uBr,uBo,.30,.0,.03+.05*aC.z);}
+vec3 p=mix(uLo,uHi,vec3(q.xyz)/65535.);float r=float(j)/float(NP-1),kid=1.;if(K>0){float n=float(I%7919)+float(K)*.37;vec3 o=vec3(r3(n),r3(n+1.7),r3(n+3.1))*2.-1.,o2=vec3(r3(n+5.3),r3(n+7.9),r3(n+9.7))*2.-1.;p+=mix(o,o2,smoothstep(.1,1.,r))*mix(.030,.011,smoothstep(.3,.9,r))+.007*sin(r*vec3(17.,13.,21.)+o*9.)*smoothstep(0.,.2,r);kid=r3(n+4.4);}if(aG.x==0u&&aWL.x>.999){vW=uHr*p+uHo;vT=uHr*t;}else{bend(int(aG.x),r*aS.x,p,t,vW,vT);if(aWL.x<.999){vec3 P1,T1;bend(int(aG.y),r*aS.y,p,t,P1,T1);vW=mix(P1,vW,aWL.x);vT=normalize(mix(T1,vT,aWL.x));}}if(j>1){vW=keep(vW,uHr,uHo,.0,.30,.02);vW=keep(vW,uBr,uBo,.30,.0,.03+.05*aC.z);}
 vO=float(q.w)/65535.;vR=r;vC=aC;if(K>0)vC.z=kid;vU=side;}`;
 const DRAW = `uniform highp sampler2D uZh,uZb;uniform vec3 uSx,uSy,uSl,uSo,uMid;uniform int uTaps;out vec2 vK;
 // how much of the key light gets this far: less with every bit of hair it has crossed, none behind the head
@@ -21,7 +21,7 @@ vec2 lit(vec3 W,float rad,float turn){vec3 s=vec3(dot(W-uSo,uSx),dot(W-uSo,uSy),
 void main(){
 // a combed hair on the far side of the head cannot be seen: leave it out
 if(aC.w<.003){int I=gl_InstanceID/uMany;vec3 m=mix(uLo,uHi,vec3(texelFetch(uPos,ivec2((I&63)*NP+NP/2,I>>6),0).xyz)/65535.),n=uHr*normalize(m-uMid),w=uHr*m+uHo;if(dot(n,normalize(uC-w))<-.42){gl_Position=vec4(2.,2.,2.,1.);vW=vT=vS=vec3(0.);vU=vA=vO=vR=0.;vC=vec4(0.);vK=vec2(0.);return;}}
-hair();vK=lit(vW,.0040,r3(float(gl_InstanceID%4093))*6.283);vec3 v=vW-uC;float d=length(v);vS=normalize(cross(vT,v));float w=uWide*(.72+.5*vC.z)*(1.-.62*smoothstep(.72,1.,vR))*(vC.w<.003||vC.w>.007&&vC.w<.009?mix(.30,1.,smoothstep(0.,.10,vR)):1.);if(vC.w>.007)w*=vC.w>.011?1.25:.75;float m=uMin*d/uPx;vA=pow(min(1.,w/m),.5);vW+=vS*vU*max(w,m)*.5;gl_Position=proj(vW);}`;
+hair();vK=lit(vW,.0040,r3(float(gl_InstanceID%4093))*6.283);vec3 v=vW-uC;float d=length(v);vS=normalize(cross(vT,v));float w=uWide*(.72+.5*vC.z)*(1.-.62*smoothstep(.55,1.,vR))*(vC.w<.003||vC.w>.007&&vC.w<.009?mix(.30,1.,smoothstep(0.,.10,vR)):1.);if(vC.w>.007)w*=vC.w>.011?1.25:.75;float m=uMin*d/uPx;vA=pow(min(1.,w/m),.5);vW+=vS*vU*max(w,m)*.5;gl_Position=proj(vW);}`;
 const DEPTH = `uniform vec3 uSx,uSy,uSl,uSo;void main(){hair();vec3 s=normalize(cross(vT,uSl));vW+=s*vU*uWide*.7;vec3 q=vW-uSo;gl_Position=vec4(dot(q,uSx),dot(q,uSy),dot(q,uSl),RANGE)/RANGE;}`;
 export const LIGHT = `uniform highp sampler2D uZh,uZb;uniform vec3 uSx,uSy,uSl,uSo,uKey,uSky,uGround,uRimL,uRim;
 float r1(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}

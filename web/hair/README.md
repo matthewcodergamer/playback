@@ -1,6 +1,6 @@
 # Ponytail: ready-made 3D hair for any character
 
-Real strands with real movement: up to 19,600 hairs, 52 locks that swing, open and lie on the shoulders. No build step and nothing to install. Copy this folder (`web/hair/`) into a project and use it.
+Real strands with real movement: up to 15,200 hairs, 52 locks that swing, open and lie on the shoulders. No build step and nothing to install. Copy this folder (`web/hair/`) into a project and use it.
 
 **See it on a character:** https://matthewcodergamer.github.io/playback/hair/example.html (the whole code is in `example.html`)
 **Play with it:** https://matthewcodergamer.github.io/playback/lab/hair.html
@@ -72,5 +72,5 @@ It does all of this by itself:
 | `three.js` | the way in for three.js |
 | `strands.js` | drawing |
 | `hairsim.js` | movement |
-| `hair.bin`, `hair.json` | the hairs (4.7 MB), written by `pipeline/hair/ponytail.py` |
+| `hair.bin`, `hair.json` | the hairs (3.9 MB), written by `pipeline/hair/ponytail.py` |
 | `example.html` | the smallest complete example |

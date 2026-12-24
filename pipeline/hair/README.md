@@ -6,7 +6,7 @@
 
 | File it writes | What it is |
 |---|---|
-| `web/hair/hair.bin`, `web/hair/hair.json` | 9,816 hairs of 34 points, 53 guides (one for the combed part, one for each of 52 locks), a distance grid of head and shoulders for collisions |
+| `web/hair/hair.bin`, `web/hair/hair.json` | 7,616 hairs of 34 points, 53 guides (one for the combed part, one for each of 52 locks), a distance grid of head and shoulders for collisions |
 | `web/lab/w3d/stand.bin` | the mannequin |
 
 Page: `web/lab/hair.html`. Take hold of the tail to pull it, drag beside it to turn the head. **Hallway walk** and **Window turn** play her measured head and shoulder movement; the hair itself is simulated live each time.
@@ -14,7 +14,7 @@ Page: `web/lab/hair.html`. Take hold of the tail to pull it, drag beside it to t
 ## What the recording shows
 
 - **Shape at rest** (six moments, in widths of her head): the tail ends 1.58 below the tie, is 0.83 wide at most, narrow at the tie, rounded at the end.
-- **Curls:** thin ribbons with their own S-waves, about one wave every 9 cm, starting just under the tie. Single curls float round the outside.
+- **Curls:** thin ribbons with their own S-waves, about one wave every 9 cm, starting just under the tie. Single curls float round the outside. From about halfway down the tail thins out: most strands end on the way, the rest hang as separate wisps with bigger curls, and the shirt shows between them.
 - **Turn from the window:** the shoulders follow the head after about a tenth of a second. The tail swings out to 30 degrees and spreads to 1.1 head-widths, then settles at 20 degrees against her back.
 - **Hallway walk:** while she looks left the tail lies over her right shoulder. When she looks ahead again the outer locks stay there for about half a second, so the tail opens like a fan, then they slide off and the whole tail swings across.
 
@@ -31,15 +31,15 @@ One lesson worth keeping: every push between two joints needs its counter-push. 
 | How far the tail swings out, recorded | 17° | 25° | 30° | 28° | 25° | 22° | 20° |
 | Ours | 14° | 24° | 30° | 30° | 26° | 19° | 21° |
 | How wide it spreads, recorded (units of 9 cm) | 1.90 | 1.72 | 1.27 | 1.05 | 1.00 | .95 | .90 |
-| Ours | 1.36 | 1.41 | 1.38 | 1.18 | 1.01 | .76 | .80 |
+| Ours | 1.51 | 1.56 | 1.44 | 1.36 | 1.13 | .81 | .84 |
 
 | Hanging still: depth below the tie, in head-widths | .15 | .27 | .40 | .55 | .80 | 1.05 | 1.25 | 1.40 |
 |---|---|---|---|---|---|---|---|---|
 | Width, recorded | .45 | .68 | .76 | .79 | .83 | .83 | .75 | .57 |
-| Ours | .51 | .62 | .74 | .81 | .87 | .78 | .57 | .38 |
+| Ours | .44 | .58 | .70 | .76 | .70 | .59 | .45 | loose wisps |
 
-On the hallway walk the outline is 0.26 units (2.4 cm) off on average. The recorded numbers were read off the pictures, so they are good to a few hundredths and a few degrees.
+On the hallway walk the outline is 0.31 units (2.8 cm) off on average. The recorded numbers were read off the pictures, so they are good to a few hundredths and a few degrees.
 
-What still differs: the tail opens a little late at the start of the turn, fewer locks stay on the shoulder at 2.8 to 3.4 seconds of the walk, and the end tapers a little too soon.
+What still differs: the tail opens a little late at the start of the turn, fewer locks stay on the shoulder at 2.8 to 3.4 seconds of the walk, and the lower half is a little narrower than hers.
 
 Not measured: the frame rate on a real iPhone. The page draws fewer hairs, then fewer pixels, when it falls under 45 pictures a second.

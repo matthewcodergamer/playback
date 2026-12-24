@@ -5,6 +5,7 @@ const { min, max, exp, abs, sqrt, floor, hypot, sin } = Math, clamp = (v, a, b) 
 // hold: how much the start of the tail keeps its groomed place; bend, tip, root: springiness, what is left of it at the end, how soon it fades
 // air: how fast swinging dies down; calm: how much of the shape-keeping push is not turned into speed
 // body: room the locks take up; bond, tear: how they cling, and how far apart (in their own distance) they let go; mate: rubbing between neighbours
+// loose: in the lower half the locks let go of each other, so every wisp moves by itself
 // grip, slide, up: friction where hair lies on top of something (up: how steep still counts as on top); down her back it glides
 // weight: 1 is a heavy wet rope, less floats; vary: how differently the locks swing, so they drift apart; flutter, puff: moving hair trembles and opens up
 // spring: the curls themselves: a tug draws them out straighter and slimmer, then they coil back and bounce a little; every lock at its own pace
@@ -34,7 +35,7 @@ export function createSim(J, raw, set = {}) {
     push(k, d); for (let c = 0; c < 3; c++) q[k + c] += N_[c] * d; let mx = 0, my = 0, mz = 0; if (P) { const x = p[k] - F.o[0], y = p[k + 1] - F.o[1], z = p[k + 2] - F.o[2], r = F.r, a = r[0] * x + r[3] * y + r[6] * z, b = r[1] * x + r[4] * y + r[7] * z, c = r[2] * x + r[5] * y + r[8] * z, s = P.r; mx = p[k] - (s[0] * a + s[1] * b + s[2] * c + P.o[0]); my = p[k + 1] - (s[3] * a + s[4] * b + s[5] * c + P.o[1]); mz = p[k + 2] - (s[6] * a + s[7] * b + s[8] * c + P.o[2]); }
     let vx = p[k] - q[k] - mx, vy = p[k + 1] - q[k + 1] - my, vz = p[k + 2] - q[k + 2] - mz; const vn = vx * N_[0] + vy * N_[1] + vz * N_[2]; vx -= N_[0] * vn; vy -= N_[1] * vn; vz -= N_[2] * vn; const v = hypot(vx, vy, vz), e = clamp((N_[1] - S.up) / .5, 0, 1), u = d * (.08 + .92 * e * e * (3 - 2 * e)), f = v < 1e-9 ? 0 : v < S.grip * u ? 1 : min(1, S.slide * u / v); p[k] -= vx * f; p[k + 1] -= vy * f; p[k + 2] -= vz * f;
   }
-  const h = 1 / 120, KL = new Float32Array(MG), own = Float32Array.from({ length: NG }, (_, s) => { const r = sin(s * 12.9898) * 43758.5453; return 2 * (r - floor(r)) - 1; }); let pace = 0; const coil = new Float32Array(NG), coilV = new Float32Array(NG), was = new Float32Array(NG);
+  const h = 1 / 120, KL = new Float32Array(MG), loose = Float32Array.from({ length: MG }, (_, i) => { const z = clamp((i / (MG - 1) - .35) / .5, 0, 1); return 1 - .85 * z * z * (3 - 2 * z); }), own = Float32Array.from({ length: NG }, (_, s) => { const r = sin(s * 12.9898) * 43758.5453; return 2 * (r - floor(r)) - 1; }); let pace = 0; const coil = new Float32Array(NG), coilV = new Float32Array(NG), was = new Float32Array(NG);
   function step() {
     clock += h; for (let i = 0; i < MG; i++) KL[i] = S.bend * (S.tip + (1 - S.tip) * max(1 - i / (MG - 1), 1e-3) ** S.root); let sum = 0; const q0 = toQ(cur.r), r = cur.r, o = cur.o, [wx, wy, wz] = S.wind, wl = hypot(wx, wy, wz);
     for (let s = 0; s < NG; s++) {
@@ -47,7 +48,7 @@ export function createSim(J, raw, set = {}) {
       }
     }
     pace += (sum / (NG * MG) / h - pace) * .06; const room = S.body * (1 + S.puff * min(1, max(0, pace - 1.6) / 2.5)); pre.set(p);
-    for (const { a, b, d } of pairs) for (let i = 2; i < MG; i++) { const k = (a + i) * 3, m = (b + i) * 3, x = p[m] - p[k], y = p[m + 1] - p[k + 1], z = p[m + 2] - p[k + 2], l = hypot(x, y, z) || 1e-6, want = d[i] * room; let e = 0; if (l < want) e = (l - want) * .30; else if (l > want * 1.25) e = (l - want * 1.25) * S.bond * max(0, 1 - (l / want - 1.25) / S.tear); if (S.mate && l < want * 1.7) for (let c = 0; c < 3; c++) { const dv = ((p[m + c] - q[m + c]) - (p[k + c] - q[k + c])) * S.mate * .5; q[k + c] -= dv; q[m + c] += dv; } if (!e) continue; const w = e / l * .5; p[k] += x * w; p[k + 1] += y * w; p[k + 2] += z * w; p[m] -= x * w; p[m + 1] -= y * w; p[m + 2] -= z * w; }
+    for (const { a, b, d } of pairs) for (let i = 2; i < MG; i++) { const k = (a + i) * 3, m = (b + i) * 3, x = p[m] - p[k], y = p[m + 1] - p[k + 1], z = p[m + 2] - p[k + 2], l = hypot(x, y, z) || 1e-6, want = d[i] * room; let e = 0; if (l < want) e = (l - want) * .30; else if (l > want * 1.25) e = (l - want * 1.25) * S.bond * loose[i] * max(0, 1 - (l / want - 1.25) / S.tear); if (S.mate && l < want * 1.7) for (let c = 0; c < 3; c++) { const dv = ((p[m + c] - q[m + c]) - (p[k + c] - q[k + c])) * S.mate * loose[i] * .5; q[k + c] -= dv; q[m + c] += dv; } if (!e) continue; const w = e / l * .5; p[k] += x * w; p[k + 1] += y * w; p[k + 2] += z * w; p[m] -= x * w; p[m + 1] -= y * w; p[m + 2] -= z * w; }
     for (let s = 1; s < NG; s++) {
       const base = s * MG * 3;
       for (let it = 0; it < S.iters; it++) {

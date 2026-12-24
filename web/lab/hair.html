@@ -16,12 +16,15 @@ button{min-height:44px;padding:0 18px;border:1px solid #ffffff2e;border-radius:1
 button[aria-pressed=true]{background:#f3ece2;color:#15120f}
 #dyes{display:flex;gap:4px;padding:0 6px;border-radius:12px;background:#0f0d0bb8;border:1px solid #ffffff2e}
 #dyes button{min-width:40px;padding:0;border:0;background:none;display:grid;place-content:center;-webkit-backdrop-filter:none;backdrop-filter:none}#dyes i{width:24px;height:24px;border-radius:50%;display:block;box-shadow:0 0 0 1px #ffffff40}#dyes [aria-pressed=true] i{box-shadow:0 0 0 2px #15120f,0 0 0 4px #f3ece2}
+#tip{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);max-width:min(86vw,440px);padding:8px 14px;border-radius:12px;background:#0f0d0bb8;font-size:14px;text-align:center;pointer-events:none}#tip[hidden]{display:none}
 #info{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));font-size:12px;opacity:.6}
+@media (max-height:520px){#bar{right:auto;top:0;bottom:0;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:7px}#tip{left:auto;right:max(14px,env(safe-area-inset-right));top:40px;transform:none;max-width:210px;text-align:left}}
 </style>
 </head>
 <body>
 <canvas id="view"></canvas><div id="info"></div>
-<div id="bar"><button id="turn">Turn</button><button id="walk" aria-pressed="false">Walk</button><button id="shake">Shake head</button><button id="wind" aria-pressed="false">Wind</button><button id="light">Light</button><div id="dyes" role="group" aria-label="Hair colour"></div></div>
+<div id="bar"><button id="turn">Turn</button><button id="glance">Look over shoulder</button><button id="walk" aria-pressed="false">Walk</button><button id="shake">Shake head</button><button id="wind" aria-pressed="false">Wind</button><button id="light">Light</button><div id="dyes" role="group" aria-label="Hair colour"></div></div>
+<div id="tip">Grab the ponytail to pull it. Drag beside it to turn the head.</div>
 <div id="load">Preparing hair</div><div id="err" hidden></div>
 <script type="module" src="hairlab.js"></script>
 </body>

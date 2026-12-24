@@ -33,7 +33,7 @@ Plain WebGL 2 without three.js: `web/hair/ponytail.js`, same idea.
 ### Rules
 
 - The recording decides. Measure it, then match it; do not invent a movement or a shape.
-- The hair and the mannequin are made from numbers in this repository. Keep models, hair or textures taken from a game out of it.
+- The hair and the mannequin are made from numbers in this repository. Keep models, hair or textures taken from a game.
 - The car models and vehicles are Matthew's own. Keep them in this repository, alongside the hair and mannequin models, and do not add any taken from a game.
 - `hairsim.js` and `fit.c` hold the same physics. Change both or neither.
 - Look at the page after every change, from behind and from the side, standing and walking.

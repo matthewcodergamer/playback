@@ -1,27 +1,45 @@
 # Hair
 
-`ponytail.py` grows the hair and the plain mannequin it is shown on. Everything is made here from numbers: no model, scan or texture is taken from anywhere.
+`ponytail.py` grows the hair and the plain mannequin it is shown on. Everything is made here from numbers: no model, scan or texture is taken from anywhere. Where to find every part, and how to put the hair on a character: [AGENTS.md](../../AGENTS.md).
 
     python3 pipeline/hair/ponytail.py        # needs numpy, scipy, scikit-image; about 10 seconds
 
 | File it writes (`web/lab/w3d/`) | What it is |
 |---|---|
-| `hair.bin`, `hair.json` | about 9,900 hairs of 34 points, 49 guide hairs, a distance grid of head and shoulders for collisions |
+| `hair.bin`, `hair.json` | 9,816 hairs of 34 points, 53 guides (one for the combed part, one for each of 52 locks), a distance grid of head and shoulders for collisions |
 | `stand.bin` | the mannequin |
 
-- Page: `web/lab/hair.html` (`hairlab.js`). Take hold of the tail to pull it, drag beside it to turn the head; Turn, Look over shoulder, Walk, Shake head, Wind, Light and five colours.
-- Movement and drawing: `web/lab/strands.js`. `loadHair()` gives an object with `H` (the head's place: rotation as three rows, and an offset), `B` (the shoulders'), `move(dt)`, `shadow()` and `draw()`. To put the hair on a character, set `H` and `B` from its head and chest bones every frame.
-- To fit another head: replace the shapes in part 1 of `ponytail.py` (`head`, `bust`) and the tie's place `K`.
+Page: `web/lab/hair.html`. Take hold of the tail to pull it, drag beside it to turn the head. **Hallway walk** and **Window turn** play her measured head and shoulder movement; the hair itself is simulated live each time.
 
-## Movement, checked against a recording
+## What the recording shows
 
-The tail's lean behind the tie, in degrees, during one turn of the head from the window. The recorded column was read off the pictures by eye, so it is good to a few degrees.
+- **Shape at rest** (six moments, in widths of her head): the tail ends 1.58 below the tie, is 0.83 wide at most, narrow at the tie, rounded at the end.
+- **Curls:** thin ribbons with their own S-waves, about one wave every 9 cm, starting just under the tie. Single curls float round the outside.
+- **Turn from the window:** the shoulders follow the head after about a tenth of a second. The tail swings out to 30 degrees and spreads to 1.1 head-widths, then settles at 20 degrees against her back.
+- **Hallway walk:** while she looks left the tail lies over her right shoulder. When she looks ahead again the outer locks stay there for about half a second, so the tail opens like a fan, then they slide off and the whole tail swings across.
 
-| Seconds into the turn | .07 | .27 | .40 | .47 | .60 | .67 | .87 | 1.07 | 1.27 | 1.6 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Recorded | 0 | 17 | 24 | 27 | 26 | 26.5 | 22 | 20.5 | 22 | 20 |
-| Ours | -1 | 14 | 22 | 22 | 19 | 19 | 20 | 20 | 20 | 20 |
+## The movement
 
-It lags and settles like the recording, but swings about 5 degrees less far at the peak and comes back a little sooner.
+`web/lab/hairsim.js`. Every lock is a chain of 16 joints with weight, springiness and air drag. Neighbours keep apart, cling a little and rub. Hair grips on top of the shoulders and glides down her back. Each lock has its own drag, so they drift apart when they swing.
+
+One lesson worth keeping: every push between two joints needs its counter-push. An earlier version left it out, and the lower half of the tail folded up at every quick turn.
+
+`python3 pipeline/hair/fit.py` compares it with the recording:
+
+| Turn from the window, seconds | .27 | .37 | .47 | .57 | .67 | .87 | 1.27 |
+|---|---|---|---|---|---|---|---|
+| How far the tail swings out, recorded | 17° | 25° | 30° | 28° | 25° | 22° | 20° |
+| Ours | 14° | 24° | 30° | 30° | 26° | 19° | 21° |
+| How wide it spreads, recorded (units of 9 cm) | 1.90 | 1.72 | 1.27 | 1.05 | 1.00 | .95 | .90 |
+| Ours | 1.36 | 1.41 | 1.38 | 1.18 | 1.01 | .76 | .80 |
+
+| Hanging still: depth below the tie, in head-widths | .15 | .27 | .40 | .55 | .80 | 1.05 | 1.25 | 1.40 |
+|---|---|---|---|---|---|---|---|---|
+| Width, recorded | .45 | .68 | .76 | .79 | .83 | .83 | .75 | .57 |
+| Ours | .51 | .62 | .74 | .81 | .87 | .78 | .57 | .38 |
+
+On the hallway walk the outline is 0.26 units (2.4 cm) off on average. The recorded numbers were read off the pictures, so they are good to a few hundredths and a few degrees.
+
+What still differs: the tail opens a little late at the start of the turn, fewer locks stay on the shoulder at 2.8 to 3.4 seconds of the walk, and the end tapers a little too soon.
 
 Not measured: the frame rate on a real iPhone. The page draws fewer hairs, then fewer pixels, when it falls under 45 pictures a second.

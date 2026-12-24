@@ -12,8 +12,8 @@ def head(p,ears=True):
     d=ell(p,(0,1.62,-.45),(.84,1.03,.99)); d=mn(d,ell(p,(0,1.02,-.86),(.60,.76,.66)),.30); d=mn(d,ell(p,(0,.62,-1.02),(.40,.36,.42)),.25); d=d
     if ears: q=p.copy(); q[...,0]=np.abs(q[...,0]); d=mn(d,ell(q,(.86,1.20,-.36),(.075,.27,.17)),.07)
     return d
-def bust(p,ears=True):
-    q=p.copy(); q[...,0]=np.abs(q[...,0]); d=mn(head(p,ears),cap(p,(0,.75,-.28),(0,-1.0,.08),.47,.56),.28); d=mn(d,cap(q,(0,-.85,.10),(1.45,-1.42,.12),.36,.44),.40); d=mn(d,ell(p,(0,-2.35,.02),(1.78,1.25,.80)),.45); return np.maximum(d,-2.95-p[...,1])
+def bust(p,ears=True):      # a short neck between real shoulders: the line of the shoulders lies less than a hand's width below the tie
+    q=p.copy(); q[...,0]=np.abs(q[...,0]); d=mn(head(p,ears),cap(p,(0,.75,-.28),(0,-.6,.25),.47,.60),.28); d=mn(d,cap(q,(0,-.36,.29),(1.55,-.92,.31),.36,.46),.42); d=mn(d,ell(p,(0,-1.82,.29),(1.95,1.33,.95)),.50); return np.maximum(d,-2.95-p[...,1])
 LO,HI,NG=np.array([-3.4,-3.4,-3.0]),np.array([3.4,3.6,2.6]),np.array([86,88,72]); ST=(HI-LO)/(NG-1); GX=np.stack(np.meshgrid(*[LO[i]+ST[i]*np.arange(NG[i]) for i in range(3)],indexing='ij'),-1); D=bust(GX).astype(np.float32)
 sd=lambda p: map_coordinates(D,((p-LO)/ST).T,order=1,mode='nearest')
 def grad(p,f=sd): e=.04; return unit(np.stack([f(p+np.eye(3)[k]*e)-f(p-np.eye(3)[k]*e) for k in range(3)],-1))
@@ -55,8 +55,8 @@ Lh=lambda Q: np.concatenate([np.zeros((len(Q),1)),np.cumsum(np.linalg.norm(np.di
 XA=np.array([1.,0,0]); YA=np.cross(AX,XA); RT=.155
 ang=np.arctan2((H[:,-6]-K)@YA,(H[:,-6]-K)@XA); rr=RT*np.sqrt(rng.uniform(.25,1,NHEAD)); endp=K+XA*(np.cos(ang)*rr)[:,None]+YA*(np.sin(ang)*rr)[:,None]; k_=ss(.72,1.,u)[None,:,None]; H+=(endp-H[:,-1])[:,None]*k_; H=smooth(H,1)
 # ---- 3
-n=NTAIL; NL=52; NW=520; gold=np.arange(NL)*2.39996; lr=np.sqrt((np.arange(NL)+.5)/NL); LC=np.c_[np.cos(gold)*lr,np.sin(gold)*lr]+rng.normal(0,.05,(NL,2)); lock=rng.integers(0,NL,n); wis=rng.integers(0,NW//NL+1,n)+lock*(NW//NL+1); NW=wis.max()+1
-wo=rng.normal(0,.088,(NW,2)); ho=rng.normal(0,.040,(n,2)); LEN=2.70; llen=np.clip(rng.normal(.90,.13,NL),.52,1.16)*(1-.10*lr); ln=LEN*llen[lock]*np.clip(rng.normal(1,.045,NW),.8,1.1)[wis]*np.clip(rng.normal(.985,.035,n),.80,1.05)
+n=NTAIL; NL=52; NW=520; gold=np.arange(NL)*2.39996; lr=np.sqrt((np.arange(NL)+.5)/NL); LC=np.c_[np.cos(gold)*lr,np.sin(gold)*lr]+rng.normal(0,.05,(NL,2)); lock=rng.integers(0,NL,n); wis=rng.integers(0,NW//NL+1,n)+lock*(NW//NL+1); NW=wis.max()+1; rib=wis//2; NR=rib.max()+1      # a lock is five or six thin ribbons, a ribbon two wisps
+ro=rng.normal(0,.135,(NR,2)); wo=rng.normal(0,.055,(NW,2))+ro[np.arange(NW)//2]; ho=rng.normal(0,.028,(n,2)); LEN=2.58; llen=np.clip(rng.normal(1.0,.055,NL),.86,1.08)*(1-.13*lr**2); ln=LEN*llen[lock]*np.clip(rng.normal(1,.045,NW),.8,1.1)[wis]*np.clip(rng.normal(.985,.035,n),.80,1.05)
 t=u**1.0; s=ln[:,None]*t[None]      # length along each hair
 # the tail's middle: out from the tie, over the nape, then down the back
 mid=[K.copy()]; d=AX.copy(); 
@@ -67,12 +67,12 @@ for i in range(80):
 mid=np.array(mid); 
 for _ in range(60): mid[1:-1]=mid[1:-1]*.5+(mid[:-2]+mid[2:])*.25
 ms=np.r_[0,np.cumsum(np.linalg.norm(np.diff(mid,axis=0),axis=1))]; at=lambda x,A: np.stack([np.interp(x,ms,A[:,a]) for a in range(3)],-1); mt=unit(np.gradient(mid,axis=0)); mx=np.tile([1.,0,0],(len(mid),1)); my=np.cross(mt,mx)
-xs=np.linspace(-1,5,1200); sm=lambda v: gaussian_filter(np.interp(xs,[0,.12,.5,1.15,1.9,2.7,3.5],v),34,mode='nearest')      # one smooth outline, no corner anywhere
-RX,RY=sm([.12,.15,.38,.60,.64,.52,.36]),sm([.12,.15,.29,.36,.33,.26,.18]); Rx=np.interp(s,xs,RX); Ry=np.interp(s,xs,RY)
-wi=ss(.05,.9,s)[...,None]; ho_=ho[:,None]*(1.15-.80*ss(.35,1.,t))[None,:,None]; off=LC[lock][:,None]*(1-.04*wi)+wo[wis][:,None]*(1.05-.62*ss(.45,1.,t))[None,:,None]+ho_; tw=.55*rng.normal(0,1,NL)[lock][:,None]*ss(.2,2.5,s); off=np.stack([off[...,0]*np.cos(tw)-off[...,1]*np.sin(tw),off[...,0]*np.sin(tw)+off[...,1]*np.cos(tw)],-1); nrm_=np.linalg.norm(off,axis=-1,keepdims=True); off=off/np.maximum(nrm_,1)*np.minimum(nrm_,1.18)
+xs=np.linspace(-1,5,1200); sm=lambda v: gaussian_filter(np.interp(xs,[0,.11,.28,.46,.70,1.0,1.4,1.80,2.12,2.4,2.6],v),26,mode='nearest')      # one smooth outline, no corner anywhere
+RX,RY=sm([.12,.14,.27,.42,.53,.57,.54,.49,.38,.25,.14]),sm([.12,.15,.25,.31,.34,.35,.35,.33,.29,.22,.16]); Rx=np.interp(s,xs,RX); Ry=np.interp(s,xs,RY)
+wi=ss(.05,.9,s)[...,None]; ho_=ho[:,None]*(1.15-.95*ss(.45,1.,t))[None,:,None]; off=LC[lock][:,None]*(1-.04*wi)+wo[wis][:,None]*(1.05-.55*ss(.55,1.,t))[None,:,None]+ho_; tw=.55*rng.normal(0,1,NL)[lock][:,None]*ss(.2,2.5,s); off=np.stack([off[...,0]*np.cos(tw)-off[...,1]*np.sin(tw),off[...,0]*np.sin(tw)+off[...,1]*np.cos(tw)],-1); nrm_=np.linalg.norm(off,axis=-1,keepdims=True); off=off/np.maximum(nrm_,1)*np.minimum(nrm_,1.18)
 # each lock's own wave: slack at first, tighter towards the ends, turning like a loose corkscrew
-lam=np.clip(rng.normal(1.12,.20,NL),.72,1.6)[lock]*rng.normal(1,.03,NW)[wis]*rng.normal(1,.012,n); am=np.clip(rng.normal(.172,.040,NL),.08,.26)[lock]*rng.uniform(.88,1.12,NW)[wis]; ph=(rng.random(NL)*6.28)[lock]+rng.normal(0,.19,NW)[wis]+rng.normal(0,.09,n); sg=np.where(rng.random(NL)<.5,1,-1)[lock]; fi=ph[:,None]+2*np.pi*s/lam[:,None]*(1+.20*t*t); amp=(am*np.where(fz_:=rng.random(n)<.055,.7,1))[:,None]*ss(.10,.80,s)*(.92+.22*ss(.5,.9,t)); cx=off[...,0]*Rx+amp*np.cos(fi)*1.05; cy=off[...,1]*Ry+amp*np.sin(fi)*.75*sg[:,None]
-fz=fz_; fa=np.where(fz,.034,.0075)[:,None]*ss(.1,.8,s); cx=cx+fa*np.sin(s*rng.uniform(3,8,(n,1))+rng.random((n,1))*6.28)+fz[:,None]*rng.normal(0,.15,(n,1))*ss(.2,1.6,s); cy=cy+fa*np.sin(s*rng.uniform(3,8,(n,1))+rng.random((n,1))*6.28)+fz[:,None]*rng.normal(.03,.12,(n,1))*ss(.2,1.6,s)
+lam=(np.clip(rng.normal(.95,.09,NL),.75,1.2)[lock]*rng.normal(1,.045,NR)[rib])*rng.normal(1,.008,n); am=np.clip(rng.normal(.100,.020,NR),.060,.135)[rib]*rng.uniform(.92,1.08,NW)[wis]; ph=(rng.random(NL)*6.28)[lock]+rng.normal(0,.42,NR)[rib]+rng.normal(0,.15,NW)[wis]+rng.normal(0,.06,n); sg=np.where(rng.random(NL)<.5,1,-1)[lock]; fi=ph[:,None]+2*np.pi*s/lam[:,None]*(1+.32*t*t); amp=(am*np.where(fz_:=rng.random(n)<.055,.7,1))[:,None]*ss(.16,.85,s)*(.95+.30*ss(.55,.95,t)); cx=off[...,0]*Rx+amp*np.cos(fi)*1.05; cy=off[...,1]*Ry+amp*np.sin(fi)*.75*sg[:,None]
+fz=fz_; fa=np.where(fz,.034,.0075)[:,None]*ss(.1,.8,s); cx=cx+fa*np.sin(s*rng.uniform(3,8,(n,1))+rng.random((n,1))*6.28)+fz[:,None]*rng.normal(0,.19,(n,1))*ss(.1,1.1,s); cy=cy+fa*np.sin(s*rng.uniform(3,8,(n,1))+rng.random((n,1))*6.28)+fz[:,None]*rng.normal(.03,.12,(n,1))*ss(.2,1.6,s)
 T=at(s,mid)+at(s,mx)*cx[...,None]+at(s,my)*cy[...,None]
 def clear(Q,m=.02,it=4,first=2):
     for _ in range(it):
@@ -102,7 +102,7 @@ def ringlet(c,to,ln,am,lam_,per,spread,phase):      # one soft curl of a few hai
 for a in [((-.10,2.04,-1.28),(-.80,.18,.02),.50,.030,.95,5,.018,.4),((.30,2.04,-1.22),(.85,.02,.06),.62,.034,1.0,5,.018,2.),((-.44,1.93,-1.12),(-.45,-.62,.04),.62,.036,.85,4,.016,1.1),((.60,1.86,-1.0),(.22,-.85,.0),.55,.032,.80,4,.014,3.2),((-.81,1.50,-.66),(-.03,-1.,-.06),.85,.036,.80,5,.014,.2),((.81,1.50,-.66),(.03,-1.,-.06),.66,.034,.75,4,.014,2.4),((-.34,.42,.34),(-.05,-1.,.10),.50,.028,.8,4,.03,.7),((.38,.42,.32),(.08,-1.,.10),.62,.030,.9,5,.03,1.9)]: Q.append(ringlet(*a))
 b=roots(110,lambda p:(p[:,1]-hairline(p)<.06)); nn=grad(b,f0); to=unit(K-b); to=unit(to-nn*(to*nn).sum(1,keepdims=True)+rng.normal(0,.28,(len(b),3))); Q.append(curl(b,to*rng.uniform(.06,.17,(len(b),1)),np.ones(len(b)),np.full(len(b),.012),np.full(len(b),.5),rng.uniform(.01,.05,len(b)),0)); LOOSE=np.concatenate(Q)
 # loops that sag out of the tie at the nape
-i=rng.integers(0,NHEAD,90); q=H[i].copy(); nr=grad(q.reshape(-1,3),f0).reshape(q.shape); q+=nr*(rng.uniform(.03,.12,90)[:,None]*np.sin(np.pi*u)[None]**2)[...,None]; LOOP=smooth(q,2)
+i=rng.integers(0,NHEAD,90); q=H[i].copy(); nr=grad(q.reshape(-1,3),f0).reshape(q.shape); q+=nr*(rng.uniform(.01,.035,90)[:,None]*np.sin(np.pi*u)[None]**2)[...,None]; LOOP=smooth(q,2)
 # ---- all together. kind 0 combed, 1 tail, 2 flyaway, 3 tie
 H,LOOP,F1=[smooth(clear(q,.034,10,2),2,.35) for q in (H,LOOP,F1)]; X=np.concatenate([H,F1,LOOSE,LOOP,TI,T]); nh=len(X)-len(T); N=len(X); kind=np.r_[np.zeros(NHEAD),np.full(len(F1),2),np.full(len(LOOSE),2),np.zeros(len(LOOP)),np.full(len(TI),3),np.where(fz,2,1)].astype(int); lk=np.r_[b1,rng.integers(0,230,len(F1)+len(LOOSE)+len(LOOP)+len(TI)),230+lock]; wp=np.r_[b2,rng.integers(0,1300,nh-NHEAD),1300+wis]
 vs=.09; allp=X.reshape(-1,3); g0=allp.min(0)-.3; dim=((allp.max(0)+.3-g0)/vs).astype(int)+1; sl=np.linalg.norm(np.gradient(X,axis=1),axis=-1); den=np.zeros(dim,np.float32); np.add.at(den,tuple(((allp-g0)/vs).astype(int).T),sl.ravel()); den=gaussian_filter(den,.9); dn=den/np.percentile(den[den>den.max()*.02],60); ac=np.zeros(N*NP); w0=0
@@ -112,11 +112,11 @@ for dv,w_ in [((0,1,0),1.4),((1,.3,0),.8),((-1,.3,0),.8),((0,.3,-1),.8),((0,.3,1
     ac+=w_*np.exp(-o*.30); w0+=w_
 ao=(ac/w0).reshape(N,NP); ao=np.clip(ao/np.percentile(ao,97),0,1); print('hairs',N,'open to the light: %.2f middle, %.2f deep'%(np.median(ao),np.percentile(ao,5)))
 # ---- 6: guide 0 is stiff and goes with the head; the others carry the tail, one through the middle of every few locks
-MG=16; NGU=49; tg=np.linspace(0,1,MG); GT=[]; GO=[]
-for a,r in [(0.,0.)]+[(i*2.39996,np.sqrt((i+.5)/(NGU-2))) for i in range(NGU-2)]:
-    x=LEN*1.12*tg; ox,oy=np.cos(a)*r,np.sin(a)*r; GT.append(at(x,mid)+at(x,mx)*(ox*np.interp(x,xs,RX))[:,None]+at(x,my)*(oy*np.interp(x,xs,RY))[:,None]); GO.append((ox,oy))
-GT=clear(np.array(GT),.05,3); G=np.concatenate([[np.stack([0*tg,1.6+tg,0*tg],-1)],GT]).astype(np.float32); glen=np.linalg.norm(np.diff(G,axis=1),axis=-1).sum(1)
-gi=np.zeros((N,2),int); w=np.ones(N); span=np.zeros((N,2)); GO=np.array(GO); d_,j_=cKDTree(GO).query(off[:,NP//2],k=2); gi[nh:]=j_+1; w_=1/(d_**2+.01); w[nh:]=w_[:,0]/w_.sum(1); span[nh:]=np.minimum(ln[:,None]/glen[gi[nh:]],1)
+MG=16; tg=np.linspace(0,1,MG); GT=[]
+for a in range(NL):
+    x=LEN*llen[a]*1.05*tg; w_=.55*0; ox,oy=LC[a]*.98; GT.append(at(x,mid)+at(x,mx)*(ox*np.interp(x,xs,RX))[:,None]+at(x,my)*(oy*np.interp(x,xs,RY))[:,None])
+GT=clear(np.array(GT),.085,3); G=np.concatenate([[np.stack([0*tg,1.6+tg,0*tg],-1)],GT]).astype(np.float32); glen=np.linalg.norm(np.diff(G,axis=1),axis=-1).sum(1)
+other=cKDTree(LC).query(LC,k=2)[1][:,1]; gi=np.zeros((N,2),int); w=np.ones(N); span=np.zeros((N,2)); gi[nh:,0]=lock+1; gi[nh:,1]=other[lock]+1; w[nh:]=.86; span[nh:]=np.minimum(ln[:,None]/glen[gi[nh:]],1)
 # ---- 7
 order=rng.permutation(N); lo,hi=allp.min(0)-.02,allp.max(0)+.02; X,ao,kind,lk,wp,gi,w,span=X[order],ao[order],kind[order],lk[order],wp[order],gi[order],w[order],span[order]; Tn=unit(np.gradient(X,axis=1)); oc=Tn/np.abs(Tn).sum(-1,keepdims=True); e=oc[...,:2].copy(); neg=oc[...,2]<0; e[neg]=(1-np.abs(oc[...,[1,0]][neg]))*np.where(oc[...,:2][neg]>=0,1,-1)
 A=np.zeros((N,NP,4),'<u2'); A[...,:3]=np.round((X-lo)/(hi-lo)*65535); A[...,3]=np.round(ao*65535); Bx=np.round(e*127).astype('i1'); tab=np.random.default_rng(3).random(20000); I=np.zeros(N,np.dtype([('g','<u2',2),('s','<f4',2),('w','<f4'),('l','<f4'),('c','u1',4)])); I['g']=gi; I['s']=span; I['w']=w; I['l']=Lh(X)[:,-1]; I['c'][:,0]=tab[lk]*255; I['c'][:,1]=tab[wp+5000]*255; I['c'][:,2]=rng.integers(0,255,N); I['c'][:,3]=kind

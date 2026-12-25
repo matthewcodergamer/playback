@@ -19,10 +19,11 @@ button:focus-visible, label:focus-within { outline: 2px solid var(--sun); outlin
 #layers input { width: 19px; height: 19px; accent-color: var(--sun); }
 /* on the screen while playing: two round controls and a small way back, in the warm tone of the light in the cell, half see-through so that the picture stays the picture.
    They come up under a thumb and sink back when left alone. Everything else is for building and only shows with ?tools in the address */
+.stick { --d: clamp(100px, 37vh, 140px); }            /* never more than a good third of the height: a phone on its side with the browser's bars is only 300 high */
 .stick, #back, #gear { --lit: 255,226,198; opacity: .62; transition: opacity .5s ease .9s; }
-.stick { position: fixed; bottom: max(34px, calc(env(safe-area-inset-bottom) + 14px)); width: 140px; height: 140px; border-radius: 50%; border: 2px solid rgba(var(--lit),.55); background: radial-gradient(circle, rgba(24,14,14,.05) 40%, rgba(24,14,14,.24) 100%); touch-action: none; z-index: 2; }
+.stick { position: fixed; bottom: max(34px, calc(env(safe-area-inset-bottom) + 14px)); width: var(--d); height: var(--d); border-radius: 50%; border: 2px solid rgba(var(--lit),.55); background: radial-gradient(circle, rgba(24,14,14,.05) 40%, rgba(24,14,14,.24) 100%); touch-action: none; z-index: 2; }
 .stick::after { content: ''; position: absolute; inset: -26px; border-radius: 50%; }
-.stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: radial-gradient(circle at 50% 38%, rgba(var(--lit),.62), rgba(var(--lit),.40)); box-shadow: 0 1px 6px rgba(20,10,8,.3); pointer-events: none; }
+.stick i { position: absolute; left: 50%; top: 50%; width: 39%; height: 39%; margin: -19.5%; border-radius: 50%; background: radial-gradient(circle at 50% 38%, rgba(var(--lit),.62), rgba(var(--lit),.40)); box-shadow: 0 1px 6px rgba(20,10,8,.3); pointer-events: none; }
 .stick.on { opacity: 1; transition: opacity .12s; }
 #hud.pad .stick { opacity: 0; }
 #move { left: max(46px, calc(env(safe-area-inset-left) + 18px)); } #look { right: max(46px, calc(env(safe-area-inset-right) + 18px)); }

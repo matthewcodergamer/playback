@@ -1,7 +1,7 @@
 """The 3D window scene (web/lab/window3d.html), inspected from outside: is it a real space?
 Objects must move against each other exactly as their distance says, no hole may open anywhere a player can stand, the picture must
 stay close to what was recorded from the same spots, and the sticks must behave: no input, no camera movement, but a living scene."""
-import base64, json, os, time
+import base64, json, os, re, time
 import cv2, numpy as np, pytest
 from test_gameplay import server, browser  # noqa: F401
 from test_touch import Touch
@@ -140,9 +140,9 @@ def test_towels_have_a_pile(lab):
 
 
 def test_the_camera_stands_where_the_recorded_one_did(lab):
-    """Away from the window: a good metre behind her head, her head left of the middle and above it, as measured in four pictures of the recorded walk (10 to 13 units; 27 to 33 % across, 37 to 41 % down)."""
-    d, (x, y, _) = lab.evaluate("() => { const L = __lab; L.her.reset(); L.go(0, -.7, 3); L.her.x = 23; L.her.z = 36; L.her.h = 0; L.want.az = L.view.az = 0; L.want.el = L.view.el = 4.5; L.go(0, 0, 3); const h = [L.her.x, 1.3, L.her.z], c = L.view.c; return [Math.hypot(c[0] - h[0], c[1] - h[1], c[2] - h[2]), L.project(h, 896, 504)]; }")
-    print("distance %.1f units, her head at %.0f %% across, %.0f %% down" % (d, x / 8.96, y / 5.04)); assert 10 < d < 13 and .26 < x / 896 < .35 and .34 < y / 504 < .43
+    """Away from the window: a good metre behind her head, her head left of the middle and above it, as measured in the recorded walk (her head 19 to 26 % of the picture high, which is 11.5 to 15 units; 27 to 33 % across, 37 to 41 % down)."""
+    d, (x, y, _), tall = lab.evaluate("() => { const L = __lab; L.her.reset(); L.go(0, -.7, 3); L.her.x = 23; L.her.z = 36; L.her.h = 0; L.want.az = L.view.az = 0; L.want.el = L.view.el = 4.5; L.go(0, 0, 3); const h = [L.her.x, 1.3, L.her.z], c = L.view.c; const v = (q) => L.project([h[0], q, h[2]], 896, 504)[1]; return [Math.hypot(c[0] - h[0], c[1] - h[1], c[2] - h[2]), L.project(h, 896, 504), (v(-.5) - v(2.15)) / 504]; }")
+    print("distance %.1f units, her head %.0f %% of the height, at %.0f %% across, %.0f %% down" % (d, tall * 100, x / 8.96, y / 5.04)); assert 11.5 < d < 15 and .19 < tall < .26 and .26 < x / 896 < .35 and .34 < y / 504 < .43
 
 
 def test_only_two_controls_and_a_way_back(server, browser):
@@ -173,8 +173,9 @@ def test_sticks_and_stillness(server, browser):
 def test_her_hair_sits_on_her_and_swings_with_her(lab):
     """The ponytail hangs from her own head: tied at the nape, clear of neck, collar and back while she stands, walks and runs, and it moves on after she stops."""
     H = json.load(open(os.path.join(HER, "her.json"))); f = H["fit"]; J = json.load(open(os.path.join(HER, "../../hair/hair.json"))); g = J["grid"]; n = f["n"]; D = np.fromfile(os.path.join(HER, "her_fit.bin"), "<i2").reshape(n) * f["k"]
-    from scipy.ndimage import map_coordinates
-    lo, hi = np.array(g["lo"]), np.array(g["hi"]); near = lambda p: map_coordinates(D, ((p - lo) / (hi - lo) * (np.array(n) - 1)).T, order=1, mode="nearest")
+    lo, hi = np.array(g["lo"]), np.array(g["hi"]); m = np.array(n) - 1
+    def near(p):                                                                  # how far from her body, read between the eight nearest points of the grid
+        q = np.clip((p - lo) / (hi - lo) * m, 0, m); i = np.minimum(q.astype(int), m - 1); w = q - i; return sum(D[tuple((i + c).T)] * np.prod(np.where(np.array(c), w, 1 - w), 1) for c in np.ndindex(2, 2, 2))
     look = """([push, gear, steps]) => { const L = __lab, h = L.G.her.tail.hair; L.film(0, push, steps, gear); return [Array.from(h.guides), h.H.r, h.H.o, h.B.r, h.B.o]; }"""
     lab.evaluate("() => { const L = __lab; for (const k of ['cell', 'detail', 'yard', 'fuzz']) L.on[k] = false; L.her.x = 20; L.her.z = 34; L.film(0, 0, 3, 0); }"); swing = []
     for name, push, gear, steps in (("stands", 0, 0, 10), ("walks", .9, 0, 20), ("runs", 1, 1, 14), ("stops", 0, 0, 3), ("stands again", 0, 0, 40)):
@@ -198,10 +199,37 @@ def test_quality_levels(server, browser):
     page.evaluate("() => document.querySelector('#gear').click()"); names = page.evaluate("() => [...document.querySelectorAll('#settings [role=radio] b')].map((b) => b.textContent)"); assert names == ["Auto", "Low", "Medium", "High", "Ultra"]; got = {}
     for n in ("low", "medium", "high", "ultra"):
         got[n] = page.evaluate("""(n) => { document.querySelector(`[data-q=${n}]`).click(); const L = __lab, h = L.G.her.tail.hair; L.quality.now; h.S.auto = true; h.now.drawn = 0; L.follow(23.6, -6.5); L.still({ time: 0 }, 320, 150); const e = document.querySelector('#view').getContext('webgl2').getError();
-            return { shade: L.G.her.shade.size, hair: h.now.drawn, wide: L.quality.now.wide, error: e, kept: localStorage.getItem('cell-quality'), checked: document.querySelector('[aria-checked=true]').dataset.q }; }""", n)
+            return { shade: L.G.her.shade.size, hair: h.now.drawn, dots: L.quality.now.dots, error: e, kept: localStorage.getItem('cell-quality'), checked: document.querySelector('[aria-checked=true]').dataset.q }; }""", n)
     print(got); assert all(g["error"] == 0 and g["kept"] == n and g["checked"] == n for n, g in got.items()); order = [got[n] for n in ("low", "medium", "high", "ultra")]
-    for k in ("shade", "hair", "wide"): assert all(a[k] <= b[k] for a, b in zip(order, order[1:])) and order[0][k] < order[-1][k], k
-    slow = page.evaluate("() => { const q = __lab.quality, seen = []; q.choose('auto'); for (let i = 0; i < 60; i++) { q.pace(20); seen.push(q.level); } const low = q.scale; for (let i = 0; i < 200; i++) { q.pace(60); seen.push(q.level); } return [seen.filter((l, i) => i && l !== seen[i - 1]), q.level, low, q.scale]; }"); print(slow); assert slow[0] == ["low"] and slow[1] == "low" and slow[2] == .5 and slow[3] == 1; ctx.close()
+    for k in ("shade", "hair", "dots"): assert all(a[k] <= b[k] for a, b in zip(order, order[1:])) and order[0][k] < order[-1][k], k
+    # Auto on three devices. fps(level, size): what that device would show
+    run = """(fps) => { const q = __lab.quality, f = new Function('level', 'size', 'return ' + fps), seen = []; q.choose('auto'); for (let i = 0; i < 300; i++) { q.pace(f(q.level, q.scale)); seen.push(q.level + (q.scale < 1 ? ' smaller' : '')); } return [seen.filter((l, i) => i && l !== seen[i - 1]), seen.at(-1), Math.min(...seen.map((l) => l.includes('smaller') ? .85 : 1))]; }"""
+    capped = page.evaluate(run, "30"); print("shows 30 whatever is drawn:", capped); assert capped[0] == [], "a phone that saves its battery keeps its sharp picture"
+    busy = page.evaluate(run, "20"); print("busy with something else:", busy); assert busy[1] == "medium" and busy[2] >= .85 and len(busy[0]) < 20, "what does not help is taken back"
+    slow = page.evaluate(run, "({ low: 40, medium: 18, high: 9 })[level] / size"); print("slow:", slow); assert slow[1].startswith("low") and len(slow[0]) < 6
+    nearly = page.evaluate(run, "({ low: 60, medium: 60, high: 38 })[level]"); print("smooth on Medium only:", nearly); assert nearly[1] == "medium" and nearly[0] == ["high", "medium"]
+    quick = page.evaluate(run, "60"); print("quick:", quick); assert quick[1] == "high" and len(quick[0]) == 1; ctx.close()
+
+
+def test_the_last_step_names_its_copy():
+    """An iPhone's chip picks any of the smaller copies of the picture when it is read inside an `if` without saying which: that drew a dashed line in the picture's average colour round everything."""
+    s = open(os.path.join(HER, "..", "window3d.js")).read(); step = s[s.index("  post: ["):s.index("// ------------------------------------------------------------------ loading")]
+    assert not re.search(r"\btexture\(", step) and "textureLod(" in step and "texelFetch(" in step
+    for name in ("suit.js", "skin.js"):                                       # the word on her back and the pores: only near, so inside an `if` as well
+        t = open(os.path.join(HER, "..", name)).read(); assert not re.search(r"\btexture\((uWords|uPores)", t), name
+
+
+def test_a_small_picture_is_enlarged_cleanly(lab):
+    """Drawn at two thirds of the size and enlarged, the picture stays close to the one drawn in full, with no line of a strange colour in it."""
+    grab = "([w, h]) => { const L = __lab; L.on.figure = false; L.still({ c: [-2.5, 2.2, 38.6], yaw: 80, pitch: -9, free: true, time: 0 }, w, h); L.still({ time: 0 }, w, h); return document.querySelector('#view').toDataURL('image/png'); }"
+    full, small = (cv2.imdecode(np.frombuffer(base64.b64decode(lab.evaluate(grab, s).split(",")[1]), np.uint8), 1).astype(np.float32) for s in ([896, 504], [600, 338])); d = np.abs(full - small).max(-1); sharp = [cv2.Laplacian(i.mean(-1), cv2.CV_32F).std() for i in (full, small)]
+    odd = np.abs(small[1:-1] - small[:-2]).min(-1) + np.abs(small[1:-1] - small[2:]).min(-1); print("mean difference %.1f, strange dots %.3f %%, sharpness %.1f of %.1f" % (d.mean(), (odd > 90).mean() * 100, sharp[1], sharp[0])); assert d.mean() < 8 and (odd > 90).mean() < .002 and sharp[1] > .45 * sharp[0]
+
+
+def test_looking_behind(lab):
+    """A tap and a hold on LOOK (or the right stick pressed in) shows what is behind her for as long as it is held; she keeps walking her own way."""
+    a, b, c = lab.evaluate("() => { const L = __lab, at = () => [Math.atan2(L.view.c[0] - L.her.x, L.view.c[2] - L.her.z), L.her.h]; L.her.reset(); L.her.x = 23.3; L.her.z = 30; L.her.away = true; L.want.az = L.view.az = 180; L.go(0, 1, 2); const a = at(); L.look(true); L.go(0, 1, .8); const b = at(); L.look(false); L.go(0, 1, 1); return [a, b, at()]; }")
+    turn = lambda p, q: abs(np.degrees(np.arctan2(np.sin(p - q), np.cos(p - q)))); print("camera went round by %.0f and back to %.0f degrees, she by %.0f" % (turn(a[0], b[0]), turn(a[0], c[0]), turn(a[1], b[1]))); assert turn(a[0], b[0]) > 150 and turn(a[0], c[0]) < 20 and turn(a[1], b[1]) < 12
 
 
 def test_hair_is_loose(lab):

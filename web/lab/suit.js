@@ -24,11 +24,12 @@ export const SUIT = (CAM, LIGHT) => [CAM + `layout(location=0)in vec3 aW;layout(
 `in vec3 vW,vN,vO;in float vC;flat in int vK;uniform vec3 uC;uniform sampler2D uWords;uniform vec2 uWide;uniform float uSun,uClay,uA,uDeep;out vec4 o;
   float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
   ${LIGHT}${CLOTH}
-  float print(vec2 p,float x0,float x1){if(max(abs(p.x),abs(p.y))>.62)return 0.;vec2 uv=vec2(mix(x0,x1,p.x+.5),.5-p.y*.875);float d=texture(uWords,uv).r-.5,px=max(fwidth(d),.004);return smoothstep(-px,px,d)*step(abs(p.x),.5)*step(abs(p.y),.56);} // p: -.5 to .5 across the word
+  // p: -.5 to .5 across the word; gx, gy: how p changes from one dot of the screen to the next, worked out where every dot of the cloth takes part
+  float print(vec2 p,vec2 gx,vec2 gy,float x0,float x1){if(max(abs(p.x),abs(p.y))>.62)return 0.;vec2 k=vec2(x1-x0,-.875),uv=vec2(mix(x0,x1,p.x+.5),.5-p.y*.875);gx*=k;gy*=k;float d=textureGrad(uWords,uv,gx,gy).r-.5,px=max(abs(textureGrad(uWords,uv+gx,gx,gy).r-.5-d)+abs(textureGrad(uWords,uv+gy,gx,gy).r-.5-d),.004);return smoothstep(-px,px,d)*step(abs(p.x),.5)*step(abs(p.y),.56);}
   void main(){if(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)>uA)discard;vec3 n=normalize(vN),v=normalize(uC-vW);bool inside=!gl_FrontFacing;if(inside)n=-n;
     if(uClay>.5){vec3 c=vec3(.66,.56,.49);o=vec4(c*(.45+.45*max(dot(n,normalize(vec3(.25,.6,-.7))),0.)+.16*n.y),1);return;}
     if(vK==2&&vO.y>-.176)discard; // under the top: left out, so that it cannot come through
-    H=S=G=R=0.;vec3 q=vO;float ax=abs(q.x),ink=0.,open=1.,pocket=0.;vec2 weave;
+    H=S=G=R=0.;vec3 q=vO;vec2 word=q.z<.0?vec2(-1./(.0575*uWide.x),1./.0575):vec2(1./(.0265*uWide.y),1./.0265),wx=dFdx(q.xy)*word,wy=dFdy(q.xy)*word;float ax=abs(q.x),ink=0.,open=1.,pocket=0.;vec2 weave;
     if(vK==2){ // trousers: outer and inner seam, front and back seam, the stitched hem over the gathered ankle
       float mx=mix(.1485,.0916,clamp((q.y+.92)/.827,0.,1.)),mz=mix(-.045,.004,clamp((q.y+.92)/.827,0.,1.));vec2 r=vec2(ax-mx,q.z-mz);weave=vec2(atan(r.x,r.y)*.085,q.y);float leg=smoothstep(-.10,-.17,q.y);
       if(r.x>0.||q.y>-.13)if(ax>.03){seam(r.y+.004,q.y);row(r.y+.0065,q.y);}if(r.x<0.&&q.y<-.14)seam(r.y,q.y);if(q.y>-.19&&ax<.03){seam(q.x*sign(q.z),q.y);row(q.x*sign(q.z)-.0035,q.y);}
@@ -40,11 +41,11 @@ export const SUIT = (CAM, LIGHT) => [CAM + `layout(location=0)in vec3 aW;layout(
       if(vK==1){vec3 e2=cross(AL,DN);weave=vec2(atan(dot(p,e2),dot(p,DN))*.088,l);seam(-arm,s*1.02+weave.x);row(l-(SLEEVE-.0215),weave.x);H+=.0008*smoothstep(-.0010,.0010,l-(SLEEVE-.0235));G=max(G,.5*hump(l-SLEEVE+.0006,.0014));}
       else{ // body of the top
         bool back=q.z<.0;weave=vec2(atan(q.x,q.z)*.165,q.y);float d=-arm;seam(d,s);float was=S;row(d-.0016,s);row(d-.0062,s);S=mix(was,S,.42);
-        if(back){ink=print(vec2(-q.x/(.0575*uWide.x),(q.y-.344)/.0575),16./1024.,768./1024.);}
+        if(back){ink=print(vec2(q.x,q.y-.344)*word,wx,wy,16./1024.,768./1024.);}
         else{float f=(.284+1.62*ax-q.y)/1.904,t=(ax+(q.y-.284)*1.62)/1.904;if(q.y>.165){row(f-.0335,t);row(f-.0385,t);H+=.0003*FALL(.0395,.0415,f);}G=max(G,.6*hump(f,.0016));
           float y=.186+.026*sq(ax/.15);d=q.y-y;if(arm<0.){seam(d,q.x);row(d-.0018,q.x);}
           vec2 c=vec2(q.x-.0930,q.y-.1080),b=abs(c)-vec2(.0560,.0660);float e=max(b.x,b.y)+length(max(b+.004,0.))*0.;if(q.y<y-.001&&q.x>.02){pocket=FALL(-.0004,.0006,e);H+=.0011*pocket;G=max(G,.7*hump(e,.0011+fwidth(e)*.5));if(e<0.&&c.y<.064){float along=b.x>b.y?q.y:q.x;row(e+.0022,along);row(e+.0084,along);}if(abs(c.x)<.0535)row(c.y-.0480,q.x);
-            ink=print(vec2((q.x-.0925)/(.0265*uWide.y),(q.y-.1330)/.0265),800./1024.,1008./1024.);}}
+            ink=print(vec2(q.x-.0925,q.y-.1330)*word,wx,wy,800./1024.,1008./1024.);}}
         if(ax>.11&&q.y<.24){float z=q.z-.004;if(q.y>HEM+VENT)seam(z,q.y);else{row(abs(z)-.0125,q.y);H+=.0008*FALL(.0135,.0150,abs(z));}if(abs(z)<.014)row(q.y-(HEM+VENT+.003),z);}
         row(q.y-(HEM+.0215),weave.x);H+=.0008*FALL(HEM+.0225,HEM+.0240,q.y);G=max(G,.5*hump(q.y-HEM-.0006,.0014));
       }

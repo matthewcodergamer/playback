@@ -10,6 +10,8 @@ Everything runs on a normal computer without a graphics card. Nothing is compute
 | Her | a skinned, animated model of our own, dressed by `character.py`. The model has no brows or lashes: `brows.py` grows them hair by hair, matched to close-up pictures of the eyes but set on her own brow bone for a resting face, makes the iris smaller and dark brown, and evens out the face's shading across its texture seams. Her lids stay as they came. `skin.py` (with `skin.c`) makes her skin: colour with uneven red and brown, the model's bump map, how open every place is to the room, how oily it is, and a fine patch of pores. `suit.py` cuts the inmate suit after the clips and `letters.py` draws its stencilled words; `web/lab/cloth.js` hangs it as real cloth, `web/lab/suit.js` draws weave, seams and stitches from the pattern, `web/lab/skin.js` holds the light and shadow that skin, eyes and cloth share. `probes.py` bakes the light of the room itself (`light.bin`). All 22 of its movements are kept as they came; `web/lab/her.js` mixes them (idles, then slow walk to jog by speed, then any one movement picked by name) and holds her standing foot on the floor | `her.bin`, `her.json`, `her_00.bin` to `her_21.bin`, `her_face.webp`, `her_relief.webp`, `her_pores.webp`, `her_iris.webp`, `her_hair.bin`, `her_suit.bin`, `her_words.webp`, `light.bin` |
 | Yard | living 3.2 s loop joined from three stretches, on a relief 9 to 170 units behind the glass | `yard.mp4`, `yard.bin` |
 | Sun and air | one sun direction for shafts, dust and light share | in the page |
+| The others | five cellmates and an officer: one light body cut from our own character and her clothes by `people.mjs`, given different builds, faces, hair and uniforms in the page | `people.bin`, `people.json`, `web/lab/people.js` |
+| What moves | the door leaf, the curtain, the tap, Zoey's book; the corridor and its sliding gate behind the door, made of plain faces in the page | `web/lab/place.js` |
 
 ## Order
 Work folder `/tmp/h/w`; the scripts keep their absolute work paths. Input: camera solve (`/tmp/f/sfm/out/0`), frames (`ea540.rgb`, `ea900.rgb`), people masks (`lucia.npz`).
@@ -34,6 +36,23 @@ combed hairs on to her with it, tucks the knot in at her nape with a strand of h
 
 Her movement uses her own clips only, no others are made. `web/lab/her.js` mixes them by speed, and lays her weight over the mixture: she tips into a start, back a little into a stop, leans into a
 bend, and her head turns first, then the shoulders, then the rest. After a run her alert idle comes in for a moment.
+
+## The scene
+`web/lab/life.js` runs it: who does what and when, what they say (our own lines, shown as text), and everything that can be used. One button names what is in reach (also E, Enter, or X / A on a controller).
+
+- She can talk to Yolanda, Zoey, Dee, Rosa, Kim and Officer Banks, draw the curtain, run the tap, flush, try the lockers, look out of the window and knock on the door.
+- Yolanda needs a word for her crossword: Mars, Venus or Pluto. The right one, two knocks, or about three minutes on her feet bring the officer: keys, the bolt, the door swings out, he walks ahead of her along the corridor to the
+  gate, which buzzes and slides open. Behind it the scene ends, with "Play it again" and "Back to the cell".
+- Dee walks round the cell and goes round people; Yolanda and Zoey sit, Rosa and Kim lie. They are put there bone by bone from her standing clip (`pose` in `people.js`); Dee and the officer walk with her own clips.
+- In a conversation the camera comes round so that both are in the picture; LOOK takes it away again. A drawn curtain counts as a wall for the camera, not for her.
+
+`people.mjs` needs `meshoptimizer`. It hangs the clothes with her arms down, takes them back to the stored pose, adds the officer's collar, and thins everything to about 11,800 triangles. Run it again after changing `her.bin`, `her_suit.bin` or `cloth.js`.
+
+Sound: `web/lab/sound.js` builds every sound from noise and tones at the moment it is needed and places it in the room (louder, duller, left or right, with the ring of the cell or the corridor); under it lies the room tone the project
+already had. Nothing is cut out of the recordings: voices, music and room lie on top of each other there. They were measured instead: the quiet room is at -46 to -48 dB, a step stands about 20 dB over it, most of it between 150 and
+500 Hz, and has fallen by 10 dB after 35 to 50 ms. `test_every_sound_is_heard_over_the_room` measures the built ones in the same way. Sound starts with the first touch and has a switch in Settings.
+
+`?shot` (pictures, tests) shows the room without the others; `?shot&life` with them.
 
 ## The whole cell (`room/`)
 The first version only covered the window corner. `room/` holds the scripts that extended it to the whole cell, from the recording that walks through it. Work folder `/tmp/c`; it reads the results of the steps above.

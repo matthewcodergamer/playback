@@ -30,11 +30,17 @@
   <section id="settings" aria-label="Settings" hidden>
     <header><h2>Quality</h2><button class="close" aria-label="Close settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <div role="radiogroup" aria-label="Quality"></div>
+    <button id="noise" role="switch" aria-checked="true"><b>Sound</b><span>On</span></button>
     <output></output>
   </section>
+  <p id="goal" hidden></p>
+  <p id="say" role="status" aria-live="polite" hidden></p>
+  <div id="pick" role="group" aria-label="Your answer" hidden></div>
+  <button id="act" hidden><span></span></button>
   <div id="move" class="stick" role="group" aria-label="Move"><i></i></div>
   <div id="look" class="stick" role="group" aria-label="Look"><i></i></div>
 </div>
+<div id="end" hidden><h1>To be continued</h1><p>That is as far as this scene goes for now.</p><div><button data-again>Play it again</button><button data-stay>Back to the cell</button></div></div>
 <script type="module" src="window3d.js"></script>
 </body>
 </html>

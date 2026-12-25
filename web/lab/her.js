@@ -113,6 +113,7 @@ export function makeHer(H, fetchClip, TALL, spawn, free) {
     const y = clips[ALERT].keys ? .5 * soft(alert) : 0; stand(clock, rest * (1 - w) * (1 - y)); if (y > .001) loop(ALERT, clock, rest * (1 - w) * y); if (w > .001) { const v = shares(real / TALL); PACE.forEach((i, n) => { if (v[n]) leaf(i, inStep(i, phi), rest * w * v[n]); }); } for (const p of picked) loop(p.i, p.t, p.w * k); };
 
   const her = {
+    rig: { now, J, up, at, joint, carry, below, between, apply, turnY, LEG, B },                                  // for people.js, which seats and lays the others down
     fixed: null, x: spawn[0], z: spawn[1], h: 0, v: 0, move: null, away: false, ik: true, clips, load, feet,   // h: which way she faces, 0 is out of the window; move: a movement picked in the list; away: she has left her place at the window
     get state() { return her.move !== null ? her.move : walking < .3 ? 'idle' : real / TALL > 4.4 ? 'sprint' : real / TALL > 2.2 ? 'run' : 'walk'; }, get ground() { return ground; },
     get weights() { const o = {}; for (const [i, , w] of leaves) o[clips[i].name] = (o[clips[i].name] || 0) + w; return o; },

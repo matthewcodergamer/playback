@@ -17,7 +17,7 @@ def shot(page, **job):
 @pytest.fixture()
 def lab(request, server, browser):
     ctx = browser.new_context(viewport={"width": 896, "height": 504}); page = ctx.new_page(); errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
-    page.goto(f"{server}/lab/window3d.html?shot" + ("" if any(k in request.node.name for k in ("hair", "recorded")) else "&hair=0"), timeout=90000, wait_until="commit"); page.wait_for_selector("body[data-ready]", timeout=240000); yield page; assert not errs, errs; ctx.close()
+    page.goto(f"{server}/lab/window3d.html?shot" + ("" if any(k in request.node.name for k in ("hair", "recorded")) else "&hair=0") + ("&life" if "scene" in request.node.name else ""), timeout=90000, wait_until="commit"); page.wait_for_selector("body[data-ready]", timeout=240000); yield page; assert not errs, errs; ctx.close()
 
 
 def test_things_move_by_their_distance(lab):
@@ -215,6 +215,8 @@ def test_the_last_step_names_its_copy():
     """An iPhone's chip picks any of the smaller copies of the picture when it is read inside an `if` without saying which: that drew a dashed line in the picture's average colour round everything."""
     s = open(os.path.join(HER, "..", "window3d.js")).read(); step = s[s.index("  post: ["):s.index("// ------------------------------------------------------------------ loading")]
     assert not re.search(r"\btexture\(", step) and "textureLod(" in step and "texelFetch(" in step
+    for name in ("people.js", "place.js"):                                     # the others, the corridor and the curtain: never without saying which
+        assert not re.search(r"\btexture\(", open(os.path.join(HER, "..", name)).read()), name
     for name in ("suit.js", "skin.js"):                                       # the word on her back and the pores: only near, so inside an `if` as well
         t = open(os.path.join(HER, "..", name)).read(); assert not re.search(r"\btexture\((uWords|uPores)", t), name
 
@@ -241,3 +243,60 @@ def test_hair_is_loose(lab):
         let sum = 0, n = 0; for (let i = 0; i < H.length; i += 11) { const [p, t] = H[i], near = H.map((h, j) => [j === i ? 9 : Math.hypot(h[0][0] - p[0], h[0][1] - p[1], h[0][2] - p[2]), h[1]]).sort((a, b) => a[0] - b[0]).slice(0, 5); for (const [, u] of near) { sum += Math.acos(Math.min(1, Math.abs(t[0] * u[0] + t[1] * u[1] + t[2] * u[2]))) * 57.3; n++; } }
         const off = H.map((h) => h[2]).sort((a, b) => a - b); return { combed: H.length, crossing: sum / n, off: off[off.length >> 1], spread: off[off.length * .95 | 0] - off[off.length * .05 | 0], front, broken: stand, inside: inside / all }; }"""); print(got)
     assert got["crossing"] > 8 and got["spread"] > .12 and got["front"] > 40 and got["broken"] > 350 and got["inside"] < .01
+
+
+# walking her about as a thumb would: the stick is pushed to where the camera makes it lead there; what is said and heard on the way is kept
+PLAY = """() => { const L = __lab, o = L.life, w = window; w.said = []; w.heard = {}; let last = ''; const play = L.sound.play; L.sound.play = (n, q) => { heard[n] = (heard[n] || 0) + 1; play(n, q); };
+  w.tick = (x, y, s) => { for (let i = 0; i < Math.round(s * 30); i++) { L.go(x, y, 1 / 30); const l = o.line; if (l && l !== last) { last = l; said.push(l); } } };
+  w.to = (X, Z, most = 16) => { let n = 0; while (Math.hypot(X - L.her.x, Z - L.her.z) > 2 && n++ < most * 30) { const a = Math.atan2(X - L.her.x, -(Z - L.her.z)) - L.view.yaw * Math.PI / 180; tick(Math.sin(a), Math.cos(a), 1 / 30); } return Math.hypot(X - L.her.x, Z - L.her.z) <= 2; };
+  w.until = (f, most = 45) => { let n = 0; while (!f() && n++ < most * 30) tick(0, 0, 1 / 30); return !!f(); }; }"""
+
+
+def test_scene_plays_through(lab):
+    """From the window to the gate with nothing but the stick and the one button: she helps Yolanda, the officer comes, unlocks and opens the door, walks ahead of her, and the gate opens. Then it can be played again."""
+    lab.evaluate(PLAY); go = lab.evaluate
+    assert go("() => { tick(0, 0, 1); return to(0, 14) && to(0, 33) && to(23, 30) && to(46, 29); }"), "the way to the table is free"
+    assert go("() => { if (__lab.life.target !== 'Talk to Yolanda') to(47, 31, 3); document.querySelector('#act').click(); return until(() => document.querySelectorAll('#pick button').length === 3); }"), "Yolanda asks"
+    assert go("() => { document.querySelectorAll('#pick button')[1].click(); return until(() => document.querySelectorAll('#pick button').length === 3); }"), "a wrong word may be tried again"
+    assert go("() => { document.querySelectorAll('#pick button')[0].click(); return until(() => __lab.life.talk.solved); }"); assert not go("() => __lab.room(21, 66)"), "shut until it is opened"
+    assert go("() => { until(() => __lab.life.stage === 'coming'); to(48, 32); to(27, 31); to(21, 44); return until(() => __lab.G.place.open); }"), "the officer opens the door"
+    assert go("() => { tick(0, 0, 3); return to(21.5, 58) && to(21.5, 70) && to(32, 73); }"), "out through the door"; assert not go("() => __lab.room(126, 74)"), "the gate is shut"
+    ahead = go("() => { const g = __lab.G.people.list.guard.fig, o = []; for (let x = 40; x <= 100; x += 10) { to(x, 73); o.push(g.x - __lab.her.x); } return o; }"); print("the officer walks ahead by (0.09 m)", [round(v, 1) for v in ahead]); assert min(ahead) > 1.5 and max(ahead) < 16
+    assert go("() => { to(110, 73); return until(() => __lab.life.stage === 'through'); }") and go("() => { to(121, 75); return to(134, 75) || __lab.her.x > 130; }"); assert go("() => { tick(0, 0, .5); return document.querySelector('#end').classList.contains('on'); }")
+    said, heard = go("() => [said, heard]"); print(len(said), "lines;", heard); assert len(said) >= 14 and all(heard.get(k) for k in ("step", "keys", "lock", "creak", "buzz", "roll", "slam")) and heard["step"] > 60
+    assert go("() => { document.querySelector('[data-again]').click(); tick(0, 0, 1); const L = __lab; return [L.life.stage, L.her.away, L.G.place.door, L.G.place.gate, L.G.people.list.guard.here, document.querySelector('#end').hidden]; }") == ["morning", False, 0, 0, False, True]
+
+
+def test_scene_things_can_be_used(lab):
+    """The curtain draws and pulls back, and the camera does not stay behind it; the tap runs; whoever is spoken to is seen beside her; knocking twice brings the officer."""
+    lab.evaluate(PLAY); go = lab.evaluate; spot = "(x, z, h) => { const H = __lab.her; H.away = true; H.x = x; H.z = z; H.h = h; H.v = 0; tick(0, 0, .2); }"
+    assert go(f"() => {{ ({spot})(-7, 38, 3.1); return __lab.life.target; }}") == "Draw the curtain"; assert go("() => { document.querySelector('#act').click(); tick(0, 0, 1.6); return [__lab.G.place.width > 18, __lab.life.target]; }") == [True, "Open the curtain"]
+    gap = go("() => { let worst = 9; for (const az of [0, 40, -40]) { __lab.want.az = az; tick(0, 0, 1.2); const c = __lab.view.c; if (c[0] < 2 && c[1] < 6) worst = Math.min(worst, 42.85 - c[2]); } return worst; }"); print("camera in front of the curtain by at least", round(gap, 2)); assert gap > 0
+    assert go("() => { __lab.life.use(); tick(0, 0, 1.6); return __lab.G.place.width < 5; }")
+    assert go(f"() => {{ ({spot})(-3.5, 56, -1.6); const n = __lab.life.target; __lab.life.use(); tick(0, 0, .6); return [n, __lab.G.place.water > .9]; }}") == ["Run the tap", True]
+    for who, x, z in (("zoey", 23.5, 21), ("yolanda", 44.5, 30.5)):
+        px = go(f"() => {{ const P = __lab.G.people.list.{who}; ({spot})({x}, {z}, Math.atan2(P.fig.x - {x}, -(P.fig.z - {z}))); __lab.life.use(); tick(0, 0, 3); __lab.still({{}}); const a = __lab.project(P.head, 896, 504), b = __lab.project([__lab.her.x, 1.2, __lab.her.z], 896, 504); return [a[0], a[1], b[0], __lab.life.partner && __lab.life.partner.id]; }}"); print(who, [round(v) if isinstance(v, (int, float)) else v for v in px]); assert px[3] == who and 0 < px[0] < 896 and 0 < px[1] < 504 and abs(px[0] - px[2]) > 40, "both are in the picture, side by side"
+        go("() => { while (document.querySelector('#pick button')) document.querySelector('#pick button').click(); until(() => !__lab.life.partner, 30); }")
+    assert go(f"() => {{ __lab.life.reset(true); ({spot})(21, 58, 3.1); const a = __lab.life.target; __lab.life.use(); until(() => !__lab.life.line, 8); __lab.life.use(); return [a, until(() => __lab.life.stage === 'open', 40)]; }}") == ["Knock on the door", True]
+
+
+def test_scene_everyone_is_there(lab):
+    """Five cellmates and the officer: each one is really drawn, stands or sits on something, looks round when she comes near, and she cannot walk through them."""
+    lab.evaluate(PLAY); go = lab.evaluate
+    go("() => { const L = __lab; L.G.place.doorTo = 1; for (let i = 0; i < 90; i++) L.G.place.step(1 / 30, [0, 0], 0); const g = L.G.people.list.guard; g.here = true; g.fig.x = 21.2; g.fig.z = 69; g.fig.h = 0; L.her.away = true; L.her.x = 60; L.her.z = 58; }")
+    for who in ("yolanda", "zoey", "dee", "rosa", "kim", "guard"):
+        grab = """([who, here]) => { const L = __lab, p = L.G.people.list[who], q = p.head || [p.fig.x, 0, p.fig.z]; p.here = true; const from = { rosa: [27, 9, 30], kim: [60, 9, 32], zoey: [22, 0, 29], guard: [21, 1, 57] }[who] || [p.fig.x - 8, 2, p.fig.z + 8], see = (t) => { const d = [t[0] - from[0], t[1] - from[1], t[2] - from[2]]; L.still({ c: from, yaw: Math.atan2(d[0], -d[2]) * 180 / Math.PI, pitch: Math.asin(d[1] / Math.hypot(...d)) * 180 / Math.PI, free: true, time: 3 }); }; see(q); see(p.head); const px = L.project(p.head, 896, 504); p.here = here; L.still({ time: 3 }); p.here = true; return [document.querySelector('#view').toDataURL('image/png'), px]; }"""
+        (a, px), (b, _) = go(grab, [who, True]), go(grab, [who, False]); a, b = (cv2.imdecode(np.frombuffer(base64.b64decode(i.split(",")[1]), np.uint8), 1).astype(int) for i in (a, b)); e = np.abs(a - b).max(-1); d = e > 14; x, y = int(px[0]), int(px[1]); near = (e[max(0, y - 12):y + 12, max(0, x - 12):x + 12] > 4).mean(); print(who, "covers %.1f %% of the picture, %.0f %% round the head" % (d.mean() * 100, near * 100)); assert d.mean() > .01 and near > .6
+    print(go("() => { const P = __lab.G.people.list; return Object.values(P).filter((p) => p.pose === 'sit').map((p) => p.soles.map((v) => Math.round(v * 10) / 10)); }")); near = go("() => { const L = __lab, P = L.G.people.list.yolanda.fig; L.setFree(false); L.her.x = 46; L.her.z = 28; L.her.v = 0; let least = 99; for (let i = 0; i < 90; i++) { const a = Math.atan2(P.x - L.her.x, -(P.z - L.her.z)) - L.view.yaw * Math.PI / 180; tick(Math.sin(a), Math.cos(a), 1 / 30); least = Math.min(least, Math.hypot(P.x - L.her.x, P.z - L.her.z)); } return least; }"); print("closest to Yolanda (0.09 m)", round(near, 2)); assert near > 2
+
+
+def test_every_sound_is_heard_over_the_room(server, browser):
+    """Each sound worked out by the page's own code into memory and measured. A step stands well over the quiet room, darker than it is bright, as in the recordings; nothing overdrives."""
+    ctx = browser.new_context(); page = ctx.new_page(); errs = []; page.on("pageerror", lambda e: errs.append(str(e))); page.goto(f"{server}/lab/window3d.css"); rate = 44100
+    run = """async ([name, at, boots]) => { const len = 4, sr = 44100; let O; window.AudioContext = function () { O = new OfflineAudioContext(2, sr * len, sr); Object.defineProperty(O, 'state', { get: () => 'running' }); O.resume = () => Promise.resolve(); return O; };
+      const m = (await import('/lab/sound.js?' + Math.random())).makeSound('/none.m4a'), out = at && at[2] > 65; m.set(true); m.start(); m.door = out; m.step(0, { ear: out ? [at[0], 1, 74] : [20, 1, 40], ahead: [0, 0, -1], water: 0, curtain: 0, v: 0, tired: 0, phase: 0 }); if (name) m.play(name, { at, hard: .35, boots }); const b = await O.startRendering(), a = new Float32Array(b.length); for (const c of [0, 1]) b.getChannelData(c).forEach((v, i) => { a[i] += v / 2; }); let s = ''; const u = new Uint8Array(a.buffer); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); }"""
+    def get(name, at=(24, -4, 50), boots=False): a = np.frombuffer(base64.b64decode(page.evaluate(run, [name, list(at), boots])), np.float32); n = 176; e = np.sqrt(np.convolve(a * a, np.ones(n) / n, "same"))[::88]; return a, 20 * np.log10(e + 1e-7)
+    quiet = np.percentile(get(None)[1], 90); top = {}
+    for name in ("keys", "lock", "creak", "slam", "knock", "rattle", "buzz", "roll", "page", "pencil", "bed", "flush", "snore"): a, d = get(name); top[name] = round(float(d.max() - quiet)); assert np.abs(a).max() < .9, name
+    a, d = get("step", (20, -16, 36)); step = d.max() - quiet; f = np.abs(np.fft.rfft(a[:2205])) ** 2; hz = np.fft.rfftfreq(2205, 1 / rate); low = f[(hz > 40) & (hz < 1500)].sum() / f.sum(); print("over the quiet room, dB:", top, "a step %.0f, %.0f %% of it under 1500 Hz" % (step, low * 100)); assert min(top.values()) >= 4 and min(top[k] for k in ("lock", "slam", "knock", "buzz", "rattle", "flush")) > 15 and 12 < step < 30 and low > .6
+    assert not errs, errs; ctx.close()

@@ -101,7 +101,7 @@ const S = {
     float far=max((uR*(w-uC)).z,.2),half_=aK.x*1e-6*uFit.x,least=.55*far/uPx,drawn=max(half_,least);vec3 side=cross(t,v);side/=max(length(side),1e-4);w+=side*aD.w*drawn;
     int kind=int(aK.w+.5);vec3 base=kind==0?vec3(.205,.146,.120):kind==4?vec3(.19,.115,.075):kind==2?vec3(.86,.70,.66):vec3(.024,.015,.013);
     vec3 k=mix(vec3(.56,.47,.43),vec3(.44,.51,.60),uDeep)+vec3(.46,.33,.21)*max(dot(n,uL),0.)*uSun*(1.-.88*uDeep);vec3 c=base*k;
-    if(kind!=2&&kind!=3){float th=dot(t,normalize(uL+v));c+=vec3(.20,.12,.07)*pow(max(1.-th*th,0.),40.)*uSun*(1.-.85*uDeep)*(kind==1?.30:.60);} // the streak of light across hair
+    if(kind!=2&&kind!=3){float th=dot(t,normalize(uL+v));c+=vec3(.20,.12,.07)*pow(max(1.-th*th,0.),40.)*smoothstep(-.12,.35,dot(n,uL))*uSun*(1.-.85*uDeep)*(kind==1?.30:.60);} // the streak of light across hair
     float a=clamp(half_/drawn,0.,1.)*(aK.y/255.)*uA*(kind==2?.34:1.);vC=vec4(c*a,a);
     gl_Position=proj(w);const float nr=.1,f=700.;float q=max(gl_Position.w-1.506,.114);gl_Position.z=((f+nr)/(f-nr)-2.*f*nr/(f-nr)/q)*gl_Position.w;}`,
     'in vec4 vC;out vec4 o;void main(){o=vC;}'],

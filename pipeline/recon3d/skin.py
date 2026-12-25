@@ -71,6 +71,7 @@ def finish(face, bump, head, nor, eyes, out, cover):
     T *= 1 + keep * (blood[..., None] * np.array([.030, -.082, -.066]) + pigment[..., None] * np.array([-.044, -.062, -.078]))
     # the hollow round the eyes: plum brown on the lid up to the brow, a little violet under the inner corner, soft at its edge, as in every close-up of her
     lid = spot(pos2, .0315, .6095, .095, (.0150, .0085, .03)); bag = spot(pos2, .0225, .5905, .100, (.0095, .0050, .03)); T *= 1 - on_[..., None] * (np.clip(lid * 1.15, 0, 1)[..., None] * np.array([.17, .27, .23]) + bag[..., None] * np.array([.10, .16, .10]))
+    L_ = np.clip(big(lips), 0, 1)[..., None]; T *= 1 - L_ * np.array([.10, .27, .24])                    # fuller blood in the lips than in the model's own colour, as in every picture of her
     p2 = big(np.maximum(pit, 0))[..., None]; T *= 1 - p2 * np.array([.15, .24, .26])
     g = np.random.default_rng(21); on = np.argwhere((spot(pos2, .036, .572, .10, (.020, .010, .03)) + spot(pos2, 0, .575, .13, (.012, .010, .03), False)) > .35); marks = np.zeros((SIZE, SIZE))
     for y, x in on[g.choice(len(on), 46, replace=False)]: r = g.uniform(.9, 2.0); yy, xx = np.mgrid[-8:9, -8:9]; s = marks[y - 8:y + 9, x - 8:x + 9]; np.maximum(s, g.uniform(.15, .5) * np.exp(-.5 * (xx ** 2 + yy ** 2) / r ** 2), out=s)

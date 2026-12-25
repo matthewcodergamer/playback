@@ -9,7 +9,7 @@ from scipy.ndimage import gaussian_filter
 S = 16000                                    # picture dots a metre in the straight-on view that the lid line and the skin are read from
 BOX = (.004, .068, .584, .642)
 BROW, LASH, WET, LINER, FAIR = range(5)
-HAIRS = 820                                  # in each brow
+HAIRS = 700                                  # in each brow
 IRIS = .84                                   # the iris against the model's own, to the pictures' proportion of iris to eye
 # The brow's outline: how far out from the inner corner of the eye, the height of the middle of the brow above that corner, and half its thickness, all in eye widths.
 # The close-ups show a glare, with the brows pulled down on the eyes. Hers is a resting face, so they sit on the model's own brow bone (.78 to .87 up, where the forehead
@@ -75,16 +75,16 @@ def grow(face, head, eyes, out):
     line = np.array([[inner + u * wide, iy + v * wide, h * wide] for u, v, h in MAP]); s0 = (line[:, 0] - line[0, 0]) / (line[-1, 0] - line[0, 0]); mid = lambda s: np.array([np.interp(s, s0, line[:, k]) for k in range(3)])
     n = 0
     while n < HAIRS:
-        s, v = rng.random() ** .94, rng.uniform(-1, 1)
-        if rng.random() > 1 - .30 * abs(v) ** 6 or (s < .09 and abs(v) > np.sqrt(1 - (1 - s / .09) ** 2) * .8 + .2): continue   # a rounded start
+        s, v = rng.random() ** .90, rng.normal(0, .46); stray = rng.random() < .045; v = v * 1.9 if stray else v          # densest along its middle, thinning to both edges, with a few hairs outside the line
+        if abs(v) > (1.45 if stray else 1.02) or rng.random() < .26 * (.5 + .5 * np.sin(s * 31 + 2 * np.sin(s * 13))) or (s < .09 and abs(v) > np.sqrt(1 - (1 - s / .09) ** 2) * .8 + .2): continue   # a rounded start
         cx, cy, half = mid(s); run = np.degrees(np.arctan2(*(mid(min(1, s + .03)) - mid(max(0, s - .03)))[1::-1]))
-        lean = np.interp(s, [0, .10, .28, .60, 1], [58, 40, 24, 13, 2]) - v * np.interp(s, [0, .2, .6, 1], [4, 14, 18, 8]) + rng.normal(0, 4)
-        size = np.interp(s, [0, .12, .5, .8, 1], [.0022, .0036, .0052, .0050, .0038]) * rng.uniform(.75, 1.15)
+        lean = np.interp(s, [0, .10, .28, .60, 1], [58, 40, 24, 13, 2]) - v * np.interp(s, [0, .2, .6, 1], [4, 14, 18, 8]) + rng.normal(0, 7)
+        size = np.interp(s, [0, .12, .5, .8, 1], [.0022, .0036, .0052, .0050, .0038]) * rng.uniform(.70, 1.25)
         ang, bend = np.radians(run + lean), np.radians(-lean * .5 + rng.normal(0, 4)); q = np.array([cx + rng.normal(0, .00035), cy + v * half * .95])
         q = q - np.array([np.cos(ang), np.sin(ang)]) * size * .34                            # the named place is the middle of the hair, not its root
         edge = np.interp(s, [0, .14], [1, 0]); kind = FAIR if rng.random() < .10 + .12 * edge else BROW; pts = []   # finer and fainter where it starts
         for k in range(6): t = k / 5; pts.append([q[0], q[1], surface(*q) + .00008 + .0006 * np.sin(np.pi * min(1, t * .8 + .05)) * rng.uniform(.6, 1.3)]); q = q + np.array([np.cos(ang + bend * t), np.sin(ang + bend * t)]) * size / 5
-        hairs.append((np.array(pts), rng.uniform(58, 84) * (1 - .22 * edge), rng.uniform(.72, 1) * (1 - .30 * edge), kind, None)); n += 1
+        hairs.append((np.array(pts), rng.uniform(40, 66) * (1 - .22 * edge), rng.uniform(.50, .95) * (1 - .40 * edge) * (.7 if stray else 1), kind, None)); n += 1
 
     # ---- lashes, strand by strand: each leaves the lid towards the viewer and curves away from the eye, fanning out from the middle; neighbours lean together in small
     # groups, their tips meeting or crossing. The upper ones are longest near the outer corner, the lower ones long, fine and well apart
@@ -132,7 +132,7 @@ def grow(face, head, eyes, out):
     # ---- on the skin itself: the shade that hair roots give, a darker lash line and lid, a moist pink corner
     face = face.resize((face.width * 2, face.height * 2), Image.LANCZOS)
     yy, xx = np.mgrid[0:H, 0:W]; X, Y = x0 + xx / S, y1 - yy / S; f = np.interp(X, line[:, 0], s0); cy, half = np.interp(f, s0, line[:, 1]), np.interp(f, s0, line[:, 2]); inside = np.clip((X - line[0, 0] + .0006) / .0025, 0, 1) * np.clip((line[-1, 0] + .001 - X) / .006, 0, 1)
-    brow = np.exp(-np.abs((Y - cy) / (half * 1.0)) ** 5) * inside
+    brow = np.exp(-np.abs((Y - cy) / (half * .86)) ** 2.4) * inside * np.interp(f, [0, .16, .7, 1], [.45, 1, .95, .5])
     run = np.clip((X - inner) / wide, 0, 1.2); margin = np.interp(X, [*ex, corner[0] + .0012], [*top, corner[1] + .0006]); within = (X > inner + .001) * np.clip((corner[0] + .0014 - X) / .0012, 0, 1)
     lash = 1.1 * np.exp(-.5 * ((Y - margin - .0004) / (.0003 + .0004 * run)) ** 2) * within + .7 * np.exp(-.5 * ((Y - np.interp(X, ex, low) + .0010) / .0009) ** 2) * (X > inner + .004) * (X < outer)
     lid = np.exp(-.5 * ((Y - margin - .0030) / .0022) ** 2) * np.clip((X - inner + .002) / .004, 0, 1) * np.clip((corner[0] + .002 - X) / .004, 0, 1)
@@ -141,7 +141,7 @@ def grow(face, head, eyes, out):
     other, UV2 = front(dict(head, pos=head['pos'] * [-1, 1, 1]))                         # the same view of the other side of her face, which lies elsewhere in the texture
     def lay(mask, Q, uv): a, b = np.zeros((th, tw)), np.zeros((th, tw)); ok = Q > 0; ix = (uv[ok] % 1 * [tw - 1, th - 1]).round().astype(int); np.add.at(a, (ix[:, 1], ix[:, 0]), mask[ok]); np.add.at(b, (ix[:, 1], ix[:, 0]), 1); a, b = gaussian_filter(a, 1.4), gaussian_filter(b, 1.4); return a / np.maximum(b, 1e-6) * (b > .03)
     def both(m): return np.clip(np.maximum(lay(m, Z, UV), lay(m, other, UV2)), 0, 1)[..., None]
-    T *= 1 - both(brow) * np.array([.40, .47, .50]); T *= 1 - both(lid) * np.array([.16, .27, .27]); T *= 1 - both(under) * np.array([.08, .12, .11]); T *= 1 - both(np.clip(lash, 0, 1)) * np.array([.72, .77, .79]); k = both(duct) * .6; T = T * (1 - k) + np.array([168, 98, 94]) * k
+    T *= 1 - both(brow) * np.array([.27, .33, .36]); T *= 1 - both(lid) * np.array([.16, .27, .27]); T *= 1 - both(under) * np.array([.08, .12, .11]); T *= 1 - both(np.clip(lash, 0, 1)) * np.array([.72, .77, .79]); k = both(duct) * .6; T = T * (1 - k) + np.array([168, 98, 94]) * k
     print('brow hairs', HAIRS * 2, 'strands in all', len(hairs) * 2, 'points', len(V), 'file', (V.nbytes + I.size * 2) // 1024, 'KB')
     fit = np.polyfit(ex, top, 2)                                                        # where the upper lid runs, for its shade on the eye
     return Image.fromarray(np.clip(T, 0, 255).astype(np.uint8)), dict(verts=len(V), index=int(I.size), eye=[round(float(v), 4) for v in centre], lid=[round(float(v), 4) for v in fit], low=[round(float(v), 4) for v in np.polyfit(ex, low, 2)])

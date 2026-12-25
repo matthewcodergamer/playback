@@ -27,10 +27,11 @@ export function fitted(get, fit, solid) {
     const hs = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }, { sin, cos, min, max, PI } = Math, TURN = 6.2832;
     const messy = (s, long, side) => {
       const lock = I.getUint8(s * 24 + 20) / 255, sub = I.getUint8(s * 24 + 21) / 255, own = hs(s), two = hs(s + .37), pick = hs(s * 1.7 + 5), much = min(1, long / 1.6), at = (u, c) => { const x = u * (NP - 1), i = min(NP - 2, x | 0), f = x - i; return S[i * 3 + c] * (1 - f) + S[i * 3 + 3 + c] * f; }; S.set(P);
-      if (side < 30 && P[2] < -.85 && pick < .28) {  // the locks over the forehead: up from the hairline, over, and down in a loose curl
-        const g = pick / .28 * 5 | 0, x0 = -.16 + .135 * g, L = .30 + .20 * hs(g + 9), f = hs(g + 3) * TURN + (own - .5) * .4, fall = .26 + .24 * hs(g + 21), wide = .050 + .030 * hs(g + 5), r = [P[0] * .25 + x0 * .75 + (own - .5) * .05, P[1], P[2]];
-        for (let i = 0; i < NP; i++) { const k = i * 3, u = i / (NP - 1), w = f + TURN * 1.6 * u, j = (two - .5) * .07 * u; P[k] = r[0] + L * (.10 * u + .62 * u * u) + wide * cos(w) * u + j; P[k + 1] = r[1] + (.17 + .05 * two) * sin(2.4 * u) - (fall + .11) * u * u + wide * .7 * sin(w * 1.1) * u; P[k + 2] = r[2] - .02 - (.10 + .05 * own) * sin(PI * .85 * u) - wide * .8 * sin(w) * u; const n = now(P[k], P[k + 1], P[k + 2]), d = max(0, .03 * min(1, u * 5) - n[0]); for (let c = 0; c < 3; c++) P[k + c] += n[c + 1] * d; }
-        I.setUint8(s * 24 + 23, 2); I.setFloat32(s * 24 + 16, .75, true); return true; }
+      if (side < 44 && P[2] < -.62 && pick < .115) {  // wisps at the hairline, a few hairs each: out of the hair, over, and down to the side in a loose curl. Every hair of a wisp has its own length, and they part towards the ends
+        const g = pick / .115 * 11 | 0, x0 = [-.60, -.47, -.36, -.22, -.10, .06, .17, .30, .41, .52, .63][g] + (own - .5) * .05, way = x0 > -.05 ? 1 : -1, rim = min(1, Math.abs(x0) / .55), L = (.26 + .34 * hs(g + 9) + .16 * rim) * (.55 + .45 * two), f = hs(g + 3) * TURN + (own - .5) * .7, curl = (.030 + .030 * hs(g + 5)) * (.7 + .6 * own), part = (own - .5) * .16;
+        const y0 = P[1], z0 = P[2], r = [P[0] * .3 + x0 * .7, y0 + .02, z0 + .03]; { const n = now(...r); for (let c = 0; c < 3; c++) r[c] -= n[c + 1] * (n[0] - .012); }
+        for (let i = 0; i < NP; i++) { const k = i * 3, u = i / (NP - 1), w = f + TURN * (.9 + .5 * hs(g + 31)) * u, q = [r[0] + way * L * (.22 * u + (.52 - .30 * rim) * u * u) + part * u * u + curl * cos(w) * u, r[1] + .15 * L * sin(2.6 * u) - L * (.62 + .30 * rim) * u * u + curl * .6 * sin(w) * u, r[2] - .06 * sin(PI * .8 * u) - curl * .7 * sin(w) * u], n = now(...q), d = .012 + (.030 + .055 * two) * sin(PI * .75 * u) + max(0, curl * sin(w + 1) * u) - n[0], h = d > 0 ? 1 : ss(.25, 0, u) * .8 + .35; for (let c = 0; c < 3; c++) P[k + c] = q[c] + n[c + 1] * d * h; }
+        I.setUint8(s * 24 + 23, 2); I.setFloat32(s * 24 + 16, L, true); return true; }
       if (pick > .895) {                              // broken ones that stand off
         const a = .02 + .72 * own, l = .12 + .24 * two, up = .035 + .13 * hs(s + .71) ** 2, f = hs(s + .13) * TURN, w = .012 + .030 * hs(s + .29); for (let i = 0; i < NP; i++) { const k = i * 3, u = i / (NP - 1), v = min(.93, a + l * u), p = [at(v, 0), at(v, 1), at(v, 2)], n = now(...p), q = up * sin(PI * .78 * u) + .012; P[k] = p[0] + n[1] * q + w * u * cos(f + 9 * u); P[k + 1] = p[1] + n[2] * q + w * u * sin(f + 7 * u); P[k + 2] = p[2] + n[3] * q + w * u * sin(f + 11 * u); }
         I.setUint8(s * 24 + 23, 1); I.setFloat32(s * 24 + 16, long * l, true); return true; }   // they belong to the head: only the long loose ones swing by themselves
@@ -39,7 +40,7 @@ export function fitted(get, fit, solid) {
       for (let i = 1; i < NP; i++) {
         const k = i * 3, u = i / (NP - 1), h = min(NP - 1, i + 1) * 3, g = k - 3, t = [S[h] - S[g], S[h + 1] - S[g + 1], S[h + 2] - S[g + 2]], m = Math.hypot(...t) || 1, n = now(S[k], S[k + 1], S[k + 2]), c = [(t[1] * n[3] - t[2] * n[2]) / m, (t[2] * n[1] - t[0] * n[3]) / m, (t[0] * n[2] - t[1] * n[1]) / m], e = sin(PI * u ** .72) * much, loose = ss(.45, .84, u) * (1 - ss(.90, 1, u));
         const across = e * (.085 * sin(TURN * (u * f1 + p1)) + .046 * sin(TURN * (u * f2 + p2)) + .020 * sin(TURN * (u * f3 + own)) + stray * .12 * sin(TURN * (u * (.7 + two) + own * 5)));
-        const off = e * (.62 + .38 * ss(-.85, .10, S[k + 2])) * (.030 + .045 * top * (1 - u) + .026 * ridge * (.6 + .4 * sin(u * 7 + a * 3)) + .024 * sin(TURN * (u * f2 * .8 + p1)) + .020 * (lock - .5) + stray * (.02 + .11 * two)) + front * .085 * ss(.75, .25, Math.abs(P0)) * sin(PI * min(1, u * 2.1)) * (.65 + .7 * hs(lock * 17)) + loose * slack * (.35 + .5 * low) + e * .070 * ss(-.75, .10, S[k + 2]) * ss(.22, .55, u) * (1 - ss(.68, .96, u));
+        const off = e * (.62 + .38 * ss(-.85, .10, S[k + 2])) * (.026 + .026 * top * (1 - u) + .026 * ridge * (.6 + .4 * sin(u * 7 + a * 3)) + .024 * sin(TURN * (u * f2 * .8 + p1)) + .020 * (lock - .5) + stray * (.02 + .11 * two)) + front * .045 * ss(.75, .25, Math.abs(P0)) * sin(PI * min(1, u * 2.1)) * (.65 + .7 * hs(lock * 17)) + loose * slack * (.35 + .5 * low) + e * .070 * ss(-.75, .10, S[k + 2]) * ss(.22, .55, u) * (1 - ss(.68, .96, u));
         P[k] += c[0] * across + n[1] * off; P[k + 1] += c[1] * across + n[2] * off - loose * slack * (.35 + .65 * low); P[k + 2] += c[2] * across + n[3] * off;
       }
       return true;
@@ -64,6 +65,7 @@ export function fitted(get, fit, solid) {
         turned = true;
       }
       if (turned) for (let i = 0; i < NP; i++) { const a = Math.max(0, i - 1) * 3, b = Math.min(NP - 1, i + 1) * 3, t = [0, 1, 2].map((c) => P[b + c] - P[a + c]), l = Math.abs(t[0]) + Math.abs(t[1]) + Math.abs(t[2]) || 1; let u = t[0] / l, v = t[1] / l; if (t[2] < 0) [u, v] = [(1 - Math.abs(v)) * (u >= 0 ? 1 : -1), (1 - Math.abs(u)) * (v >= 0 ? 1 : -1)]; T[(s * NP + i) * 2] = Math.round(u * 127); T[(s * NP + i) * 2 + 1] = Math.round(v * 127); }
+      if (I.getUint16(s * 24, true) === 0) { const k = I.getUint8(s * 24 + 23); if (k === 1 || k === 2) for (let i = 0; i < NP; i++) A[at + i * 4 + 3] = 54000 + 9000 * i / NP; }        // these lie on top of the others, in the open
       for (let i = 0; i < NP; i++) for (let c = 0; c < 3; c++) A[at + i * 4 + c] = Math.max(0, Math.min(65535, Math.round((P[i * 3 + c] - lo[c] + .1) / (J.hi[c] - lo[c] + .2) * 65535)));
     }
     let o = 0; const cell = g.n.map((n, i) => (g.hi[i] - g.lo[i]) / (n - 1)); for (let i = 0; i < g.n[0]; i++) for (let j = 0; j < g.n[1]; j++) for (let l = 0; l < g.n[2]; l++) D[o++] = Math.round(now(g.lo[0] + i * cell[0], g.lo[1] + j * cell[1], g.lo[2] + l * cell[2])[0] / g.k); return raw;
@@ -77,21 +79,24 @@ void ownAt(vec3 W){vec3 w=W*uSize,c=uHr*uMid+uHo,V=normalize(uC-W),N=normalize(n
   vec3 q=pane(w)-w;float d2=dot(q,q),l=sqrt(d2);vQ=vec4(q/l,67.*max(-q.z,0.)/l/(3.14*d2+67.)*uNight);vI=fill(N,w.y);}
 `,
   fragment: LIGHT.replaceAll('uMid', 'uMids') + `uniform float uDeep,uA;uniform int uFrom;in vec2 vB;in vec4 vQ;in vec3 vI;
-vec3 own(vec3 W,vec3 T,vec3 N,vec3 V,vec3 C,float rough,float sh,float ao){if(r1(gl_FragCoord.xy+7.)>uA)discard;vec3 lamp=vec3(uTo[1][2]),c=vec3(0);ao=.22+.78*ao;bool knot=C.g>.06;if(knot){C=vec3(.032,.0170,.0100);sh=max(sh,.40);ao=max(ao,.62);}float open=.35+.65*ao;
-  if(vB.x>.004){float a=uFrom==0?sh*mix(sh,1.,.45):vB.y*ao;c+=vec3(12.0,5.9,2.7)*vB.x*(strand(T,V,uL,C,rough,a)*a*open*.95+many(T,V,uL,C,a)*a*1.05);}                                                     // the sun, also straight through the thin ends
-  float b=uFrom==1?sh:mix(.25,1.,vB.y)*ao;vec3 k=many(T,V,lamp,C,b)*b*1.25;if(uLampK.r>.22)k+=strand(T,V,lamp,C,rough,b)*b*open*.20;c+=uLampK*.48*k*vec3(1.,1.08,1.16);                                       // the lamps
-  vec3 q=vQ.xyz;float g=ao*ao*clamp(dot(N,q)*.62+.38,0.,1.),back=max(dot(-V,q),0.);c+=vec3(2.1,1.3,.8)*vQ.w*many(T,V,q,C,g)*g;                                                             // the glow of the window
-  float edge=smoothstep(.50,1.,1.-abs(dot(N,V)))*back*FALL(1.02,1.30,length(W-(uHr*uMid+uHo)));c+=vec3(3.0,1.28,.42)*vQ.w*edge*edge*ao+vec3(.024,.0088,.0040)*vQ.w*back*back;               // against it the outline glows, and some light comes right through
-  float deep=mix(.16,1.,pow(ao,.8));vec3 up=normalize(vec3(0.,1.,0.)+V*.6),sd=normalize(cross(vec3(0.,1.,0.),V)*.75+vec3(0.,.62,0.)+V*.25);float tb=dot(T,up),band=pow(max(1.-tb*tb,0.),22.),ta=dot(T,sd),turn=mix(.66,1.22,pow(max(1.-ta*ta,0.),1.4));
-  float crown=clamp(N.y*.9+.15,0.,1.),flat_=pow(max(1.-tb*tb,0.),5.);c+=uLampK*mix(.4,1.,b)*crown*crown*(vec3(.018,.0153,.0141)*flat_+vec3(.012,.0100,.0095));                                                 // the wide lamps lie on the crown as a dull grey sheen
-  c+=vI*(C*vec3(1.,1.06,1.12)*mix(1.45,1.50,uDeep)*deep*deep*turn+band*.014*ao*ao);                                                                                                                         // walls, floor and ceiling, and their dull shine where the hair turns over
+vec3 own(vec3 W,vec3 T,vec3 N,vec3 V,vec3 C,float rough,float sh,float ao){if(r1(gl_FragCoord.xy+7.)>uA)discard;vec3 lamp=vec3(uTo[1][2]),c=vec3(0);ao=.22+.78*ao;bool knot=C.g>.06;if(knot){C=vec3(.030,.0157,.0088);sh=max(sh,.40);ao=max(ao,.62);}
+  vec3 from=W-(uHr*uMid+uHo);float off=length(from),skull=FALL(1.22,1.50,off);vec3 out_=from/off;float mine=dot(C,vec3(.3,.59,.11))*56.,nv=abs(dot(N,V));                                                 // which way is out, on the skull or in the tail; mine: 1, this lock lighter or darker than most
+  // light does not stop at the first hair it meets: it is handed on from hair to hair, so the edge of the sun is wide and the hairs behind it are gold, not grey
+  if(vB.x>.004){float a=uFrom==0?pow(sh,mix(1.05,.66,skull)):vB.y*ao,deep=.30+.70*ao;c+=vB.x*a*deep*(vec3(20.,8.6,2.6)*strand(T,V,uL,C,rough*1.2,a)*.62+vec3(30.,11.2,2.1)*many(T,V,uL,C*mix(.55,1.35,clamp(mine*.5,0.,1.)),a));}           // the sun, also straight through the thin ends
+  float b=sqrt(uFrom==1?sh:mix(.10,1.,vB.y)*ao);c+=uLampK*(many(T,V,lamp,C,b)*.62+strand(T,V,lamp,C,rough*1.5,b)*.045)*b*(.35+.65*ao);                                                                       // the lamps
+  vec3 q=vQ.xyz;float g=ao*ao*clamp(dot(N,q)*.62+.38,0.,1.),back=max(dot(-V,q),0.);c+=vec3(2.1,1.15,.55)*vQ.w*many(T,V,q,C,g)*g;                                                             // the glow of the window
+  float edge=smoothstep(.50,1.,1.-nv)*back*FALL(1.02,1.30,off);c+=vec3(3.0,1.28,.42)*vQ.w*edge*edge*ao+vec3(.024,.0088,.0040)*vQ.w*back*back;               // against it the outline glows, and some light comes right through
+  float deep=mix(.30,1.,ao);vec3 up=normalize(vec3(0.,1.,0.)+V*.6),sd=normalize(cross(vec3(0.,1.,0.),V)*.75+vec3(0.,.62,0.)+V*.25);float tb=dot(T,up),lie=pow(max(1.-tb*tb,0.),4.),ta=dot(T,sd),turn=mix(.80,1.16,1.-ta*ta);
+  // the wide lamps lie on her crown as a broad dull sheen, strongest where the hair turns over, gone below the middle of her head; in the tail only the backs of the curls catch a little
+  float top=smoothstep(-.22,.88,out_.y);c+=uLampK*mix(.55,1.,b)*(vec3(.215,.180,.126)*pow(top,1.8)*skull*mix(.72,1.12,1.-nv)*mix(.72,1.,lie)*mix(.70,1.,min(mine,1.6)*.8)*mix(.24,1.,FALL(-.15,.60,dot(out_,uHr*vec3(0,0,-1))))+vec3(.0200,.0150,.0105)*lie*lie*ao*(1.-skull));
+  c+=vI*(C*vec3(1.16,.92,.68)*mix(1.6,2.1,uDeep)*deep*turn+vec3(.0036,.0028,.0019)*lie*ao*ao);                                                                                        // walls, floor and ceiling, and their dull shine where the hair turns over
   return show(c);}
 `,
 });
 const CAM = 'uniform mat3 uR;uniform vec3 uC;uniform vec4 uP;uniform float uUnit;vec4 proj(vec3 w){vec3 v=uR*(w-uC)*uUnit;const float n=.1,f=700.;float q=max(v.z-1.5,.12);return vec4(v.x*uP.x,v.y*uP.y,((f+n)/(f-n)-2.*f*n/(f-n)/q)*v.z,v.z);}\n';
 
 export async function makeTail({ gl, prog, LIGHT, get, fit, solid, TALL, still }) {
-  let data; const load = fitted(get, fit, solid), hair = await loadHair({ gl, prog, CAM, own: own(LIGHT), get: async (f, as) => { const r = await load(f, as); if (as !== 'json') data = r; return r; } }), { H, B, S, J, RANGE } = hair, unit = fit.size * TALL; S.auto = !still; S.dye = [.030, .0157, .0099]; S.fade = [.03, .17]; S.halo = .085; S.fine = .32; S.blur = .013;
+  let data; const load = fitted(get, fit, solid), hair = await loadHair({ gl, prog, CAM, own: own(LIGHT), get: async (f, as) => { const r = await load(f, as); if (as !== 'json') data = r; return r; } }), { H, B, S, J, RANGE } = hair, unit = fit.size * TALL; S.auto = !still; S.dye = [.030, .0157, .0099]; S.fade = [.03, .17]; S.halo = .085; S.fine = .32; S.blur = .024;
   // from the hair's own space (it looks towards -z) to her model, on to the pose of a bone, and into the room
   const put = (T, M, b, at) => {
     const o = b * 12, c = Math.cos(at.h), s = Math.sin(at.h), P = [0, 1, 2].map((i) => [M[o + i * 4], M[o + i * 4 + 1], M[o + i * 4 + 2], M[o + i * 4 + 3]]), t = fit.at, z = fit.size, p = P.map((r) => r[0] * t[0] + r[1] * t[1] + r[2] * t[2] + r[3]);

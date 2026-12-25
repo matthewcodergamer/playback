@@ -61,6 +61,11 @@ every move works and nothing from an older version is left behind. You can start
 the install carries on with a badge at the top. Video files are fetched by content hash, so a file replaced in a
 new version can never come back stale from the browser's cache.
 
+## Drive
+Main menu > **Drive**: take a car around a small town. Drift, crash, lose parts, get dusty on the dirt and wash it off, get
+out and walk. Bring your own cars with a car pack that stays in your browser. How it works, controls and graphics settings:
+[docs/DRIVE.md](docs/DRIVE.md).
+
 ## Play controls
 Left stick / WASD / D-pad: move · Right stick / arrow keys: look · X (Xbox) / Cross (PS5) / E: interact ·
 Menu / Esc: pause · View / F3: diagnostics. Xbox and PS5 on-screen controllers on touch devices. See
@@ -80,4 +85,4 @@ python3 scripts/validate.py --sha
 [ARCHITECTURE](docs/ARCHITECTURE.md) · [ASSET_PIPELINE](docs/ASSET_PIPELINE.md) · [FREELOOK](docs/FREELOOK.md) ·
 [SCENE_TIMELINE](docs/SCENE_TIMELINE.md) · [TRANSITIONS](docs/TRANSITIONS.md) · [MOTION_TRACKING](docs/MOTION_TRACKING.md) ·
 [CONTROLS](docs/CONTROLS.md) · [PERFORMANCE](docs/PERFORMANCE.md) · [GITHUB_ACTIONS](docs/GITHUB_ACTIONS.md) ·
-[ASSET_NAMING](docs/ASSET_NAMING.md) · [COVERAGE_REPORT](docs/COVERAGE_REPORT.md) · [KNOWN_LIMITATIONS](docs/KNOWN_LIMITATIONS.md)
+[DRIVE](docs/DRIVE.md) · [ASSET_NAMING](docs/ASSET_NAMING.md) · [COVERAGE_REPORT](docs/COVERAGE_REPORT.md) · [KNOWN_LIMITATIONS](docs/KNOWN_LIMITATIONS.md)

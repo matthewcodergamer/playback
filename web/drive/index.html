@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Playback: Drive</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/playback.css">
+<link rel="stylesheet" href="drive.css">
+</head>
+<body class="drive">
+<canvas id="view"></canvas>
+<div id="dhud" hidden>
+  <canvas id="map" width="300" height="190"></canvas>
+  <div id="speed"><b>0</b><span>km/h</span><i>1</i></div>
+  <div id="hint" aria-live="polite"></div>
+</div>
+<div id="touch" hidden></div>
+<div id="pedals" hidden><div class="pedal brake" data-p="brake"><i></i><span>Brake</span></div><div class="pedal gas" data-p="gas"><i></i><span>Gas</span></div></div>
+<section id="panel" aria-label="Drive">
+  <div class="card">
+    <h1>Drive</h1>
+    <p id="status">Loading the engine</p>
+    <div class="bar"><i></i></div>
+    <div id="menu" hidden>
+      <div id="cars" role="radiogroup" aria-label="Car"></div>
+      <button id="go" class="main">Drive</button>
+      <div class="pair" id="paused" hidden><button id="fix">Repair car</button><button id="again">Restart</button></div>
+      <label class="file"><input id="pick" type="file" multiple><span id="pickText">Add my cars</span></label>
+      <p class="note" id="packNote">Pick your car pack once. It stays on this device and is never uploaded.</p>
+      <label class="row">Graphics <select id="gfx"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="max">Max</option></select></label>
+      <p class="note" id="gfxNote"></p>
+      <label class="row">Volume <input id="vol" type="range" min="0" max="1" step="0.05"></label>
+      <details><summary>Controls</summary><div id="keys"></div></details>
+      <a class="back" href="../index.html">Main menu</a>
+    </div>
+  </div>
+</section>
+<div id="turn"><p>Turn your phone sideways</p></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

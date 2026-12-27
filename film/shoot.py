@@ -7,7 +7,7 @@ s=socket.socket(); s.bind(('',0)); P=s.getsockname()[1]; s.close(); srv=subproce
 for _ in range(120):
     try: socket.create_connection(('127.0.0.1',P),1).close(); break
     except OSError: time.sleep(.5)
-def writer(path,w=W,h=H): return subprocess.Popen(['ffmpeg','-v','error','-y','-f','image2pipe','-c:v','mjpeg','-framerate','30','-i','-','-vf',f'scale={w}:{h}:flags=lanczos,format=yuv420p','-c:v','libx264','-crf','16','-preset','fast','-r','30',path],stdin=subprocess.PIPE)
+def writer(path,w=W,h=H): return subprocess.Popen(['ffmpeg','-v','error','-y','-f','image2pipe','-c:v','mjpeg','-framerate','30','-i','-','-vf',f'scale={w}:{h}:flags=lanczos,format=yuv420p','-c:v','libx264','-crf','18','-maxrate','24M','-bufsize','36M','-preset','fast','-r','30',path],stdin=subprocess.PIPE)
 RUN=open('film/run.js').read()
 with sync_playwright() as p:
   pages={}

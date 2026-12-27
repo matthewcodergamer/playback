@@ -15,5 +15,5 @@ jobs:
       # the finished shots go back through a branch of their own, which is deleted once they are fetched
       - if: always()
         run: |
-          cd out && git init -q -b claude/film-${{ matrix.group }} && git config user.name film && git config user.email film@users.noreply.github.com && git add -A && git commit -qm "Shots ${{ matrix.group }}"
+          cd out && rm -f *.part.mp4 && find . -name '*.mp4' -size +95M -exec ffmpeg -v error -y -i {} -c:v libx264 -crf 24 -preset fast {}.small.mp4 \; -exec mv {}.small.mp4 {} \; ; git init -q -b claude/film-${{ matrix.group }} && git config user.name film && git config user.email film@users.noreply.github.com && git add -A && git commit -qm "Shots ${{ matrix.group }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/claude/film-${{ matrix.group }}

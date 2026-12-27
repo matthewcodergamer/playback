@@ -66,11 +66,11 @@ export const FOLK = (CAM, LIGHT, LIT) => ({
   fur: [CAM + SKINNED + `uniform vec4 uCut;uniform float uLayers;uniform vec4 uKnot;out float vL;void main(){vM=int(aN.w*127.+.5);vU=aU;vO=aP;float l=(float(gl_InstanceID)+1.)/uLayers;vL=l;vec3 c=normalize(aP-vec3(0,.600,.012));
       float full=uCut.y<.5?1.:uCut.y<1.5?mix(.62,1.12,smoothstep(-.3,.9,c.y))*mix(1.,.80,smoothstep(.2,.9,c.z)):mix(.75,1.,smoothstep(-.1,.8,c.y));vec3 n,w=place(aP,n);vec3 k=n;if(vM==8)full=1.;w+=k*uCut.x*full*l*uFit.x+vec3(0.,-1.,0.)*(uCut.y>.5&&uCut.y<1.5?.004:0.)*l*l*uFit.x;vN=n;vW=w;gl_Position=proj(w);}`,
     `in vec3 vW,vN,vO;in vec2 vU;in float vL;flat in int vM;uniform sampler2D uFace;uniform vec3 uC,uHair;uniform vec4 uCut,uKnot;uniform float uSun,uSunny,uBeard;out vec4 o;${LIGHT}${LIT}${AIR}
-    void main(){vec3 q=vO;if(vM!=8){float y=dot(pow(textureLod(uFace,vU,2.).rgb,vec3(2.2)),vec3(.3,.59,.11));if(y>.050+.02*(n3(q*420.)-.5)-.022*vL||(q.z>.052&&q.y<.640)||q.y<.47)discard;}
-      vec3 t;float d;if(uCut.y>.5&&uCut.y<1.5){vec3 p=q*vec3(92.)+vec3(0.,vL*1.9,0.);p+=.9*(vec3(n3(p*.7),n3(p*.7+7.),n3(p*.7+13.))-.5);vec3 f=fract(p)-.5;float r=length(f.xz+.28*vec2(sin(vL*19.+f.y*6.),cos(vL*19.+f.y*6.)));d=.50-r-.30*vL+.22*(n3(q*55.+3.)-.5);t=normalize(vec3(sin(vL*19.),.6,cos(vL*19.)));if(d<0.)discard;d=.35+.65*vL;}
-      else if(uCut.y<.5){if(n3(q*900.)<.30+.6*vL)discard;t=vec3(0,1,0);d=.6+.4*vL;}
+    void main(){vec3 q=vO;float edge=1.;if(vM!=8){float y=dot(pow(textureLod(uFace,vU,2.).rgb,vec3(2.2)),vec3(.3,.59,.11));edge=smoothstep(.054,.028,y);if(y>.052+.022*(n3(q*420.)-.5)+.020*(n3(q*1150.)-.5)-.026*vL||(q.z>.052&&q.y<.640)||q.y<.47)discard;}
+      vec3 t;float d;if(uCut.y>.5&&uCut.y<1.5){vec3 p=q*vec3(92.)+vec3(0.,vL*1.9,0.);p+=.9*(vec3(n3(p*.7),n3(p*.7+7.),n3(p*.7+13.))-.5);vec3 f=fract(p)-.5;float r=length(f.xz+.28*vec2(sin(vL*19.+f.y*6.),cos(vL*19.+f.y*6.)));d=.50-r-.30*vL+.22*(n3(q*55.+3.)-.5)-.22*(1.-edge);t=normalize(vec3(sin(vL*19.),.6,cos(vL*19.)));if(d<0.)discard;d=.35+.65*vL;}
+      else if(uCut.y<.5){if(n3(q*900.)<.30+.6*vL+.25*(1.-edge))discard;t=vec3(0,1,0);d=.6+.4*vL;}
       else{vec3 k=uKnot.xyz,a=q-k;vec2 g;if(vM==8){float w=atan(a.y,a.x),e=atan(a.z,length(a.xy));g=vec2(w*3.+e*2.6,w*1.2-e);t=normalize(cross(a,vec3(.3,.2,1.)));}else{vec3 ax=normalize(k-vec3(0,.600,.012)),x=normalize(cross(ax,vec3(0,1,.01))),y_=cross(ax,x),b=q-vec3(0,.600,.012);float w=atan(dot(b,y_),dot(b,x));g=vec2(w*2.6,dot(b,ax)*9.);t=normalize(a);}
-        float s=n3(vec3(g.x*26.,g.y*1.4,vL*1.5))*.6+n3(vec3(g.x*70.,g.y*2.,5.))*.4;if(s<.10+.42*vL)discard;d=.45+.55*s;}
+        float s=n3(vec3(g.x*26.,g.y*1.4,vL*1.5))*.6+n3(vec3(g.x*70.,g.y*2.,5.))*.4;if(s<.10+.42*vL+.40*(1.-edge))discard;d=.45+.55*s;}
       vec3 v=normalize(uC-vW),n=normalize(vN),sp,l=roomLit(vW,n,v,.2,sp);vec3 up=normalize(vec3(0,1,0)+v*.6);float sh=pow(max(1.-dot(t,up)*dot(t,up),0.),6.)*clamp(n.y*.6+.5,0.,1.);
       vec3 c=uHair*(.45+1.1*d)*l*1.5+roomAround(vW,vec3(0,1,0))*vec3(.085,.074,.062)*sh*d*step(vW.z,64.4)+sp*.10;o=vec4(show(c),1);}`],
 });

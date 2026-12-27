@@ -1,15 +1,17 @@
-name: Film bench
+name: Film
 on: { push: { branches: [claude/film] } }
 permissions: { contents: read }
+concurrency: { group: film, cancel-in-progress: true }
 jobs:
-  bench:
-    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, macos-14, macos-15] } }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+  shoot:
+    strategy: { fail-fast: false, matrix: { group: [test] } }
+    runs-on: macos-15
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install playwright && (python3 film/bench.py || true) && (sysctl -n hw.ncpu 2>/dev/null || nproc)
+      - run: pip install -q playwright && (which ffmpeg || brew install -q ffmpeg) && python3 film/shoot.py ${{ matrix.group }} out
       - uses: actions/upload-artifact@v4
-        with: { name: 'bench-${{ matrix.os }}', path: 'out_*.png' }
+        if: always()
+        with: { name: 'film-${{ matrix.group }}', path: out, compression-level: 0 }

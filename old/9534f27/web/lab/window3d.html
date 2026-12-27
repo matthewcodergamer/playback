@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Playback: explore the cell</title>
+<link rel="stylesheet" href="window3d.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="load"><b>Preparing scene</b><i><span id="bar"></span></i></div>
+<div id="err" hidden></div>
+<div id="hud" hidden>
+  <div id="top"><button id="back" aria-label="Back to the menu">Menu</button><button id="mode" aria-pressed="false">Free camera</button><button id="layersBtn" aria-expanded="false">Layers</button><button id="reset">Reset</button><span id="info"></span></div>
+  <div id="layers" hidden>
+    <label><input type="checkbox" data-l="detail" checked>Captured room</label>
+    <label><input type="checkbox" data-l="cell" checked>Modelled room</label>
+    <label><input type="checkbox" data-l="figure" checked>Lucia</label>
+    <label><input type="checkbox" data-l="yard" checked>Yard</label>
+    <label><input type="checkbox" data-l="sun" checked>Sunlight</label>
+    <label><input type="checkbox" data-l="clay">Shape only</label>
+  </div>
+  <div id="move" class="stick"><i></i><b>MOVE</b></div>
+  <div id="look" class="stick"><i></i><b>LOOK</b></div>
+</div>
+<script type="module" src="window3d.js"></script>
+</body>
+</html>

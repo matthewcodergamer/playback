@@ -3,17 +3,19 @@ import subprocess,sys,time,socket,base64,json,platform,os,traceback
 from playwright.sync_api import sync_playwright
 jobs=json.load(open('film/plan.json'))[sys.argv[1]]; out=sys.argv[2]; os.makedirs(out,exist_ok=True); mac=platform.system()=='Darwin'; W,H=1920,1080
 GPU=['--use-angle=metal','--ignore-gpu-blocklist','--enable-gpu'] if mac else ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']; KW=dict(channel='chrome') if mac or os.environ.get('CI') else {}
-def serve(d):
-    s=socket.socket(); s.bind(('',0)); P=s.getsockname()[1]; s.close(); p=subprocess.Popen([sys.executable,'-m','http.server',str(P),'-d',d],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1); return p,P
-def writer(path,w=W,h=H): return subprocess.Popen(['ffmpeg','-v','error','-y','-f','image2pipe','-c:v','mjpeg','-framerate','30','-i','-','-vf',f'scale={w}:{h}:flags=lanczos,format=yuv420p','-c:v','libx264','-crf','14','-preset','fast','-r','30',path],stdin=subprocess.PIPE)
+s=socket.socket(); s.bind(('',0)); P=s.getsockname()[1]; s.close(); srv=subprocess.Popen([sys.executable,'-m','http.server',str(P),'--bind','127.0.0.1'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+for _ in range(120):
+    try: socket.create_connection(('127.0.0.1',P),1).close(); break
+    except OSError: time.sleep(.5)
+def writer(path,w=W,h=H): return subprocess.Popen(['ffmpeg','-v','error','-y','-f','image2pipe','-c:v','mjpeg','-framerate','30','-i','-','-vf',f'scale={w}:{h}:flags=lanczos,format=yuv420p','-c:v','libx264','-crf','16','-preset','fast','-r','30',path],stdin=subprocess.PIPE)
 RUN=open('film/run.js').read()
 with sync_playwright() as p:
   pages={}
   def page(src,q='ultra',size=(W,H),dpr=1):
     key=(src,q,size,dpr)
     if key not in pages:
-      srv,P=serve('web' if src=='now' else f'old/{src}/web'); b=p.chromium.launch(args=GPU,**KW); pg=b.new_context(viewport={'width':size[0],'height':size[1]},device_scale_factor=dpr).new_page(); pg.set_default_timeout(280000); pg.on('pageerror',lambda e:print('ERR',str(e)[:400],flush=True)); pg.on('console',lambda m:print('LOG',m.text[:300],flush=True) if m.type=='error' and '404' not in m.text else None)
-      pg.goto(f'http://127.0.0.1:{P}/lab/window3d.html?shot&life&q={q}' if src=='now' else f'http://127.0.0.1:{P}/lab/window3d.html?shot&q=high'); pg.wait_for_selector('body[data-ready],#err:not([hidden])',timeout=270000); pg.evaluate(RUN); pg.evaluate("([a,b])=>{window.X=eval(a);window.OLD=eval(b)}",[open('film/extras.js').read(),open('film/old.js').read()]); pg.evaluate('(p)=>{window.PTS=p}',json.load(open('film/points.json'))); pages[key]=pg
+      b=p.chromium.launch(args=GPU,**KW); pg=b.new_context(viewport={'width':size[0],'height':size[1]},device_scale_factor=dpr).new_page(); pg.set_default_timeout(280000); pg.on('pageerror',lambda e:print('ERR',str(e)[:400],flush=True)); pg.on('console',lambda m:print('LOG',m.text[:300],flush=True) if m.type=='error' and '404' not in m.text else None)
+      pg.goto(f'http://127.0.0.1:{P}/web/lab/window3d.html?shot&life&q={q}' if src=='now' else f'http://127.0.0.1:{P}/old/{src}/web/lab/window3d.html?shot&q=high'); pg.wait_for_selector('body[data-ready],#err:not([hidden])',timeout=270000); pg.evaluate(RUN); pg.evaluate("([a,b])=>{window.X=eval(a);window.OLD=eval(b)}",[open('film/extras.js').read(),open('film/old.js').read()]); pg.evaluate('(p)=>{window.PTS=p;window.YARD={fps:15,n:48}}',json.load(open('film/points.json'))); pages[key]=pg
     return pages[key]
   for j in jobs:
     t0=time.time(); n=j['id']; tmp=f'{out}/{n}.part.mp4'; done=f'{out}/{n}.mp4'
@@ -36,3 +38,4 @@ with sync_playwright() as p:
       if log: json.dump(log,open(f'{out}/{n}.json','w'))
       print(n,i,'pictures',round(time.time()-t0,1),'s',flush=True)
     except Exception: print(n,'FAILED',flush=True); traceback.print_exc()
+srv.kill()

@@ -16,6 +16,7 @@
     pony: { len: 6.6, slow: 3.2, pre: .35, her: { from: [61, 57.4], to: [13, 57.4], pace: 1, gear: 1 }, cam: (u, t, c) => ({ c: [c.her.x + 8.6, 1.9, c.her.z - 4.6], at: [c.her.x + .6, -.4, c.her.z], lens: 1.5, focus: 8.6, wide: .15 }) },
     eye: { len: 5, her: { from: [20.4, 45], face: PI }, still: 1, cam: (u) => ({ c: mix3([20.5, 1.10, 49.8], [20.35, 1.10, 49.5], u), at: [20.02, 1.02, 46.2], lens: 2.9, focus: mix(3.62, 3.32, u), wide: .035 }) },
     skin: { len: 5, her: { from: [20.4, 45], face: PI }, still: 1, cam: (u) => ({ c: mix3([24.3, .9, 48.3], [23.9, 1.1, 48.6], u), at: [20.9, 1.0, 45.8], lens: 2.3, focus: mix(3.75, 3.6, u), wide: .045 }) },
+    macro: { len: 4, her: { from: [20.4, 45], face: PI }, still: 1, cam: (u) => ({ c: mix3([20.40, 1.16, 49.5], [20.34, 1.16, 49.4], u), at: [20.02, 1.235, 46.2], lens: mix(7.2, 8.4, u), focus: 3.18, wide: .02 }) },
     brow: { len: 4, her: { from: [20.4, 45], face: PI }, still: 1, cam: (u) => ({ c: mix3([21.4, 1.35, 50.2], [21.0, 1.35, 50.2], u), at: [20.45, 1.15, 46.2], lens: 2.3, focus: 3.9, wide: .035 }) },
     face: { len: 6, her: { from: [21, 44], face: PI }, cam: (u) => ({ c: mix3([25.2, 1.5, 53.2], [23.9, 1.4, 52.2], u), at: [20.9, .95, 44], lens: 1.75, focus: mix(9.2, 7.9, u), wide: .2 }) },
     // the others

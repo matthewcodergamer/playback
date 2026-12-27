@@ -544,5 +544,69 @@
    "shot": "meet_rosa",
    "len": 3.8
   }
+ ],
+ "p": [
+  {
+   "id": "p_start",
+   "kind": "play",
+   "shot": "start"
+  },
+  {
+   "id": "p_tap",
+   "kind": "play",
+   "shot": "tap"
+  },
+  {
+   "id": "p_flush",
+   "kind": "play",
+   "shot": "flush"
+  },
+  {
+   "id": "p_cross",
+   "kind": "play",
+   "shot": "cross"
+  },
+  {
+   "id": "p_runs",
+   "kind": "play",
+   "shot": "runs"
+  },
+  {
+   "id": "p_hall",
+   "kind": "play",
+   "shot": "hall"
+  }
+ ],
+ "q": [
+  {
+   "id": "p_curtain",
+   "kind": "play",
+   "shot": "curtain"
+  },
+  {
+   "id": "p_lockers",
+   "kind": "play",
+   "shot": "lockers"
+  },
+  {
+   "id": "p_zoey",
+   "kind": "play",
+   "shot": "zoey"
+  },
+  {
+   "id": "p_rosa",
+   "kind": "play",
+   "shot": "rosa"
+  },
+  {
+   "id": "p_knock",
+   "kind": "play",
+   "shot": "knock"
+  },
+  {
+   "id": "p_knock2",
+   "kind": "play",
+   "shot": "knock2"
+  }
  ]
 }

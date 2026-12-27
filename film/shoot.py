@@ -26,6 +26,11 @@ with sync_playwright() as p:
         pg=page('now','high',(844,390),2); k=pg.evaluate("()=>FILM.phoneStart()"); w=writer(tmp,1688,780); i=0
         while pg.evaluate("()=>FILM.phoneStep()"): w.stdin.write(pg.screenshot(type='jpeg',quality=95)); i+=1
         log=pg.evaluate("()=>FILM.log")
+      elif j['kind']=='play':
+        pg=page('now','ultra',(960,540),2); pg.evaluate(open('film/play.js').read()) if not pg.evaluate("()=>!!window.PLAY") else None; pg.evaluate("(n)=>PLAY.ready(n)",j['shot']); w=writer(tmp); i=0
+        while pg.evaluate("()=>PLAY.step()"):
+          if pg.evaluate("()=>PLAY.rolling"): w.stdin.write(pg.screenshot(type='jpeg',quality=95)); i+=1
+        log=pg.evaluate("()=>PLAY.log")
       elif j['kind']=='old':
         pg=page(j['old']); N=round(j['len']*30); w=writer(tmp)
         for i in range(N): w.stdin.write(base64.b64decode(pg.evaluate("([n,t])=>FILM.old(n,t)",[j['shot'],i/30])))

@@ -5,6 +5,7 @@ window.FILM = (() => {
   const gl = cv.getContext('webgl2'), frames = {}; const yard = async (t) => { const y = L.G.yard; if (!y || !window.YARD) return; if (y.m) { y.m.pause(); } y.live = false; const i = Math.floor(t * YARD.fps) % YARD.n + 1; if (y.now === i) return; y.now = i; const b = frames[i] ||= await createImageBitmap(await (await fetch(`/yard/${String(i).padStart(3, '0')}.jpg`)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, y.t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); };
   const sorted = async () => { for (let i = 0; i < 60 && L.G.detail && L.G.detail.busy; i++) await wait(5); };
   const me = {
+    yard,
     get log() { return log; },
     ready(kind, name, len) {
       if (!me.tapped) { me.tapped = true; const s = L.sound, p = s.play, st = s.step; s.play = (a, o) => { log && log.heard.push([n / 30, a, o || {}]); p(a, o); }; s.step = (dt, o) => { log && log.state.push([o.ear.map((v) => +v.toFixed(2)), o.ahead.map((v) => +v.toFixed(3)), o.water, +o.curtain.toFixed(2), +o.v.toFixed(2), o.tired, o.phase, !!s.door]); st(dt, o); }; }

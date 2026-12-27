@@ -17,7 +17,9 @@ def shot(page, **job):
 @pytest.fixture()
 def lab(request, server, browser):
     ctx = browser.new_context(viewport={"width": 896, "height": 504}); page = ctx.new_page(); errs = []; page.on("pageerror", lambda e: errs.append(str(e)))
-    page.goto(f"{server}/lab/window3d.html?shot" + ("" if any(k in request.node.name for k in ("hair", "recorded")) else "&hair=0") + ("&life" if "scene" in request.node.name else ""), timeout=90000, wait_until="commit"); page.wait_for_selector("body[data-ready]", timeout=240000); yield page; assert not errs, errs; ctx.close()
+    page.goto(f"{server}/lab/window3d.html?shot" + ("" if any(k in request.node.name for k in ("hair", "recorded")) else "&hair=0") + ("&life" if "scene" in request.node.name else ""), timeout=90000, wait_until="commit"); page.wait_for_selector("body[data-ready]", timeout=240000); yield page; assert not errs, errs
+    page.evaluate("() => document.querySelector('#view').toDataURL('image/jpeg').length")      # let the pictures that are still queued be drawn here, or the next test waits for them while its page loads
+    ctx.close()
 
 
 def test_things_move_by_their_distance(lab):

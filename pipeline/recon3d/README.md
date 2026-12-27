@@ -47,7 +47,7 @@ bend, and her head turns first, then the shoulders, then the rest. After a run h
 - In a conversation the camera comes round so that both are in the picture; LOOK takes it away again. A drawn curtain counts as a wall for the camera, not for her.
 
 `web/lab/cinema.js` plays the same scene as a film ("Watch as a film" in Settings; a tap ends it): 22 shots of 118 s in all, each a line of its own with who stands or walks where, the camera's way, its lens, what is
-sharp, what is said and heard. The camera looks through a lens of its own there (`film` in `window3d.js`): sharp at one distance, softer before and behind it, and what passes quickly is drawn out. Every shot stands by itself, so
+sharp, what is said and heard. The camera looks through a lens of its own there (`film` in `window3d.js`): sharp for the depth of one head, softer before and behind it, and what passes quickly is drawn out. Every shot stands by itself, so
 one can be looked at alone: `__lab.cinema.ready(i)`, then `step(1/30)` and `__lab.shoot()`.
 
 `people.mjs` needs `meshoptimizer`. It hangs the clothes with her arms down, takes them back to the stored pose, adds the officer's collar, and thins everything to about 11,800 triangles. Run it again after changing `her.bin`, `her_suit.bin` or `cloth.js`.

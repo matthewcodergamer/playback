@@ -150,15 +150,15 @@ const S = {
       tap(vec2(0,-1)-f,b);tap(vec2(1,-1)-f,c);tap(vec2(-1,0)-f,e);tap(-f,F);tap(vec2(1,0)-f,g);tap(vec2(2,0)-f,h);tap(vec2(-1,1)-f,l);tap(vec2(0,1)-f,j);tap(vec2(1,1)-f,k);tap(vec2(2,1)-f,r);tap(vec2(0,2)-f,n);tap(vec2(1,2)-f,s);
       m=clamp(C/W,min(min(F,g),min(j,k)),max(max(F,g),max(j,k)));}
     float n_=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453);o=vec4(m+(n_-.5)*.012,1);}`],
-  // film: the last step in place of show while the scene plays as a film. A lens that is sharp at one distance only, and a shutter that stays open for part of a picture, so that whatever moves past the
+  // film: the last step in place of show while the scene plays as a film. A lens that is sharp at one distance only (a head deep, so that a whole face is), and a shutter that stays open for part of a picture, so that whatever moves past the
   // camera is drawn out. uHero: people the camera goes along with (place on the floor, step since the last picture); they are not drawn out with the room
   film: ['out vec2 vP;void main(){vP=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(vP*2.-1.,0,1);}',
     `in vec2 vP;uniform sampler2D uS;uniform highp sampler2D uZ;uniform mat3 uR,uR0;uniform vec3 uC,uC0;uniform vec4 uP,uP0,uLens,uHero[2];uniform float uT;out vec4 o;const int N=56;
-    float far(vec2 p){float d=textureLod(uZ,p,0.).r;return 140./(700.1-(d*2.-1.)*699.9);}float spot(float z){return min(uLens.y*abs(1./uLens.x-1./z),uLens.z);}vec3 S(vec2 p){return textureLod(uS,p,0.).rgb;}
+    float far(vec2 p){float d=textureLod(uZ,p,0.).r;return 140./(700.1-(d*2.-1.)*699.9);}float spot(float z){z=uLens.x+z-clamp(z,uLens.x-.5,uLens.x+.8);return min(uLens.y*abs(1./uLens.x-1./max(z,.05)),uLens.z);}vec3 S(vec2 p){return textureLod(uS,p,0.).rgb;}
     vec2 way(vec2 p,float z){vec2 n=p*2.-1.;vec3 w=transpose(uR)*(vec3(n.x/uP.x,n.y/uP.y,1.)*z)+uC;for(int i=0;i<2;i++)w.xz-=uHero[i].zw*smoothstep(4.2,3.,length(w.xz-uHero[i].xy));vec3 q=uR0*(w-uC0);if(q.z<.2)return vec2(0);vec2 v=(n-q.xy*uP0.xy/q.z)*.5*uLens.w;float l=length(v);return v*min(1.,.035/max(l,1e-5));}
     void main(){vec2 px=1./vec2(textureSize(uS,0));float z=far(vP),c=spot(z),n=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*floor(fract(uT)*60.),vec2(.06711056,.00583715)))),a=n*6.2831853,most=c;vec2 v=way(vP,z);
       for(int i=0;i<8;i++){float b=a+float(i)*.7853982,r=i%2==0?.95:.5;most=max(most,spot(far(vP+vec2(cos(b),sin(b))*r*uLens.z*px)));}
-      vec3 m=S(vP);if(most>.6||length(v/px)>.7){float t=1.;for(int i=0;i<N;i++){float k=(float(i)+.5)/float(N),r=sqrt(k)*most,b=a+float(i)*2.3999632;vec2 p=vP+vec2(cos(b),sin(b))*r*px+v*(fract(k*21.+n)-.5);float y=far(p),q=spot(y);if(y>z)q=min(q,c*2.);vec3 e=S(p);e*=1.+1.6*smoothstep(.72,1.,dot(e,vec3(.3,.59,.11)))*smoothstep(2.,8.,q);float w=smoothstep(r-1.,r+1.,max(q,1.));m+=mix(m/t,e,w);t+=1.;}m/=t;}
+      vec3 m=S(vP);if(most>.6||length(v/px)>.7){float t=1.;for(int i=0;i<N;i++){float k=(float(i)+.5)/float(N),r=sqrt(k)*most,b=a+float(i)*2.3999632;vec2 p=vP+vec2(cos(b),sin(b))*r*px+v*(fract(k*21.+n)-.5);float y=far(p),q=spot(y);if(y>z)q=min(q,c*2.);vec3 e=S(p);e*=1.+.7*smoothstep(.80,1.,dot(e,vec3(.3,.59,.11)))*smoothstep(3.,9.,q);float w=smoothstep(r-1.,r+1.,max(q,1.));m+=mix(m/t,e,w);t+=1.;}m/=t;}
       float g=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453);o=vec4(m+(g-.5)*.022,1);}`],
 };
 

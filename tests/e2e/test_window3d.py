@@ -167,7 +167,9 @@ def test_sticks_and_stillness(server, browser):
     t = Touch(page); r = page.evaluate("() => { const b = document.querySelector('#look').getBoundingClientRect(), m = document.querySelector('#move').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, m.x + m.width / 2, m.y + m.height / 2]; }")
     t.down(1, r[0], r[1]); t.move(1, r[0] + 40, r[1]); time.sleep(1.2); t.up(1); time.sleep(.6); c = q(); assert c[0] < b[0] - 8, "LOOK right turns the view to the right"
     page.click("#mode"); d = q(); t.down(2, r[2], r[3]); t.move(2, r[2], r[3] + 40); time.sleep(3); t.up(2); e = q(); assert np.hypot(e[3] - d[3], e[5] - d[5]) > 1.5, "MOVE walks in the free camera"; time.sleep(.4); f = q(); assert abs(f[3] - e[3]) < .3 and abs(f[5] - e[5]) < .3, "letting go stops"
-    page.click("#reset"); time.sleep(.3); at = lambda: page.evaluate("() => [__lab.her.x, __lab.her.z, String(__lab.her.state)]"); g = at(); t.down(3, r[2], r[3]); t.move(3, r[2], r[3] + 24); t.down(4, r[0], r[1]); t.move(4, r[0] + 30, r[1]); az = q()[0]; time.sleep(2); i = at(); az2 = q()[0]; t.up(3); t.up(4); time.sleep(1); assert i[1] > g[1] + 4 and i[2] == "walk", "MOVE walks her"; assert az2 < az - 8, "LOOK works with the other thumb at the same time"; assert at()[2] == "idle"
+    page.click("#reset"); time.sleep(.3); at = lambda: page.evaluate("() => [__lab.her.x, __lab.her.z, String(__lab.her.state)]"); g = at(); t.down(3, r[2], r[3]); t.move(3, r[2], r[3] + 24); t.down(4, r[0], r[1]); t.move(4, r[0] + 30, r[1]); az = q()[0]
+    page.wait_for_function("([z, az]) => __lab.her.z > z + 4 && __lab.her.state === 'walk' && __lab.view.az < az - 8", arg=[g[1], az], timeout=30000)      # MOVE walks her while LOOK works with the other thumb, however slowly this machine draws
+    t.up(3); t.up(4); page.wait_for_function("() => __lab.her.state === 'idle'", timeout=30000)
     page.click("#moves"); page.click("#movelist button:has-text('Dance 2')"); page.wait_for_function("() => __lab.her.move === 12", timeout=20000); assert page.get_attribute("#movelist button:has-text('Dance 2')", "aria-pressed") == "true"
     words = page.evaluate("() => document.body.innerText.toLowerCase()"); assert not any(w in words for w in ("video", "footage", "clip")); ctx.close()
 
@@ -264,7 +266,7 @@ def test_scene_plays_through(lab):
     assert go("() => { until(() => __lab.life.stage === 'coming'); to(48, 32); to(27, 31); to(21, 44); return until(() => __lab.G.place.open); }"), "the officer opens the door"
     assert go("() => { tick(0, 0, 3); return to(21.5, 58) && to(21.5, 70) && to(32, 73); }"), "out through the door"; assert not go("() => __lab.room(126, 74)"), "the gate is shut"
     ahead = go("() => { const g = __lab.G.people.list.guard.fig, o = []; for (let x = 40; x <= 100; x += 10) { to(x, 73); o.push(g.x - __lab.her.x); } return o; }"); print("the officer walks ahead by (0.09 m)", [round(v, 1) for v in ahead]); assert min(ahead) > 1.5 and max(ahead) < 16
-    assert go("() => { to(110, 73); return until(() => __lab.life.stage === 'through'); }") and go("() => { to(121, 75); return to(134, 75) || __lab.her.x > 130; }"); assert go("() => { tick(0, 0, .5); return document.querySelector('#end').classList.contains('on'); }")
+    assert go("() => { to(110, 73); return until(() => __lab.life.stage === 'through'); }") and go("() => { to(121, 75); return to(134, 75) || __lab.her.x > 130; }"); go("() => tick(0, 0, .5)"); lab.wait_for_function("() => document.querySelector('#end').classList.contains('on')", timeout=60000)      # it fades in with the page's next picture
     said, heard = go("() => [said, heard]"); print(len(said), "lines;", heard); assert len(said) >= 14 and all(heard.get(k) for k in ("step", "keys", "lock", "creak", "buzz", "roll", "slam")) and heard["step"] > 60
     assert go("() => { document.querySelector('[data-again]').click(); tick(0, 0, 1); const L = __lab; return [L.life.stage, L.her.away, L.G.place.door, L.G.place.gate, L.G.people.list.guard.here, document.querySelector('#end').hidden]; }") == ["morning", False, 0, 0, False, True]
 
@@ -320,3 +322,11 @@ def test_scene_as_a_film(lab):
     x, y = int(px[0]), int(px[1]); fine = lambda im, X, Y, r: np.percentile(np.abs(cv2.Laplacian(cv2.GaussianBlur(im.astype(np.float32), (0, 0), 1.2), cv2.CV_32F))[max(0, Y - r):Y + r, max(0, X - r):X + r], 97); face, wall = fine(a, x, y, 40) / fine(b, x, y, 40), fine(a, 110, 210, 110) / fine(b, 110, 210, 110); print("detail left: her face %.2f, the room behind %.2f" % (face, wall)); assert face > .55 and wall < face * .8
     assert go("() => { __lab.watch(true); return [document.body.classList.contains('film'), getComputedStyle(document.querySelector('#move')).display, __lab.cinema.on]; }") == [True, "none", True]
     assert go("() => { document.querySelector('#view').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return [document.body.classList.contains('film'), __lab.cinema.on, __lab.view.film, __lab.view.free, __lab.view.lens, __lab.life.stage, __lab.her.away]; }") == [False, False, None, False, 1, "morning", False]
+
+
+def test_everyone_in_the_scene_answers(lab):
+    """Whoever the button offers to talk to says something, and it stays long enough to be read: also those who lie on a top bunk and are spoken to from its foot."""
+    for name, x, z, h in (("Rosa", 31, 30.4, .6), ("Kim", 51, 24, 0), ("Zoey", 23.2, 23, .7), ("Yolanda", 47.4, 32.4, 3.2)):
+        said = lab.evaluate("""([name, x, z, h]) => { const L = __lab, act = document.querySelector('#act'), say = document.querySelector('#say'); L.life.reset(false); L.her.away = true; Object.assign(L.her, { x, z, h }); for (let i = 0; i < 6; i++) L.tick(1 / 30);
+            if (act.textContent.trim() !== 'Talk to ' + name) return ['no button', act.textContent]; L.life.use(); for (let i = 0; i < 40; i++) L.tick(1 / 30); return [say.hidden ? '' : say.textContent]; }""", [name, x, z, h])
+        assert said[0].startswith(name), (name, said)

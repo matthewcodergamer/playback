@@ -36,6 +36,7 @@ export function makeLife({ her, people, place, sound, $, home }) {
     ...['yolanda', 'zoey', 'dee', 'rosa', 'kim', 'guard'].map((id) => ({ who: id, r: { rosa: 11.5, kim: 11.5 }[id] || 7, name: () => `Talk to ${P[id].name}`, when: () => P[id].here && (id !== 'guard' || place.open), use: () => chat(id) })),
   ];
   const spotOf = (o) => o.who ? { rosa: [34.7, 25], kim: [51, 14] }[o.who] || [P[o.who].fig.x, P[o.who].fig.z] : o.at;
+  const far = (p) => { const [id] = Object.entries(P).find(([, q]) => q === p), s = spotOf({ who: id }); return Math.hypot(her.x - s[0], her.z - s[1]) > 16; };      // from where one talks to them: who lies on a top bunk is reached from its foot
   const find = () => { let best = null, score = 1; for (const o of THINGS) { if (o.when && !o.when()) continue; const s = spotOf(o), d = Math.hypot(her.x - s[0], her.z - s[1]); if (d > o.r) continue; const a = Math.abs(wrap(Math.atan2(s[0] - her.x, -(s[1] - her.z)) - her.h)), k = d / o.r * .6 + a / 3.1416 * .55; if (k < score) { score = k; best = o; } } return best; };
   const use = () => { if (pick.childElementCount || busy || walk || !target) return false; sound.start(); if (!her.away) her.away = true; target.use(); return true; }; act.addEventListener('click', use);
   // ---------------------------------------------------------------- walking the others about
@@ -66,7 +67,7 @@ export function makeLife({ her, people, place, sound, $, home }) {
     step(dt, time) {
       t += dt; if (her.away) away += dt; talkOn(dt);
       if (walk) { const l = Math.hypot(walk.to[0] - her.x, walk.to[1] - her.z); if (l < .55 && her.v < 2) { her.x += (walk.to[0] - her.x) * ease(dt, 6); her.z += (walk.to[1] - her.z) * ease(dt, 6); const d = wrap(walk.face - her.h); her.h = wrap(her.h + d * ease(dt, 5)); if (Math.abs(d) < .04) { const f = walk.then; walk = null; f?.(); } } }
-      if (busy) { busy.t += dt; const p = busy.who; if (!line && !queue.length && !pick.childElementCount || beside(p) > 16) { if (beside(p) > 16) hush(); busy = null; } else if (her.v < 1 && p.pose !== 'lie') { const d = wrap(Math.atan2(p.fig.x - her.x, -(p.fig.z - her.z)) - her.h); if (Math.abs(d) > .12) her.h = wrap(her.h + clamp(d * ease(dt, 4), -3 * dt, 3 * dt)); } }
+      if (busy) { busy.t += dt; const p = busy.who; if (!line && !queue.length && !pick.childElementCount || far(p)) { if (far(p)) hush(); busy = null; } else if (her.v < 1 && p.pose !== 'lie') { const d = wrap(Math.atan2(p.fig.x - her.x, -(p.fig.z - her.z)) - her.h); if (Math.abs(d) > .12) her.h = wrap(her.h + clamp(d * ease(dt, 4), -3 * dt, 3 * dt)); } }
       // small talk by itself
       if (stage === 'morning') { if (her.away) talk.hello = 1; else if (!talk.hello && t > 5 && !line) { talk.hello = 1; speak(['dee', 'Same yard as yesterday, Lucia. It will wait for you.']); } if (!talk.pass && her.away && beside(P.dee) < 5 && her.v > 6 && !line && !busy) { talk.pass = 1; speak(['dee', 'Excuse you. Coming through.']); } if (away > 200) wait.guard ??= t; if (wait.guard !== undefined && t > wait.guard && !busy && !line) { stage = 'coming'; Object.assign(P.guard.fig, { x: 64, z: 74, h: -1.57 }); sound.play('keys', { at: [64, -4, 74] }); if (P.zoey) speak(['zoey', 'Keys. Somebody has a visitor.']); } }
       deeOn(dt); guardOn(dt);
